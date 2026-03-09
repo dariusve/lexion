@@ -1,6 +1,6 @@
 import { Node as ProseMirrorNode, type Schema } from "prosemirror-model";
 import { EditorState, type Transaction } from "prosemirror-state";
-import type { CommandHandler, JSONDocument, LexionEditor as LexionEditorContract, LexionEditorOptions, LexionExtension } from "./types.js";
+import type { CommandHandler, JSONDocument, LexionEditor as LexionEditorContract, LexionEditorOptions, LexionExtension, LexionStatusBarItem } from "./types.js";
 export declare class LexionEditor implements LexionEditorContract {
     private readonly _schema;
     private _state;
@@ -13,6 +13,7 @@ export declare class LexionEditor implements LexionEditorContract {
     get state(): EditorState;
     get doc(): ProseMirrorNode;
     getJSON(): JSONDocument;
+    getStatusBarItems(): readonly LexionStatusBarItem[];
     setJSON(document: JSONDocument): void;
     dispatchTransaction(transaction: Transaction): void;
     execute(command: string, ...args: readonly unknown[]): boolean;
@@ -27,6 +28,7 @@ export declare class LexionEditor implements LexionEditorContract {
     private createState;
     private addExtension;
     private createPluginLifecycleContext;
+    private createStatusBarContext;
     private runExtensionOnCreate;
     private registerCommands;
 }

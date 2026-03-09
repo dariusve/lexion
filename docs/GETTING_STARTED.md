@@ -16,6 +16,8 @@ pnpm lint
 pnpm test
 ```
 
+These root commands verify the community/open-source workspace by default. Private premium packages are intentionally excluded from the default root build and lint flow.
+
 ## Run Local Adapter Samples (No Registry Publish Needed)
 ```bash
 pnpm dev:web-sample
@@ -42,7 +44,8 @@ pnpm dev:collab
 
 ## Repository Layout
 - `packages/core`: headless editor runtime and extension host.
-- `packages/extensions`: feature modules (starter kit and future extensions).
+- `packages/starter-kit`: community editing features.
+- `packages/ai` / `packages/collab`: commercial feature packages.
 - `packages/web`: vanilla JS adapter.
 - `packages/react`: React adapter.
 - `packages/vue`: Vue adapter.
@@ -70,7 +73,8 @@ pnpm dev:collab
 - `apps/docs`: runnable documentation site.
 
 ## Contribution Workflow
-1. Implement or modify behavior in `packages/extensions`.
+1. Implement or modify behavior in `packages/starter-kit` or the relevant premium package.
 2. Keep `packages/core` generic and extension-driven.
 3. Keep adapters UI-only.
-4. Run `pnpm build` and `pnpm lint` before opening PR.
+4. Run `pnpm build` and `pnpm lint` before opening PR for community changes.
+5. For commercial-only work, validate the affected premium package and service paths separately.

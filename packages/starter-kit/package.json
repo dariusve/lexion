@@ -1,7 +1,7 @@
 {
-  "name": "@lexion-rte/extensions",
-  "version": "0.1.4",
-  "description": "Feature extensions for the Lexion editor platform.",
+  "name": "@lexion-rte/starter-kit",
+  "version": "0.1.0",
+  "description": "Community starter-kit extensions for the Lexion editor platform.",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",
@@ -12,13 +12,13 @@
       "import": "./dist/index.js"
     }
   },
-  "license": "GPL-3.0-only",
+  "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/dariusve/lexion.git",
-    "directory": "packages/extensions"
+    "directory": "packages/starter-kit"
   },
-  "homepage": "https://github.com/dariusve/lexion/tree/main/packages/extensions",
+  "homepage": "https://github.com/dariusve/lexion/tree/main/packages/starter-kit",
   "bugs": {
     "url": "https://github.com/dariusve/lexion/issues"
   },
@@ -27,7 +27,7 @@
     "editor",
     "rich-text",
     "prosemirror",
-    "extensions"
+    "starter-kit"
   ],
   "publishConfig": {
     "access": "public"
@@ -44,9 +44,6 @@
     "prosemirror-model": "^1.22.3",
     "prosemirror-schema-basic": "^1.2.3",
     "prosemirror-schema-list": "^1.4.1",
-    "prosemirror-state": "^1.4.3",
-    "y-prosemirror": "^1.2.12",
-    "y-protocols": "^1.0.6",
-    "yjs": "^13.6.23"
+    "prosemirror-state": "^1.4.3"
   }
 }

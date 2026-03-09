@@ -20,6 +20,7 @@ For concrete payload samples, see `docs/DATA_EXAMPLES.md`.
 - `state`
 - `doc`
 - `getJSON()`
+- `getStatusBarItems()`
 - `setJSON(document)`
 - `dispatchTransaction(transaction)`
 - `execute(commandName, ...args)`
@@ -32,7 +33,7 @@ For concrete payload samples, see `docs/DATA_EXAMPLES.md`.
 ### Example: Initialize + Execute Commands
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitCommandNames, starterKitExtension } from "@lexion-rte/extensions";
+import { starterKitCommandNames, starterKitExtension } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({
   extensions: [starterKitExtension]
@@ -44,7 +45,7 @@ editor.execute(starterKitCommandNames.toggleBold);
 ### Example: JSON Read/Write
 ```ts
 import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
-import { starterKitExtension } from "@lexion-rte/extensions";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({ extensions: [starterKitExtension] });
 
@@ -66,7 +67,7 @@ console.log(persisted);
 ### Example: Register Custom Command
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension } from "@lexion-rte/extensions";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({ extensions: [starterKitExtension] });
 
@@ -81,7 +82,7 @@ editor.execute("insertTimestamp");
 editor.unregisterCommand("insertTimestamp");
 ```
 
-## `@lexion-rte/extensions`
+## `@lexion-rte/starter-kit`
 
 ### Exports
 - `starterKitExtension`
@@ -89,12 +90,6 @@ editor.unregisterCommand("insertTimestamp");
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
-- `aiExtension`
-- `aiCommandNames`
-- `AIService`
-- `createAIService()`
-- `createCollaborationExtension()`
-- `collaborationCommandNames`
 
 ### Command Names
 - `setParagraph`
@@ -113,11 +108,11 @@ editor.unregisterCommand("insertTimestamp");
 ### Example: Use Starter Kit Commands
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitCommandNames, starterKitExtension } from "@lexion-rte/extensions";
+import { starterKitCommandNames, starterKitExtension } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({ extensions: [starterKitExtension] });
 
-editor.execute(starterKitCommandNames.toggleHeading, { level: 2 });
+editor.execute(starterKitCommandNames.toggleHeading, 2);
 editor.execute(starterKitCommandNames.toggleBold);
 editor.execute(starterKitCommandNames.setLink, {
   href: "https://lexion.dev",
@@ -125,15 +120,23 @@ editor.execute(starterKitCommandNames.setLink, {
 });
 ```
 
+## `@lexion-rte/ai` (commercial)
+
+### Exports
+- `aiExtension`
+- `aiCommandNames`
+- `AIService`
+- `createAIService()`
+
 ### Example: AI Service + Extension
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
 import {
   AIService,
   aiCommandNames,
-  aiExtension,
-  starterKitExtension
-} from "@lexion-rte/extensions";
+  aiExtension
+} from "@lexion-rte/ai";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({
   extensions: [starterKitExtension, aiExtension]
@@ -149,14 +152,20 @@ const suggestion = await service.generateForSelection(editor, "Rewrite clearly")
 editor.execute(aiCommandNames.applySuggestion, suggestion);
 ```
 
+## `@lexion-rte/collab` (commercial)
+
+### Exports
+- `createCollaborationExtension()`
+- `collaborationCommandNames`
+
 ### Example: Collaboration Extension
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
 import {
   collaborationCommandNames,
-  createCollaborationExtension,
-  starterKitExtension
-} from "@lexion-rte/extensions";
+  createCollaborationExtension
+} from "@lexion-rte/collab";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 
@@ -194,7 +203,7 @@ const webEditor = createLexionWebEditor({
 
 ### Example: Controlled Update + Commands
 ```ts
-import { starterKitCommandNames } from "@lexion-rte/extensions";
+import { starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
 const webEditor = createLexionWebEditor({
@@ -496,7 +505,7 @@ const value = ref<JSONDocument>(doc);
 ### Example: Convert Current Document
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension } from "@lexion-rte/extensions";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 import { fromHTML, fromText, toHTML, toText } from "@lexion-rte/tools";
 
 const editor = new LexionEditor({ extensions: [starterKitExtension] });

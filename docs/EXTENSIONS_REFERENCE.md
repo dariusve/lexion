@@ -1,8 +1,8 @@
 # Extensions Reference
 
-This document is the canonical API reference for `@lexion-rte/extensions`.
+This document is the canonical API reference for the Lexion extension packages.
 
-## Package Exports
+## Community Package: `@lexion-rte/starter-kit`
 
 | Export | Kind | Description |
 | --- | --- | --- |
@@ -11,17 +11,8 @@ This document is the canonical API reference for `@lexion-rte/extensions`.
 | `createStarterKitSchema` | `function` | Builds the starter-kit ProseMirror schema. |
 | `starterKitSchema` | `const` | Ready-to-use starter-kit schema instance. |
 | `starterKitExtension` | `const` | Starter-kit `LexionExtension` (schema + commands + PM plugins). |
-| `aiCommandNames` | `const` | Command name map for AI extension commands. |
-| `aiExtension` | `const` | AI `LexionExtension` with suggestion-apply command. |
-| `AIService` | `class` | Provider-agnostic AI orchestration service. |
-| `createAIService` | `function` | Factory for `AIService`. |
-| `collaborationCommandNames` | `const` | Command name map for collaboration undo/redo. |
-| `createCollaborationExtension` | `function` | Factory for Yjs collaboration `LexionExtension`. |
 | `HeadingAttributes` | `type` | Heading command attribute type (`level: 1..6`). |
 | `LinkAttributes` | `type` | Link command attribute type (`href`, `title?`). |
-| `AIProvider` | `type` | AI provider contract (`generate`). |
-| `AIProviderRequest` | `type` | Payload passed to provider generation calls. |
-| `CollaborationExtensionOptions` | `type` | Input options for collaboration extension factory. |
 
 ## Starter Kit
 
@@ -65,20 +56,31 @@ import { LexionEditor } from "@lexion-rte/core";
 import {
   starterKitCommandNames,
   starterKitExtension
-} from "@lexion-rte/extensions";
+} from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({
   extensions: [starterKitExtension]
 });
 
 editor.execute(starterKitCommandNames.setParagraph);
-editor.execute(starterKitCommandNames.toggleHeading, { level: 3 });
+editor.execute(starterKitCommandNames.toggleHeading, 3);
 editor.execute(starterKitCommandNames.toggleBold);
 editor.execute(starterKitCommandNames.wrapBulletList);
 editor.execute(starterKitCommandNames.undo);
 ```
 
-## AI Extension
+## Commercial Package: `@lexion-rte/ai`
+
+Commercial distribution only.
+
+| Export | Kind | Description |
+| --- | --- | --- |
+| `aiCommandNames` | `const` | Command name map for AI extension commands. |
+| `aiExtension` | `const` | AI `LexionExtension` with suggestion-apply command. |
+| `AIService` | `class` | Provider-agnostic AI orchestration service. |
+| `createAIService` | `function` | Factory for `AIService`. |
+| `AIProvider` | `type` | AI provider contract (`generate`). |
+| `AIProviderRequest` | `type` | Payload passed to provider generation calls. |
 
 ### `aiExtension`
 
@@ -128,9 +130,9 @@ import { LexionEditor } from "@lexion-rte/core";
 import {
   aiCommandNames,
   aiExtension,
-  createAIService,
-  starterKitExtension
-} from "@lexion-rte/extensions";
+  createAIService
+} from "@lexion-rte/ai";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({
   extensions: [starterKitExtension, aiExtension]
@@ -146,7 +148,15 @@ const suggestion = await ai.generateForSelection(editor, "Improve clarity");
 editor.execute(aiCommandNames.applySuggestion, suggestion);
 ```
 
-## Collaboration Extension
+## Commercial Package: `@lexion-rte/collab`
+
+Commercial distribution only.
+
+| Export | Kind | Description |
+| --- | --- | --- |
+| `collaborationCommandNames` | `const` | Command name map for collaboration undo/redo. |
+| `createCollaborationExtension` | `function` | Factory for Yjs collaboration `LexionExtension`. |
+| `CollaborationExtensionOptions` | `type` | Input options for collaboration extension factory. |
 
 ### `CollaborationExtensionOptions`
 
@@ -184,9 +194,9 @@ editor.execute(aiCommandNames.applySuggestion, suggestion);
 import { LexionEditor } from "@lexion-rte/core";
 import {
   collaborationCommandNames,
-  createCollaborationExtension,
-  starterKitExtension
-} from "@lexion-rte/extensions";
+  createCollaborationExtension
+} from "@lexion-rte/collab";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 
@@ -214,11 +224,9 @@ editor.execute(collaborationCommandNames.redo);
 
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
-import {
-  starterKitExtension,
-  aiExtension,
-  createCollaborationExtension
-} from "@lexion-rte/extensions";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
+import { aiExtension } from "@lexion-rte/ai";
+import { createCollaborationExtension } from "@lexion-rte/collab";
 
 const editor = new LexionEditor({
   extensions: [starterKitExtension, aiExtension]
@@ -234,7 +242,8 @@ const editor = new LexionEditor({
 ```tsx
 import { useMemo } from "react";
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension, aiExtension } from "@lexion-rte/extensions";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
+import { aiExtension } from "@lexion-rte/ai";
 import { LexionEditorView } from "@lexion-rte/react";
 
 export const EditorScreen = () => {
@@ -256,7 +265,8 @@ export const EditorScreen = () => {
 <script setup lang="ts">
 import { onBeforeUnmount } from "vue";
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension, aiExtension } from "@lexion-rte/extensions";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
+import { aiExtension } from "@lexion-rte/ai";
 import { LexionEditorView } from "@lexion-rte/vue";
 
 const editor = new LexionEditor({

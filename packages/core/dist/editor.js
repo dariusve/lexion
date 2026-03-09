@@ -1,5 +1,6 @@
 import { Node as ProseMirrorNode } from "prosemirror-model";
 import { EditorState } from "prosemirror-state";
+import { lexionBrandingStatusItem } from "./branding.js";
 import { coreSchema } from "./schema.js";
 export class LexionEditor {
     _schema;
@@ -34,6 +35,16 @@ export class LexionEditor {
     }
     getJSON() {
         return this._state.doc.toJSON();
+    }
+    getStatusBarItems() {
+        this.assertNotDestroyed();
+        const context = this.createStatusBarContext();
+        const items = [];
+        for (const extension of this.extensionsByKey.values()) {
+            items.push(...(extension.statusBarItems?.(context) ?? []));
+        }
+        items.push(lexionBrandingStatusItem);
+        return items;
     }
     setJSON(document) {
         this.assertNotDestroyed();
@@ -183,6 +194,13 @@ export class LexionEditor {
         return {
             editor: this,
             schema: this._schema
+        };
+    }
+    createStatusBarContext() {
+        return {
+            ...this.createPluginLifecycleContext(),
+            state: this._state,
+            doc: this._state.doc
         };
     }
     runExtensionOnCreate(extensions) {

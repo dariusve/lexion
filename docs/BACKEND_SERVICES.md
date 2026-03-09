@@ -4,6 +4,8 @@
 
 Fastify service for editor-related server operations.
 
+This app is currently a neutral developer service. If commercial APIs are added later, entitlement checks should be enforced at the route or service layer rather than in editor core packages.
+
 ### Endpoints
 - `GET /health`
 - `POST /documents/from-text`
@@ -25,6 +27,14 @@ pnpm --filter @lexion-rte/api start
 ## `apps/collab-server`
 
 Fastify + WebSocket service with Yjs document synchronization.
+
+In the open-core packaging model, this service is intended to back the commercial collaboration feature set and should enforce entitlements in production deployments.
+
+Minimum production concerns for the commercial track:
+- authenticate the caller before room access
+- verify workspace or organization entitlements
+- enforce document, seat, and room limits server-side
+- keep usage/audit data outside the editor runtime
 
 ### Endpoints
 - `GET /health`

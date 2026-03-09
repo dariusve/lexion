@@ -133,7 +133,7 @@ Section title
 }
 ```
 
-## `@lexion-rte/extensions` AI Service Return
+## `@lexion-rte/ai` AI Service Return
 
 `AIService.generateForSelection(...)` returns a `string` suggestion.
 

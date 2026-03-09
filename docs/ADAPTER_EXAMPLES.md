@@ -7,7 +7,7 @@ This guide shows practical patterns for adding a toolbar and creating a custom a
 Use `@lexion-rte/web` plus starter-kit command names:
 
 ```ts
-import { starterKitCommandNames } from "@lexion-rte/extensions";
+import { starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
 const editor = createLexionWebEditor({
@@ -29,7 +29,7 @@ A minimal adapter composes:
 
 ```ts
 import type { JSONDocument } from "@lexion-rte/core";
-import { starterKitCommandNames } from "@lexion-rte/extensions";
+import { starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
 export class MyToolbarAdapter {
@@ -68,7 +68,7 @@ Use an external `LexionEditor` so toolbar and editor view share one instance:
 ```tsx
 import { useMemo } from "react";
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension, starterKitCommandNames } from "@lexion-rte/extensions";
+import { starterKitExtension, starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { LexionEditorView } from "@lexion-rte/react";
 
 export const ReactToolbarExample = () => {
@@ -101,7 +101,7 @@ Use the same external `LexionEditor` instance from setup state:
 <script setup lang="ts">
 import { onBeforeUnmount } from "vue";
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension, starterKitCommandNames } from "@lexion-rte/extensions";
+import { starterKitExtension, starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { LexionEditorView } from "@lexion-rte/vue";
 
 const editor = new LexionEditor({ extensions: [starterKitExtension] });
