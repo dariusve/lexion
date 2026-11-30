@@ -1,13 +1,15 @@
-import { Node as DocNode, type Schema } from "prosemirror-model";
+import type { Node as DocNode, Schema } from "prosemirror-model";
 import { EditorState, type Plugin, type Transaction } from "prosemirror-state";
 
 import { resolveBrandingStatusItem } from "./branding.js";
+import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 import { coreSchema } from "./schema.js";
 import type {
   CommandHandler,
   CommandMap,
   EditorCommandContext,
   JSONDocument,
+  LexionCommandArgs,
   LexionEditor as LexionEditorContract,
   LexionEditorOptions,
   LexionEditorUpdateEvent,
@@ -26,6 +28,12 @@ export class LexionEditor implements LexionEditorContract {
   private readonly commandMap: Map<string, CommandHandler>;
   private readonly extensionsByKey: Map<string, LexionExtension>;
   private readonly extensionCommandsByKey: Map<string, readonly string[]>;
+  /**
+   * Plugin instances per extension, created once. Reusing the same instances on every
+   * `reconfigure()` keeps their state (plugins without an explicit key get a new
+   * auto-generated key each time they are created, which would reset them).
+   */
+  private readonly extensionPluginsByKey: Map<string, readonly Plugin[]>;
   private readonly updateListeners: Set<LexionEditorUpdateListener>;
   private readonly brandingItem: LexionStatusBarItem | null;
   private destroyed: boolean;
@@ -36,6 +44,7 @@ export class LexionEditor implements LexionEditorContract {
     this.commandMap = new Map();
     this.extensionsByKey = new Map();
     this.extensionCommandsByKey = new Map();
+    this.extensionPluginsByKey = new Map();
     this.updateListeners = new Set();
     this.brandingItem = resolveBrandingStatusItem(options.branding);
     this.destroyed = false;
@@ -47,7 +56,7 @@ export class LexionEditor implements LexionEditorContract {
     }
 
     const initialDoc = options.doc ? this.parseDocument(options.doc) : undefined;
-    this._state = this.createState(initialDoc);
+    this._state = this.initializeState(this.createState(initialDoc));
     this.runExtensionOnCreate();
   }
 
@@ -108,8 +117,8 @@ export class LexionEditor implements LexionEditorContract {
     this.assertNotDestroyed();
     const nextDocument = this.parseDocument(document);
     const previousState = this._state;
-    this._state = this.createState(nextDocument);
-    this.emitUpdate("setJSON", null, previousState, !previousState.doc.eq(nextDocument));
+    this._state = this.initializeState(this.createState(nextDocument));
+    this.emitUpdate("setJSON", null, previousState, !previousState.doc.eq(this._state.doc));
   }
 
   public dispatchTransaction(transaction: Transaction): void {
@@ -119,7 +128,7 @@ export class LexionEditor implements LexionEditorContract {
     this.emitUpdate("transaction", transaction, previousState, transaction.docChanged);
   }
 
-  public execute(command: string, ...args: readonly unknown[]): boolean {
+  public execute<C extends string>(command: C, ...args: LexionCommandArgs<C>): boolean {
     this.assertNotDestroyed();
     const handler = this.commandMap.get(command);
     if (!handler) {
@@ -135,7 +144,27 @@ export class LexionEditor implements LexionEditorContract {
       }
     };
 
-    return handler(context, ...args);
+    return handler(context, ...(args as readonly unknown[]));
+  }
+
+  /**
+   * Returns whether `command` could run in the current state. The handler runs without
+   * `dispatch`, so nothing changes. Returns `false` for unknown commands instead of throwing.
+   */
+  public can<C extends string>(command: C, ...args: LexionCommandArgs<C>): boolean {
+    this.assertNotDestroyed();
+    const handler = this.commandMap.get(command);
+    if (!handler) {
+      return false;
+    }
+
+    const context: EditorCommandContext = {
+      editor: this,
+      schema: this._schema,
+      state: this._state
+    };
+
+    return handler(context, ...(args as readonly unknown[]));
   }
 
   public registerCommand(name: string, command: CommandHandler): void {
@@ -163,18 +192,24 @@ export class LexionEditor implements LexionEditorContract {
     this.addExtension(extension);
 
     try {
-      this._state = this.createState(this._state.doc);
-      this.runExtensionOnCreate([extension]);
-    } catch (error) {
-      for (const commandName of this.extensionCommandsByKey.get(extension.key) ?? []) {
-        this.commandMap.delete(commandName);
+      this._state = this.reconfigureState();
+      try {
+        this.runExtensionOnCreate([extension]);
+      } catch (error) {
+        // Let the extension release whatever `onCreate` set up before it failed.
+        try {
+          extension.onDestroy?.(this.createPluginLifecycleContext());
+        } catch {
+          // Report the original `onCreate` error.
+        }
+        throw error;
       }
-      this.extensionCommandsByKey.delete(extension.key);
-      this.extensionsByKey.delete(extension.key);
+    } catch (error) {
+      this.forgetExtension(extension.key);
       this._state = previousState;
       throw error;
     }
-    this.emitUpdate("extensions", null, previousState, false);
+    this.emitUpdate("extensions", null, previousState, !previousState.doc.eq(this._state.doc));
   }
 
   public removeExtension(key: string): void {
@@ -187,15 +222,10 @@ export class LexionEditor implements LexionEditorContract {
     const lifecycleContext = this.createPluginLifecycleContext();
     extension.onDestroy?.(lifecycleContext);
 
-    for (const commandName of this.extensionCommandsByKey.get(key) ?? []) {
-      this.commandMap.delete(commandName);
-    }
-
-    this.extensionCommandsByKey.delete(key);
-    this.extensionsByKey.delete(key);
+    this.forgetExtension(key);
     const previousState = this._state;
-    this._state = this.createState(this._state.doc);
-    this.emitUpdate("extensions", null, previousState, false);
+    this._state = this.reconfigureState();
+    this.emitUpdate("extensions", null, previousState, !previousState.doc.eq(this._state.doc));
   }
 
   /** @deprecated Use `removeExtension` instead. */
@@ -215,6 +245,7 @@ export class LexionEditor implements LexionEditorContract {
 
     this.commandMap.clear();
     this.extensionCommandsByKey.clear();
+    this.extensionPluginsByKey.clear();
     this.extensionsByKey.clear();
     this.updateListeners.clear();
     this.destroyed = true;
@@ -276,20 +307,19 @@ export class LexionEditor implements LexionEditorContract {
   }
 
   private parseDocument(document: JSONDocument): DocNode {
-    return DocNode.fromJSON(this._schema, document as unknown as Record<string, unknown>);
+    return parseJSONDocument(this._schema, document);
+  }
+
+  private collectPlugins(): Plugin[] {
+    const plugins: Plugin[] = [];
+    for (const key of this.extensionsByKey.keys()) {
+      plugins.push(...(this.extensionPluginsByKey.get(key) ?? []));
+    }
+    return plugins;
   }
 
   private createState(document?: DocNode): EditorState {
-    const pluginContext: PluginFactoryContext = { schema: this._schema };
-    const plugins: Plugin[] = [];
-
-    for (const extension of this.extensionsByKey.values()) {
-      const createPlugins = extension.editorPlugins ?? extension.prosemirrorPlugins;
-      for (const plugin of createPlugins?.(pluginContext) ?? []) {
-        plugins.push(plugin);
-      }
-    }
-
+    const plugins = this.collectPlugins();
     const config = document
       ? {
           schema: this._schema,
@@ -302,6 +332,20 @@ export class LexionEditor implements LexionEditorContract {
         };
 
     return EditorState.create(config);
+  }
+
+  /** Applies the current plugin set while keeping the document, selection, history and plugin state. */
+  private reconfigureState(): EditorState {
+    return this.initializeState(this._state.reconfigure({ plugins: this.collectPlugins() }));
+  }
+
+  /**
+   * Applies the init transaction (see `LEXION_INIT_META`) to a freshly built state, so
+   * plugins can normalize the document. It is never added to the undo history.
+   */
+  private initializeState(state: EditorState): EditorState {
+    const transaction = state.tr.setMeta(LEXION_INIT_META, true).setMeta("addToHistory", false);
+    return state.apply(transaction);
   }
 
   private addExtension(extension: LexionExtension): void {
@@ -318,13 +362,28 @@ export class LexionEditor implements LexionEditorContract {
       }
     }
 
+    const pluginContext: PluginFactoryContext = { schema: this._schema };
+    const createPlugins = extension.editorPlugins ?? extension.prosemirrorPlugins;
+    const plugins = createPlugins?.(pluginContext) ?? [];
+
     this.extensionsByKey.set(extension.key, extension);
+    this.extensionPluginsByKey.set(extension.key, plugins);
 
     for (const [name, handler] of Object.entries(extensionCommands)) {
       this.commandMap.set(name, handler);
     }
 
     this.extensionCommandsByKey.set(extension.key, commandNames);
+  }
+
+  /** Drops everything registered for an extension: commands, plugin instances and the entry itself. */
+  private forgetExtension(key: string): void {
+    for (const commandName of this.extensionCommandsByKey.get(key) ?? []) {
+      this.commandMap.delete(commandName);
+    }
+    this.extensionCommandsByKey.delete(key);
+    this.extensionPluginsByKey.delete(key);
+    this.extensionsByKey.delete(key);
   }
 
   private createPluginLifecycleContext(): PluginLifecycleContext {

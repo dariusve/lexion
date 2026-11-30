@@ -24,13 +24,22 @@ const getDocument = (context?: ToolsDOMContext): Document => {
   );
 };
 
+/**
+ * Returns a document that is not attached to any browsing context. Markup parsed into it is
+ * inert: scripts do not run, `onerror`/`onload` handlers never fire and images are not fetched.
+ * Setting `innerHTML` on an element of the live document is NOT safe, even when the element
+ * is detached, because `<img src=x onerror=...>` still loads and runs its handler.
+ */
+const createInertDocument = (context?: ToolsDOMContext): Document =>
+  getDocument(context).implementation.createHTMLDocument("");
+
 const setEditorDocument = (editor: LexionEditor, documentNode: DocNode): void => {
   editor.setJSON(documentNode.toJSON() as JSONDocument);
 };
 
 export const toHTML = (editor: LexionEditor, context?: ToolsDOMContext): string => {
   const schema = editor.schema;
-  const doc = getDocument(context);
+  const doc = createInertDocument(context);
   const serializer = DOMSerializer.fromSchema(schema);
   const fragment = serializer.serializeFragment(editor.doc.content, { document: doc });
   const container = doc.createElement("div");
@@ -43,11 +52,10 @@ export const toText = (editor: LexionEditor): string =>
 
 export const fromHTML = (editor: LexionEditor, html: string, context?: ToolsDOMContext): void => {
   const schema = editor.schema;
-  const doc = getDocument(context);
+  const inertDocument = createInertDocument(context);
+  inertDocument.body.innerHTML = html;
   const parser = SchemaDOMParser.fromSchema(schema);
-  const container = doc.createElement("div");
-  container.innerHTML = html;
-  const parsedDocument = parser.parse(container);
+  const parsedDocument = parser.parse(inertDocument.body);
   setEditorDocument(editor, parsedDocument);
 };
 

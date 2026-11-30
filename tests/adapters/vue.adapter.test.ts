@@ -113,7 +113,9 @@ describe("@lexion-rte/vue", () => {
         {
           type: "paragraph",
           content: [{ text: "first" }]
-        }
+        },
+        // The trailing paragraph is normalization, not history: undo keeps it.
+        { type: "paragraph" }
       ]
     });
 

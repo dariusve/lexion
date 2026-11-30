@@ -1,5 +1,6 @@
 import {
   LexionEditor,
+  parseJSONDocument,
   type JSONDocument,
   type LexionEditorUpdateEvent,
   type LexionStatusBarItem
@@ -12,6 +13,8 @@ import {
   injectLexionWebEditorStyles,
   type LexionWebEditorStyleInjectionOptions
 } from "./styles.js";
+
+type DocNode = LexionEditor["doc"];
 
 export type LexionChangeHandler = (value: JSONDocument, editor: LexionEditor) => void;
 
@@ -60,6 +63,12 @@ export class LexionViewController {
   private lastAppliedValue: JSONDocument | null = null;
   /** Last JSON value passed to `onChange` (compared by identity). */
   private lastEmittedValue: JSONDocument | null = null;
+  /**
+   * The parsed form of the last value applied through `setJSON()`, and the document the editor
+   * ended up with. They differ when plugins normalize the document (e.g. a trailing paragraph),
+   * so an equal value is recognized as already applied.
+   */
+  private lastAppliedDocument: { readonly source: DocNode; readonly result: DocNode } | null = null;
   /** True while applying a controlled value, so it is not echoed through `onChange`. */
   private applyingValue = false;
   private destroyed = false;
@@ -136,6 +145,12 @@ export class LexionViewController {
   public focus(): void {
     this.assertNotDestroyed();
     this.viewInstance.focus();
+  }
+
+  /** Returns whether a command could run now, without changing anything. */
+  public can(command: string, ...args: readonly unknown[]): boolean {
+    this.assertNotDestroyed();
+    return this.editorInstance.can(command, ...args);
   }
 
   /** Runs an editor command. The view and `onChange` update through the editor subscription. */
@@ -216,8 +231,16 @@ export class LexionViewController {
       return;
     }
 
+    // Same validation as `LexionEditor.setJSON()`: throws `Invalid document: ...`.
+    const nextDocument = parseJSONDocument(this.editorInstance.schema, value);
     this.lastAppliedValue = value;
-    if (this.editorInstance.schema.nodeFromJSON(value).eq(this.editorInstance.doc)) {
+    const currentDocument = this.editorInstance.doc;
+    if (
+      nextDocument.eq(currentDocument) ||
+      (this.lastAppliedDocument !== null &&
+        this.lastAppliedDocument.result === currentDocument &&
+        this.lastAppliedDocument.source.eq(nextDocument))
+    ) {
       return;
     }
 
@@ -227,6 +250,7 @@ export class LexionViewController {
     } finally {
       this.applyingValue = false;
     }
+    this.lastAppliedDocument = { source: nextDocument, result: this.editorInstance.doc };
   }
 
   private handleEditorUpdate(event: LexionEditorUpdateEvent): void {

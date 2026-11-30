@@ -70,7 +70,9 @@ describe("@lexion-rte/web", () => {
         {
           type: "paragraph",
           content: [{ text: "hello" }]
-        }
+        },
+        // The trailing paragraph is normalization, not history: undo keeps it.
+        { type: "paragraph" }
       ]
     });
 

@@ -1,3 +1,5 @@
+import type { HeadingAttributes, LinkAttributes } from "./types.js";
+
 export const starterKitCommandNames = {
   setParagraph: "setParagraph",
   toggleHeading: "toggleHeading",
@@ -19,3 +21,28 @@ export const starterKitCommandNames = {
   undo: "undo",
   redo: "redo"
 } as const;
+
+// Typed `editor.execute()` / `editor.can()` for the starter-kit commands.
+declare module "@lexion-rte/core" {
+  interface LexionCommands {
+    setParagraph: [];
+    toggleHeading: [level: HeadingAttributes["level"]];
+    toggleBold: [];
+    toggleItalic: [];
+    toggleCode: [];
+    toggleStrike: [];
+    toggleUnderline: [];
+    toggleBlockquote: [];
+    toggleCodeBlock: [];
+    wrapBulletList: [];
+    wrapOrderedList: [];
+    liftListItem: [];
+    sinkListItem: [];
+    setLink: [attributes: LinkAttributes];
+    unsetLink: [];
+    insertHorizontalRule: [];
+    insertHardBreak: [];
+    undo: [];
+    redo: [];
+  }
+}

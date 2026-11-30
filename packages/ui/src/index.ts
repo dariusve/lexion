@@ -1,4 +1,5 @@
 export { lexionToolbarAppearance } from "./appearance.js";
+export { starterKitToolbarActiveChecks } from "./auto-state.js";
 export { lexionToolbarIcons } from "./icons.js";
 export { createStarterKitToolbarItems, createToolbarSeparatorItem } from "./presets.js";
 export { injectLexionToolbarStyles, lexionToolbarStyles } from "./styles.js";
@@ -6,6 +7,7 @@ export { LexionToolbar, createLexionToolbar } from "./toolbar.js";
 export type {
   LexionStarterKitToolbarPresetOptions,
   LexionToolbarActionContext,
+  LexionToolbarActiveCheck,
   LexionToolbarDropdownOption,
   LexionToolbarDropdownOptionInput,
   LexionToolbarEditor,
@@ -19,5 +21,6 @@ export type {
   LexionToolbarItemState,
   LexionToolbarItemUpdate,
   LexionToolbarOptions,
+  LexionToolbarStateSource,
   LexionToolbarStyleInjectionOptions
 } from "./types.js";
