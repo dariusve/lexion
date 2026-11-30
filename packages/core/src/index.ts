@@ -1,14 +1,17 @@
 export { LexionEditor } from "./editor.js";
 export {
   LEXION_BRANDING_CLASS_NAME,
+  lexionBrandingStatusItem,
+  resolveBrandingStatusItem
+} from "./branding.js";
+// Deprecated: moved to `@lexion-rte/web`. Kept for at least one minor version.
+export {
   getStatusBarGroupClassName,
   getStatusBarItemClassName,
-  lexionBrandingStatusItem,
   lexionStatusBarAppearance,
   lexionStatusBarStyles,
-  resolveBrandingStatusItem,
   splitStatusBarItems
-} from "./branding.js";
+} from "./status-bar.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
 export type {
@@ -35,4 +38,4 @@ export type {
   PluginLifecycleContext,
   StatusBarContext
 } from "./types.js";
-export type { LexionStatusBarAppearance, LexionStatusBarGroups } from "./branding.js";
+export type { LexionStatusBarAppearance, LexionStatusBarGroups } from "./status-bar.js";

@@ -1,14 +1,16 @@
+import type {
+  JSONDocument,
+  LexionEditor,
+  LexionStatusBarAlignment,
+  LexionStatusBarItem
+} from "@lexion-rte/core";
+
 import {
   getStatusBarGroupClassName,
   getStatusBarItemClassName,
   lexionStatusBarAppearance,
-  splitStatusBarItems,
-  type JSONDocument,
-  type LexionEditor,
-  type LexionStatusBarAlignment,
-  type LexionStatusBarItem
-} from "@lexion-rte/core";
-
+  splitStatusBarItems
+} from "./status-bar.js";
 import type { LexionWebEditorStyleInjectionOptions } from "./styles.js";
 import {
   LexionViewController,
