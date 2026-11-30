@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import type { JSONDocument, LexionEditor, LexionStatusBarItem } from "@lexion-rte/core";
 import {
+  LexionViewController,
   getStatusBarGroupClassName,
   getStatusBarItemClassName,
   lexionStatusBarAppearance,
-  splitStatusBarItems,
-  type JSONDocument,
-  type LexionEditor,
-  type LexionStatusBarItem
-} from "@lexion-rte/core";
-import { LexionViewController } from "@lexion-rte/web";
+  splitStatusBarItems
+} from "@lexion-rte/web";
 
 export interface LexionEditorViewProps {
   readonly editor?: LexionEditor;
