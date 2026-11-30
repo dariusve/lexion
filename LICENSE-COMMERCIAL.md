@@ -1,33 +1,30 @@
 # Lexion Commercial Licensing
 
-Lexion is available under a dual-license model:
+Lexion uses an open-core model:
 
-- Community source code in this repository is available under the GNU General Public License v3.0 or later.
-- Commercial licenses are available directly from the copyright holder.
+- The community packages in this repository are available under the [MIT License](./LICENSE.md). They can be used in proprietary and commercial products without a separate agreement.
+- Premium packages and services are available only under a separate commercial agreement with the copyright holder.
 
 ## Commercial Scope
 
-A commercial license may grant rights that are not available under the community GPL license, including:
+A commercial agreement covers what the MIT-licensed community packages do not include:
 
-- use of Lexion in proprietary products
 - access to private premium packages
 - access to hosted commercial services
-- support, warranty, and enterprise terms when separately agreed
-
-## Activation
-
-Commercial rights are granted only through a separate written agreement with the copyright holder.
-
-Until such an agreement exists, use of the community source code remains governed exclusively by the GPL terms in [LICENSE](./LICENSE.md).
+- support, warranty, indemnity, and enterprise terms when separately agreed
 
 ## Premium Packages
 
-The following workspace packages are reserved for commercial distribution:
+The following packages are reserved for commercial distribution and are not part of this repository's MIT-licensed code:
 
 - `@lexion-rte/ai`
 - `@lexion-rte/collab`
 
 Additional premium packages may be added over time.
+
+## Earlier Releases
+
+Versions published before the switch to MIT were released under GPL-3.0-or-later. Those copies keep that license; later versions are MIT.
 
 ## Contact
 

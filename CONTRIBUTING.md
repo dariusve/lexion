@@ -1,11 +1,8 @@
 # Contributing
 
-By submitting a contribution to Lexion, you agree that the contribution may be used under Lexion's dual-license model:
+By submitting a contribution to Lexion, you agree that it is licensed under the [MIT License](./LICENSE.md), the license of the community packages in this repository, and that it may also be used in Lexion's commercial offerings described in [LICENSE-COMMERCIAL.md](./LICENSE-COMMERCIAL.md).
 
-- the community GPL license in [LICENSE](./LICENSE.md)
-- commercial terms described in [LICENSE-COMMERCIAL.md](./LICENSE-COMMERCIAL.md)
-
-If you do not want your contribution used under both licensing tracks, do not submit it.
+If you do not want your contribution used this way, do not submit it.
 
 ## Development Setup
 

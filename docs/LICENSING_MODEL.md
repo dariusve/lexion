@@ -1,10 +1,10 @@
 # Licensing Model
 
-Lexion uses an open-core, dual-license model.
+Lexion uses an open-core model: the community packages are MIT-licensed, and premium packages and services are sold under separate commercial terms.
 
 ## Community Track
 
-The following packages form the community distribution and are available under GPL-3.0-or-later:
+The following packages form the community distribution and are available under the MIT License:
 
 - `@lexion-rte/core`
 - `@lexion-rte/starter-kit`
@@ -13,9 +13,11 @@ The following packages form the community distribution and are available under G
 
 ## Commercial Track
 
-Commercial distribution is available under separate written terms. Premium capabilities ship from private codebases and commercial services.
+The MIT license already allows use of the community packages in proprietary and commercial products, so no commercial agreement is needed for that.
 
-Commercial rights also cover hosted services, support, and any enterprise add-ons sold separately.
+Premium capabilities ship from private codebases and commercial services under separate written terms. Those terms also cover hosted services, support, and any enterprise add-ons sold separately.
+
+Releases published before the switch to MIT were licensed GPL-3.0-or-later and keep that license.
 
 ## Default Workspace Behavior
 
@@ -41,4 +43,4 @@ Premium implementation code is kept out of the public workspace and is not publi
 
 ## Source of Truth
 
-The GPL text lives in [LICENSE](../LICENSE.md). Commercial availability is described in [LICENSE-COMMERCIAL.md](../LICENSE-COMMERCIAL.md).
+The MIT license text lives in [LICENSE](../LICENSE.md); each published package also ships a copy. Commercial availability is described in [LICENSE-COMMERCIAL.md](../LICENSE-COMMERCIAL.md).
