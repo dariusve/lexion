@@ -37,7 +37,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@lexion-rte/core": "workspace:*",
+    "@lexion-rte/core": "workspace:^",
     "prosemirror-commands": "^1.6.2",
     "prosemirror-dropcursor": "^1.8.2",
     "prosemirror-gapcursor": "^1.4.0",

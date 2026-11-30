@@ -41,7 +41,7 @@
     "vue": "^2.7.0"
   },
   "dependencies": {
-    "@lexion-rte/core": "workspace:*",
-    "@lexion-rte/web": "workspace:*"
+    "@lexion-rte/core": "workspace:^",
+    "@lexion-rte/web": "workspace:^"
   }
 }
