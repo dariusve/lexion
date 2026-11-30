@@ -38,6 +38,12 @@ importers:
       prettier:
         specifier: ^3.3.3
         version: 3.10.1
+      prosemirror-history:
+        specifier: ^1.4.1
+        version: 1.5.0
+      prosemirror-model:
+        specifier: ^1.22.3
+        version: 1.25.4
       prosemirror-state:
         specifier: ^1.4.3
         version: 1.4.4

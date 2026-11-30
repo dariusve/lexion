@@ -112,6 +112,12 @@ export class LexionWebEditor {
     this.controller.focus();
   }
 
+  /** Returns whether a command could run now, without changing anything. */
+  public can(command: string, ...args: readonly unknown[]): boolean {
+    this.assertNotDestroyed();
+    return this.controller.can(command, ...args);
+  }
+
   /** Runs an editor command; `onChange` fires only if the command changed the document. */
   public execute(command: string, ...args: readonly unknown[]): boolean {
     this.assertNotDestroyed();

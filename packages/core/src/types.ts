@@ -57,7 +57,12 @@ export interface EditorCommandContext {
   readonly editor: LexionEditor;
   readonly schema: Schema;
   readonly state: EditorState;
-  readonly dispatch: (transaction: Transaction) => void;
+  /**
+   * Applies a transaction. It is `undefined` when the command is only being checked
+   * (`editor.can()`): the handler must then return whether it could run, without changing
+   * anything. Same contract as a ProseMirror command's `dispatch`.
+   */
+  readonly dispatch?: (transaction: Transaction) => void;
 }
 
 export type CommandHandler = (
@@ -66,6 +71,29 @@ export type CommandHandler = (
 ) => boolean;
 
 export type CommandMap = Readonly<Record<string, CommandHandler>>;
+
+/**
+ * Maps command names to their argument tuples, for typed `execute()` / `can()` calls.
+ * Extensions add their commands through declaration merging:
+ *
+ * ```ts
+ * declare module "@lexion-rte/core" {
+ *   interface LexionCommands {
+ *     insertMention: [userId: string];
+ *   }
+ * }
+ * ```
+ *
+ * Names that are not declared here stay callable with any arguments.
+ */
+export interface LexionCommands {}
+
+/** Argument tuple of `command`: its declared tuple, or `readonly unknown[]` for unknown names. */
+export type LexionCommandArgs<C extends string> = C extends keyof LexionCommands
+  ? LexionCommands[C] extends readonly unknown[]
+    ? LexionCommands[C]
+    : readonly unknown[]
+  : readonly unknown[];
 
 export interface LexionExtension {
   readonly key: string;
@@ -86,7 +114,8 @@ export type LexionPlugin = LexionExtension;
  * What caused an editor update:
  * - `transaction`: a ProseMirror transaction was dispatched (user input or a command)
  * - `setJSON`: the document was replaced via `setJSON()`
- * - `extensions`: an extension was added or removed, which rebuilds the state (the document is kept)
+ * - `extensions`: an extension was added or removed, which reconfigures the state (the
+ *   document, selection, undo history and the state of the remaining plugins are kept)
  */
 export type LexionEditorUpdateSource = "transaction" | "setJSON" | "extensions";
 
@@ -112,7 +141,12 @@ export interface LexionEditor {
   getStatusBarItems: () => readonly LexionStatusBarItem[];
   setJSON: (document: JSONDocument) => void;
   dispatchTransaction: (transaction: Transaction) => void;
-  execute: (command: string, ...args: readonly unknown[]) => boolean;
+  execute: <C extends string>(command: C, ...args: LexionCommandArgs<C>) => boolean;
+  /**
+   * Returns whether `command` could run in the current state, without changing anything.
+   * `false` for unknown commands.
+   */
+  can: <C extends string>(command: C, ...args: LexionCommandArgs<C>) => boolean;
   registerCommand: (name: string, command: CommandHandler) => void;
   unregisterCommand: (name: string) => void;
   use: (extension: LexionExtension) => void;

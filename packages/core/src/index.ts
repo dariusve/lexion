@@ -9,6 +9,7 @@ export {
   resolveBrandingStatusItem,
   splitStatusBarItems
 } from "./branding.js";
+export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
 export type {
   CommandHandler,
@@ -20,6 +21,8 @@ export type {
   JSONPrimitive,
   JSONValue,
   LexionBrandingOptions,
+  LexionCommandArgs,
+  LexionCommands,
   LexionEditorOptions,
   LexionEditorUpdateEvent,
   LexionEditorUpdateListener,

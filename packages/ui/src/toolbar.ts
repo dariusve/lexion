@@ -1,4 +1,5 @@
 import { lexionToolbarAppearance } from "./appearance.js";
+import { resolveToolbarStateSource, starterKitToolbarActiveChecks } from "./auto-state.js";
 import {
   clearElement,
   createButtonElement,
@@ -17,6 +18,7 @@ import {
 } from "./items.js";
 import type {
   LexionToolbarActionContext,
+  LexionToolbarActiveCheck,
   LexionToolbarEditor,
   LexionToolbarExecuteEvent,
   LexionToolbarItem,
@@ -24,8 +26,12 @@ import type {
   LexionToolbarItemState,
   LexionToolbarItemUpdate,
   LexionToolbarOptions,
+  LexionToolbarStateSource,
   ToolbarItemRecord
 } from "./types.js";
+
+/** Key of a dropdown option in the automatic state maps. */
+const optionKey = (parentId: string, optionId: string): string => `${parentId}\u0000${optionId}`;
 
 export class LexionToolbar {
   private readonly hostElement: HTMLElement;
@@ -35,6 +41,16 @@ export class LexionToolbar {
   private onItemExecute: ((event: LexionToolbarExecuteEvent) => void) | undefined;
   private openDropdownId: string | null;
   private destroyed: boolean;
+  private readonly autoUpdate: boolean;
+  private readonly activeChecks: Readonly<Record<string, LexionToolbarActiveCheck>>;
+  private stateSource: LexionToolbarStateSource | null = null;
+  private unsubscribeEditor: (() => void) | null = null;
+  /** Ids (or option keys) of `enabled` items whose command cannot run right now. */
+  private autoDisabled: ReadonlySet<string> = new Set();
+  /** Pressed state computed from the editor, by item id. */
+  private autoActive: ReadonlyMap<string, boolean> = new Map();
+  /** Ids set with `setItemActive()` since the last editor update; they keep the manual value. */
+  private readonly manualActive = new Set<string>();
 
   public constructor(options: LexionToolbarOptions) {
     this.hostElement = options.element;
@@ -43,6 +59,8 @@ export class LexionToolbar {
     this.onItemExecute = options.onItemExecute;
     this.openDropdownId = null;
     this.destroyed = false;
+    this.autoUpdate = options.autoUpdate ?? true;
+    this.activeChecks = { ...starterKitToolbarActiveChecks, ...(options.activeChecks ?? {}) };
 
     this.toolbarElement = this.hostElement.ownerDocument.createElement("div");
     this.toolbarElement.className = options.className
@@ -59,6 +77,7 @@ export class LexionToolbar {
     this.hostElement.ownerDocument.addEventListener("keydown", this.handleDocumentKeydown);
     this.hostElement.appendChild(this.toolbarElement);
 
+    this.connectEditor();
     this.setItems(options.items ?? []);
   }
 
@@ -69,8 +88,25 @@ export class LexionToolbar {
   public setEditor(editor: LexionToolbarEditor | null): void {
     this.assertNotDestroyed();
     this.editorInstance = editor;
+    this.connectEditor();
+    this.renderItems();
   }
 
+  /**
+   * Recomputes enabled and pressed states from the editor. Runs automatically after every
+   * editor update when `autoUpdate` is on; call it after changing state the toolbar cannot see.
+   */
+  public refresh(): void {
+    this.assertNotDestroyed();
+    if (this.computeAutoState()) {
+      this.renderItems();
+    }
+  }
+
+  /**
+   * The configured items. `state` and `active` are what you set; automatic updates (see
+   * `autoUpdate`) only change how items are rendered.
+   */
   public getItems(): readonly LexionToolbarItem[] {
     this.assertNotDestroyed();
     return this.items.map((item) => cloneItem(item));
@@ -252,6 +288,7 @@ export class LexionToolbar {
   /** Sets the toggle state (`aria-pressed`) of a button, e.g. from the editor selection. */
   public setItemActive(id: string, active: boolean): void {
     this.assertNotDestroyed();
+    this.manualActive.add(id);
     this.updateItem(id, { active });
   }
 
@@ -262,6 +299,7 @@ export class LexionToolbar {
     if (entries.length === 0) {
       return;
     }
+    entries.forEach(([id]) => this.manualActive.add(id));
     const nextItems = this.items.map((item) => ({ ...item }));
     for (const [id, active] of entries) {
       const item = nextItems.find((entry) => entry.id === id);
@@ -302,6 +340,7 @@ export class LexionToolbar {
     this.hostElement.ownerDocument.removeEventListener("click", this.handleDocumentClick);
     this.hostElement.ownerDocument.removeEventListener("keydown", this.handleDocumentKeydown);
     this.closeDropdownMenus();
+    this.disconnectEditor();
     this.toolbarElement.remove();
     this.items = [];
     this.editorInstance = null;
@@ -314,11 +353,102 @@ export class LexionToolbar {
     return this.items.findIndex((item) => item.id === id);
   }
 
+  private connectEditor(): void {
+    this.disconnectEditor();
+    const source = this.autoUpdate ? resolveToolbarStateSource(this.editorInstance) : null;
+    this.stateSource = source;
+    if (source) {
+      this.unsubscribeEditor = source.subscribe(() => {
+        if (this.destroyed) {
+          return;
+        }
+        this.manualActive.clear();
+        if (this.computeAutoState()) {
+          this.renderItems();
+        }
+      });
+    }
+  }
+
+  private disconnectEditor(): void {
+    this.unsubscribeEditor?.();
+    this.unsubscribeEditor = null;
+    this.stateSource = null;
+    this.autoDisabled = new Set();
+    this.autoActive = new Map();
+    this.manualActive.clear();
+  }
+
+  /** Recomputes the automatic state; returns `true` when it changed. */
+  private computeAutoState(): boolean {
+    const source = this.stateSource;
+    const disabled = new Set<string>();
+    const active = new Map<string, boolean>();
+
+    if (source && source.isDestroyed !== true) {
+      const state = source.state;
+      const cannotRun = (command: string | undefined, args: readonly unknown[] | undefined) =>
+        command !== undefined && !source.can(command, ...(args ?? []));
+
+      for (const item of this.items) {
+        if (item.separator === true) {
+          continue;
+        }
+        if (item.state === "enabled" && cannotRun(item.command, item.args)) {
+          disabled.add(item.id);
+        }
+        const check = item.command !== undefined ? this.activeChecks[item.command] : undefined;
+        if (check && item.items === undefined && !this.manualActive.has(item.id)) {
+          active.set(item.id, check(state, item.args ?? []));
+        }
+        for (const option of item.items ?? []) {
+          if (option.state === "enabled" && cannotRun(option.command, option.args)) {
+            disabled.add(optionKey(item.id, option.id));
+          }
+        }
+      }
+    }
+
+    const changed =
+      disabled.size !== this.autoDisabled.size ||
+      [...disabled].some((key) => !this.autoDisabled.has(key)) ||
+      active.size !== this.autoActive.size ||
+      [...active].some(([id, value]) => this.autoActive.get(id) !== value);
+    this.autoDisabled = disabled;
+    this.autoActive = active;
+    return changed;
+  }
+
+  /** The item as rendered: configured values with the automatic state applied. */
+  private toRenderedItem(item: ToolbarItemRecord): ToolbarItemRecord {
+    if (this.autoDisabled.size === 0 && this.autoActive.size === 0) {
+      return item;
+    }
+    const rendered: ToolbarItemRecord = { ...item };
+    if (this.autoDisabled.has(item.id)) {
+      rendered.state = "disabled";
+    }
+    const active = this.autoActive.get(item.id);
+    if (active !== undefined) {
+      rendered.active = active;
+    }
+    if (item.items !== undefined) {
+      rendered.items = item.items.map((option) =>
+        this.autoDisabled.has(optionKey(item.id, option.id))
+          ? { ...option, state: "disabled" }
+          : option
+      );
+    }
+    return rendered;
+  }
+
   private renderItems(): void {
+    this.computeAutoState();
     const focusedId = this.getFocusedItemId();
     clearElement(this.toolbarElement);
     const documentNode = this.toolbarElement.ownerDocument;
-    for (const item of this.items) {
+    for (const configuredItem of this.items) {
+      const item = this.toRenderedItem(configuredItem);
       if (item.separator === true) {
         this.toolbarElement.appendChild(createSeparatorElement(documentNode, item));
       } else if (item.items !== undefined) {
@@ -520,8 +650,10 @@ export class LexionToolbar {
     });
   }
 
+  /** The item as rendered (automatic state applied), so clicks honor what the user sees. */
   private findItemById(id: string): ToolbarItemRecord | undefined {
-    return this.items.find((entry) => entry.id === id);
+    const item = this.items.find((entry) => entry.id === id);
+    return item ? this.toRenderedItem(item) : undefined;
   }
 
   private closeDropdownMenus(exceptId?: string): void {
