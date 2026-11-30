@@ -63,7 +63,8 @@ const editor = createLexionWebEditor({
 - `getJSON()`
 - `focus()`
 - `execute(command, ...args)`
-- `setValue(value)`
+- `can(command, ...args)`: whether a command could run now, without changing anything
+- `setValue(value)` (validated like `LexionEditor.setJSON()`: throws `Invalid document: ...`)
 - `setReadOnly(readOnly)`
 - `update({ value?, readOnly?, onChange?, ariaLabel?, ariaLabelledBy? })` (only the fields passed change)
 - `destroy()`
@@ -73,8 +74,7 @@ const editor = createLexionWebEditor({
 `LexionViewController` is the framework-agnostic core every Lexion adapter is built on. It mounts a ProseMirror view for a `LexionEditor` and handles the editor subscription, controlled-value sync, change emission, read-only state, ARIA attributes and stylesheet injection. Render the status bar yourself from `onStatusBarChange`:
 
 ```ts
-import { LexionViewController } from "@lexion-rte/web";
-import { splitStatusBarItems } from "@lexion-rte/core";
+import { LexionViewController, splitStatusBarItems } from "@lexion-rte/web";
 
 const controller = new LexionViewController({
   element,
@@ -91,7 +91,7 @@ controller.destroy(); // also destroys the editor if the controller created it
 
 ## Styling and Theming
 
-The injected stylesheet (`lexionWebEditorStyles`) includes the status bar styles from `@lexion-rte/core`. They use zero-specificity `:where()` selectors, so your own rules for `.lexion-editor-status-bar`, `.lexion-editor-status-bar-group`, `.lexion-editor-status-item` and `.lexion-editor-status-item--branding` always win. For small changes, set these custom properties:
+The injected stylesheet (`lexionWebEditorStyles`) includes the status bar styles (`lexionStatusBarStyles`). They use zero-specificity `:where()` selectors, so your own rules for `.lexion-editor-status-bar`, `.lexion-editor-status-bar-group`, `.lexion-editor-status-item` and `.lexion-editor-status-item--branding` always win. For small changes, set these custom properties:
 
 - `--lexion-status-bar-font-size` (default `11px`)
 - `--lexion-status-bar-color`
@@ -100,6 +100,15 @@ The injected stylesheet (`lexionWebEditorStyles`) includes the status bar styles
 - `--lexion-status-bar-padding`
 
 To hide or change the "Powered by lexion" item, pass `branding: false` or `branding: { text, align, className, style }` to the `LexionEditor` constructor.
+
+## Status Bar Helpers
+
+The status bar rendering helpers live in this package (they moved from `@lexion-rte/core`, which keeps deprecated re-exports for now):
+
+- `lexionStatusBarStyles`
+- `lexionStatusBarAppearance` (class names)
+- `splitStatusBarItems(items)` → `{ start, end }`
+- `getStatusBarGroupClassName(align)` / `getStatusBarItemClassName(item)`
 
 ## Controlled Example
 

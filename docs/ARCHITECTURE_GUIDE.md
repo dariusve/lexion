@@ -11,18 +11,22 @@
 
 ## `@lexion-rte/core`
 - Hosts editor lifecycle (`LexionEditor`).
-- Manages editor state, command registration, and transaction dispatch.
+- Manages editor state, command registration, and transaction dispatch. `can()` checks a command without dispatching.
+- Validates incoming JSON documents (`parseJSONDocument`) and applies an init transaction (`LEXION_INIT_META`, never in history) after every internal state rebuild so plugins can normalize the document.
+- Adding or removing an extension reconfigures the state (document, selection, history and plugin state are kept).
 - Emits change events through `subscribe(listener)` after every state change (transactions, `setJSON()`, extension add/remove), with `docChanged` so consumers can ignore selection-only updates.
 - Fixes the schema at construction: schema-providing extensions go in the constructor, and `use()` rejects them.
 - Loads extensions for schema, commands, and ProseMirror plugins.
-- Aggregates status bar items for adapter-rendered editor chrome, and ships the status bar stylesheet (`lexionStatusBarStyles`) and the optional "Powered by lexion" branding item (`branding` option).
+- Aggregates status bar items as data (`getStatusBarItems()`), including the optional "Powered by lexion" branding item (`branding` option). Rendering helpers and the status bar stylesheet live in `@lexion-rte/web` (core keeps deprecated re-exports for now).
 - Provides only a minimal fallback schema (`doc`, `paragraph`, `text`, `hard_break`).
 
 ## `@lexion-rte/starter-kit`
 - Contains community editing features.
 - Provides `starterKitExtension` with:
   - schema
-  - commands (paragraph/heading/bold/italic/lists/links/undo/redo)
+  - commands (paragraph/heading/bold/italic/lists/links/undo/redo), typed through `LexionCommands`
+  - a link mark with an `href` allowlist (`isSafeLinkHref`)
+  - state helpers (`isMarkActive`, `isBlockActive`) used by `@lexion-rte/ui` for toolbar state
   - ProseMirror plugins: history, keyboard shortcuts, Markdown input rules, base keymap, list keymap, gap cursor, drop cursor, trailing node
 
 ## Commercial Feature Track

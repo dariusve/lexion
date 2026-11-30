@@ -220,6 +220,8 @@ injectLexionToolbarStyles({
 - `className?: string`
 - `ariaLabel?: string` (default `"Editor toolbar"`)
 - `onItemExecute?: (event) => void`
+- `autoUpdate?: boolean` (default `true`, see [Automatic State](#automatic-state))
+- `activeChecks?: Record<commandName, (state, args) => boolean>` (merged over `starterKitToolbarActiveChecks`)
 
 `LexionToolbarItemInput` supports:
 
@@ -251,7 +253,17 @@ injectLexionToolbarStyles({
 - `showItem(id, state?)`
 - `setItemActive(id, active)`
 - `setItemsActive(record)`
+- `refresh()`: recompute the automatic state now
 - `destroy()`
+
+### Automatic State
+
+Pass a `LexionEditor` (or an adapter that exposes one as `editor`, like `LexionWebEditor`) and the toolbar keeps itself in sync after every editor change:
+
+- An `enabled` item whose command cannot run (`editor.can()` returns `false`) renders disabled, e.g. Undo with nothing to undo. Items you set to `disabled` or `hidden` keep that state.
+- Known toggle commands get `active` / `aria-pressed`: bold, italic, code, strike, underline and link through `isMarkActive`; paragraph, headings, blockquote, code block and lists through `isBlockActive`.
+- `getItems()` returns what you configured; the automatic state only changes rendering. `setItemActive()` shows until the next editor update.
+- Pass `autoUpdate: false` to manage states yourself.
 
 ### Accessibility
 
