@@ -69,10 +69,13 @@ Main instance members:
 - `setJSON(document)`
 - `dispatchTransaction(transaction)`
 - `execute(command, ...args)`
+- `can(command, ...args)`: whether the command could run now, without changing anything (`false` for unknown commands)
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
 - `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor)
 - `removeExtension(key)`
+
+`use()` and `removeExtension()` reconfigure the state: the document, selection, undo history and the state of the other plugins are kept. `doc`, `setJSON()` and the controller's `setValue()` validate documents and throw `Invalid document: <reason>` for content the schema does not allow (`parseJSONDocument(schema, json)` does the same check). After every internal state rebuild core applies one transaction tagged `LEXION_INIT_META` (and `addToHistory: false`), so plugins can normalize the document right away.
 - `removePlugin(key)` (deprecated alias of `removeExtension`)
 - `subscribe(listener)` → unsubscribe function
 - `isDestroyed`
@@ -94,9 +97,25 @@ const unsubscribe = editor.subscribe(({ source, docChanged, transaction, state, 
 unsubscribe(); // listeners are also cleared on destroy()
 ```
 
+## Commands
+
+A command handler receives `{ editor, schema, state, dispatch? }`. `dispatch` is `undefined` when the command runs through `editor.can()`: return whether it could run, without changing anything.
+
+**Breaking (0.x minor):** `EditorCommandContext.dispatch` is now optional. Handlers written in TypeScript must call `dispatch?.(tr)` or check `if (dispatch)`.
+
+Commands can be typed by augmenting `LexionCommands`; the starter kit does this for its commands, so `editor.execute("toggleHeading", "2")` is a type error. Undeclared names keep accepting any arguments.
+
+```ts
+declare module "@lexion-rte/core" {
+  interface LexionCommands {
+    insertTimestamp: [];
+  }
+}
+```
+
 ## Status Bar and Branding
 
-Core collects status bar items from extensions and ships the stylesheet adapters inject (`lexionStatusBarStyles`). It uses zero-specificity `:where()` selectors, so your CSS always wins, and `--lexion-status-bar-*` custom properties for quick theming.
+Core collects status bar items from extensions as data (`getStatusBarItems()`). Rendering helpers and the stylesheet (`lexionStatusBarStyles`) live in `@lexion-rte/web`; core still re-exports deprecated copies for at least one minor version.
 
 ```ts
 // Hide the "Powered by lexion" item
@@ -109,7 +128,7 @@ new LexionEditor({
 });
 ```
 
-Helpers for custom renderers: `splitStatusBarItems(items)` (→ `{ start, end }`), `getStatusBarGroupClassName(align)`, `getStatusBarItemClassName(item)`, `resolveBrandingStatusItem(branding)`. `lexionStatusBarAppearance.style` / `groupStyles` are deprecated in favor of the stylesheet.
+`resolveBrandingStatusItem(branding)` returns the branding item for a `branding` value. For custom renderers, import `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName` and `lexionStatusBarAppearance` from `@lexion-rte/web` (the core exports are deprecated).
 
 ## Custom Command Example
 
@@ -120,11 +139,14 @@ import { starterKitExtension } from "@lexion-rte/starter-kit";
 const editor = new LexionEditor({ extensions: [starterKitExtension] });
 
 editor.registerCommand("insertTimestamp", ({ state, dispatch }) => {
-  const { from, to } = state.selection;
-  dispatch(state.tr.insertText(new Date().toISOString(), from, to));
+  if (dispatch) {
+    const { from, to } = state.selection;
+    dispatch(state.tr.insertText(new Date().toISOString(), from, to));
+  }
   return true;
 });
 
+editor.can("insertTimestamp"); // true
 editor.execute("insertTimestamp");
 ```
 

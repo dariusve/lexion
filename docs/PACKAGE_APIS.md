@@ -8,13 +8,16 @@ For concrete payload samples, see `docs/DATA_EXAMPLES.md`.
 ### Main Class
 - `LexionEditor`
 
-### Status Bar Helpers
-- `lexionStatusBarStyles`: status bar stylesheet (zero-specificity `:where()` selectors, themeable with `--lexion-status-bar-*` custom properties). Injected by the web, React and Vue adapters.
-- `splitStatusBarItems(items)`: groups items into `start` / `end` for rendering (by `align`, default `start`).
-- `getStatusBarGroupClassName(align)` / `getStatusBarItemClassName(item)`: class names used by the adapters.
+### Document Helpers
+- `parseJSONDocument(schema, json)`: parses and validates (`Node.check()`) a JSON document; throws `Invalid document: <reason>`. Used by the constructor, `setJSON()` and `LexionViewController`.
+- `LEXION_INIT_META` (`"lexion:init"`): meta key of the transaction core applies after every internal state rebuild (construction, `setJSON()`, extension add/remove). Plugins can react to it in `appendTransaction` to normalize the document. It is tagged `addToHistory: false`.
+
+### Status Bar Data
+Core is headless: it only collects status bar items. Rendering helpers live in `@lexion-rte/web`.
+- `getStatusBarItems()` on the editor, `LexionStatusBarItem` type
 - `resolveBrandingStatusItem(branding)`: the branding item for a `branding` option value, or `null` when hidden.
 - `lexionBrandingStatusItem`, `LEXION_BRANDING_CLASS_NAME`
-- `lexionStatusBarAppearance` (`style` / `groupStyles` are deprecated; use the stylesheet)
+- **Deprecated** (moved to `@lexion-rte/web`, kept for at least one minor version): `lexionStatusBarStyles`, `lexionStatusBarAppearance`, `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName`, and the `LexionStatusBarAppearance` / `LexionStatusBarGroups` types.
 
 ### `LexionEditorOptions`
 - `schema?: Schema`
@@ -33,10 +36,11 @@ For concrete payload samples, see `docs/DATA_EXAMPLES.md`.
 - `setJSON(document)`
 - `dispatchTransaction(transaction)`
 - `execute(commandName, ...args)`
+- `can(commandName, ...args)`: whether the command could run now; runs the handler without `dispatch`, so nothing changes. `false` for unknown commands.
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
-- `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor)
-- `removeExtension(key)`
+- `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor). Keeps the document, selection, undo history and other plugins' state.
+- `removeExtension(key)` (also keeps state)
 - `removePlugin(key)` (deprecated alias of `removeExtension`)
 - `subscribe(listener)` → unsubscribe function
 - `isDestroyed`
@@ -100,12 +104,15 @@ import { starterKitExtension } from "@lexion-rte/starter-kit";
 const editor = new LexionEditor({ extensions: [starterKitExtension] });
 
 editor.registerCommand("insertTimestamp", ({ state, dispatch }) => {
-  const { from, to } = state.selection;
-  const transaction = state.tr.insertText(new Date().toISOString(), from, to);
-  dispatch(transaction);
+  // `dispatch` is undefined when the command is only checked with `editor.can()`.
+  if (dispatch) {
+    const { from, to } = state.selection;
+    dispatch(state.tr.insertText(new Date().toISOString(), from, to));
+  }
   return true;
 });
 
+editor.can("insertTimestamp"); // true, changes nothing
 editor.execute("insertTimestamp");
 editor.unregisterCommand("insertTimestamp");
 ```
@@ -118,6 +125,35 @@ editor.unregisterCommand("insertTimestamp");
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
+- `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`
+- `isMarkActive(state, markType)`, `isBlockActive(state, nodeType, attrs?)`, `findMarkRange($pos, markType)`
+
+### Command Behavior
+- `toggleHeading(level)`: sets the selected textblocks to that heading level, or back to paragraphs when they all already are that level. `toggleCodeBlock` works the same way.
+- `setLink({ href, title? })`: needs a non-empty selection and a safe `href` (see below); returns `false` otherwise.
+- `unsetLink()`: with an empty selection, removes the whole link around the cursor; with a selection, removes links inside it. Returns `false` when there is no link to remove.
+- Every command supports `editor.can()` (it never dispatches when `dispatch` is undefined).
+
+### Link Safety
+Links only accept `http:`, `https:`, `mailto:` and `tel:` URLs, plus relative URLs and `#fragment` links. The check ignores case, whitespace and control characters (`" JaVaScRiPt:..."` is rejected).
+- `setLink` returns `false` for an unsafe `href`.
+- Parsed HTML (`fromHTML`, paste) drops links with an unsafe `href` and keeps their text.
+- Rendering (`toHTML`, the view) never writes an unsafe `href`, even for documents loaded with `setJSON()`.
+- Use `isSafeLinkHref(href, ["https:", "ftp:"])` to validate input against your own allowlist before calling `setLink`.
+
+### Typed Commands
+The starter kit registers its commands in the `LexionCommands` interface from `@lexion-rte/core`, so `execute()` and `can()` check arguments: `editor.execute("toggleHeading", "2")` is a type error. Commands that are not declared (or names typed as `string`) accept any arguments. Declare your own with declaration merging:
+
+```ts
+declare module "@lexion-rte/core" {
+  interface LexionCommands {
+    insertMention: [userId: string];
+  }
+}
+```
+
+### Trailing Paragraph
+The starter kit keeps an empty paragraph at the end of the document so the cursor can always move below a final heading, list or code block. It is added right after construction, `setJSON()` and extension changes (via `LEXION_INIT_META`) and after edits, and it is never an undo step.
 
 ### Command Names
 - `setParagraph`
@@ -220,10 +256,17 @@ webEditor.execute(starterKitCommandNames.toggleItalic);
 - Disable this with `injectStyles: false` if your app already includes custom ProseMirror CSS.
 - The status bar is styled through CSS classes (`.lexion-editor-status-bar`, `.lexion-editor-status-item`, ...) and `--lexion-status-bar-font-size`, `--lexion-status-bar-color`, `--lexion-status-bar-background`, `--lexion-status-bar-border-color`, `--lexion-status-bar-padding`.
 
+### Status Bar Helpers
+- `lexionStatusBarStyles`: status bar stylesheet (zero-specificity `:where()` selectors, themeable with `--lexion-status-bar-*` custom properties). Included in `lexionWebEditorStyles`, so the web, React and Vue adapters inject it.
+- `splitStatusBarItems(items)`: groups items into `start` / `end` for rendering (by `align`, default `start`).
+- `getStatusBarGroupClassName(align)` / `getStatusBarItemClassName(item)`: class names used by the adapters.
+- `lexionStatusBarAppearance`: the status bar class names.
+
+These moved here from `@lexion-rte/core`, which still re-exports deprecated copies.
+
 ### Example: Custom Adapter with `LexionViewController`
 ```ts
-import { splitStatusBarItems } from "@lexion-rte/core";
-import { LexionViewController } from "@lexion-rte/web";
+import { LexionViewController, splitStatusBarItems } from "@lexion-rte/web";
 
 const controller = new LexionViewController({
   element,
@@ -233,7 +276,8 @@ const controller = new LexionViewController({
   onStatusBarChange: (items) => render(splitStatusBarItems(items))
 });
 
-controller.setValue(nextValue);
+controller.setValue(nextValue); // validated like setJSON(): throws "Invalid document: ..."
+controller.can("toggleBold");
 controller.setReadOnly(true);
 controller.destroy(); // destroys the editor only if the controller created it
 ```
@@ -257,13 +301,21 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `className?: string`
 - `ariaLabel?: string` (default `"Editor toolbar"`)
 - `onItemExecute?(event)`
+- `autoUpdate?: boolean` (default `true`): update items from the editor after every change (see below).
+- `activeChecks?: Record<commandName, (state, args) => boolean>`: extra or replacement pressed-state checks, merged over `starterKitToolbarActiveChecks`.
+
+### Automatic Item State
+When the editor exposes `state`, `can()` and `subscribe()` (a `LexionEditor`, or an adapter exposing one as `editor`, like `LexionWebEditor`), the toolbar updates itself after every editor change:
+- An `enabled` item whose command cannot run (`editor.can()` is `false`) renders disabled, e.g. Undo with no history. Items you set to `disabled` or `hidden` stay that way, so `setItemState()` keeps working.
+- Items with a known toggle command get `active` (`aria-pressed`): marks via `isMarkActive`, block types via `isBlockActive` from `@lexion-rte/starter-kit`.
+- `getItems()` returns the configured values; the automatic state only affects rendering. `setItemActive()` shows until the next editor update. Call `toolbar.refresh()` to recompute on demand, or pass `autoUpdate: false` to manage states yourself.
 
 ### Toolbar Item States
 - `enabled`
 - `disabled`
 - `hidden`
 
-Toggle items can also carry `active?: boolean`, which renders `aria-pressed` and the `lexion-toolbar-ui__button--active` class. Update it with `toolbar.setItemActive(id, active)` or `toolbar.setItemsActive({ bold: true, italic: false })`, for example from `editor.subscribe()`.
+Toggle items can also carry `active?: boolean`, which renders `aria-pressed` and the `lexion-toolbar-ui__button--active` class. With a `LexionEditor` it is set automatically (see above); otherwise update it with `toolbar.setItemActive(id, active)` or `toolbar.setItemsActive({ bold: true, italic: false })`.
 
 ### Accessibility
 - `role="toolbar"` with an `aria-label`; a single Tab stop with `ArrowLeft` / `ArrowRight` / `Home` / `End` navigation.
@@ -272,6 +324,7 @@ Toggle items can also carry `active?: boolean`, which renders `aria-pressed` and
 ### Toolbar Editor Contract
 - Required: `execute(command, ...args): boolean`
 - Optional: `focus(): void` (used automatically before command execution to keep editor selection behavior consistent)
+- Optional, for automatic state: `state`, `can(command, ...args)`, `subscribe(listener)`, `isDestroyed` — or an `editor` property that has them
 
 ### Toolbar Item Shapes
 - command button item: `id`, `iconClass`, optional `label/title`, `command`, `args`
@@ -638,6 +691,7 @@ const value = ref<JSONDocument>(doc);
 ### Notes
 - `toHTML` and `fromHTML` require a DOM `Document`.
 - In non-browser environments, pass `{ document }`.
+- `fromHTML` parses into an inert document (`document.implementation.createHTMLDocument()`), so scripts and inline handlers such as `<img onerror>` never run during parsing. The schema decides what is kept: with the starter kit, `<script>` is dropped and links with an unsafe `href` (`javascript:`, `data:`, ...) lose the link but keep their text.
 
 ### Example: Convert Current Document
 ```ts

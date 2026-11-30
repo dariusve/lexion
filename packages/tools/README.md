@@ -66,3 +66,5 @@ console.log(html);
 - `fromText` creates paragraph blocks separated by blank lines.
 - Single newlines inside a paragraph map to `hard_break` when supported by schema.
 - Conversions depend on the active editor schema.
+- `fromHTML` parses into an inert document (`document.implementation.createHTMLDocument()`), so `<script>` and inline handlers like `<img onerror>` never run, even in the browser. With the starter kit, links with an unsafe `href` are dropped (their text is kept).
+- `fromHTML` throws `Invalid document: ...` if the parsed content does not fit the schema.
