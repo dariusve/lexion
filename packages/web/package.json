@@ -38,8 +38,8 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@lexion-rte/core": "workspace:*",
-    "@lexion-rte/starter-kit": "workspace:*",
+    "@lexion-rte/core": "workspace:^",
+    "@lexion-rte/starter-kit": "workspace:^",
     "prosemirror-view": "^1.37.2"
   }
 }
