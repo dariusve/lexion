@@ -72,10 +72,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for dev setup, the checks CI runs, and th
 Feature behavior must be implemented as extensions (`@lexion-rte/starter-kit` or premium extension packages), not directly in adapters.
 
 ## License
-Lexion uses an open-core, dual-license model:
+Lexion uses an open-core model:
 
-- community packages in this repository are available under GPL-3.0-or-later
-- commercial licenses are available separately for proprietary use and premium packages
+- community packages in this repository are available under the MIT License and can be used in proprietary products
+- premium packages, hosted services, and support are available separately under commercial terms
 
 See [LICENSE](LICENSE.md), [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md), and [docs/LICENSING_MODEL.md](docs/LICENSING_MODEL.md).
 
