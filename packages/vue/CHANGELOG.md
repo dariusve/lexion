@@ -1,5 +1,25 @@
 # @lexion-rte/vue
 
+## 0.2.1
+
+### Patch Changes
+
+- 52e08ff: Relicense the community packages from GPL-3.0-or-later to MIT, so they can be used in proprietary applications. Each package now ships its own `LICENSE` file. Earlier releases keep their GPL license. Premium packages and services remain available under separate commercial terms.
+- 584ab35: Headless core: the status bar rendering helpers move to `@lexion-rte/web`.
+
+  - `lexionStatusBarStyles`, `lexionStatusBarAppearance` (class names only), `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName` and the `LexionStatusBarAppearance` / `LexionStatusBarGroups` types are now exported from `@lexion-rte/web`. React and Vue import them from there.
+  - **Deprecated** in `@lexion-rte/core`: the same exports. They keep working (core keeps copies because it cannot depend on `web`) for at least one minor version.
+  - Core keeps the data-only API: `getStatusBarItems()`, `LexionStatusBarItem`, the `branding` option, `resolveBrandingStatusItem`, `lexionBrandingStatusItem` and `LEXION_BRANDING_CLASS_NAME`. Branding stays on by default.
+
+- 350bf23: Internal dependencies are published as compatible ranges (`workspace:^` → `^x.y.z`) instead of exact versions, so e.g. `@lexion-rte/vue2` no longer pins an older `@lexion-rte/web` than the latest compatible release.
+- Updated dependencies [4ecf830]
+- Updated dependencies [52e08ff]
+- Updated dependencies [584ab35]
+- Updated dependencies [4ecf830]
+- Updated dependencies [350bf23]
+  - @lexion-rte/core@0.3.0
+  - @lexion-rte/web@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
