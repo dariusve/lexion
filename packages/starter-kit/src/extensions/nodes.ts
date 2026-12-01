@@ -21,6 +21,7 @@ import {
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
 import { isBlockActive } from "../helpers.js";
+import { imageNodeSpec } from "./image.js";
 import type { HeadingAttributes } from "../types.js";
 
 const basicNodes = basicSchema.spec.nodes;
@@ -40,7 +41,7 @@ export const starterKitNodeSpecs = {
   horizontal_rule: specOf(basicNodes, "horizontal_rule"),
   heading: specOf(basicNodes, "heading"),
   code_block: specOf(basicNodes, "code_block"),
-  image: specOf(basicNodes, "image"),
+  image: imageNodeSpec,
   ordered_list: specOf(listNodes, "ordered_list"),
   bullet_list: specOf(listNodes, "bullet_list"),
   list_item: specOf(listNodes, "list_item")
@@ -140,16 +141,6 @@ export const CodeBlock = Node.create<HTMLAttributesOptions>({
     "Mod-Alt-c": setBlockType(getNodeType(name, schema))
   }),
   addInputRules: ({ name, schema }) => [textblockTypeInputRule(/^```$/, getNodeType(name, schema))]
-});
-
-/**
- * Inline image node (`src`, `alt`, `title`). Kept in the starter kit so existing documents
- * with images still load; a full image extension (upload, commands) is tracked in #13.
- */
-export const Image = Node.create<HTMLAttributesOptions>({
-  name: "image",
-  addOptions: defaultHTMLAttributes,
-  spec: ({ options }) => withHTMLAttributes(starterKitNodeSpecs.image, options.HTMLAttributes)
 });
 
 const wrapListCommand =
