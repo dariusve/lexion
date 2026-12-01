@@ -37,6 +37,11 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `dispatchTransaction(transaction)`
 - `execute(commandName, ...args)`
 - `can(commandName, ...args)`: whether the command could run now; runs the handler without `dispatch`, so nothing changes. `false` for unknown commands.
+- `can()`: dry-run versions of the commands: `can().toggleBold()`, `can().chain().toggleHeading(2).toggleBold().run()`. Nothing is dispatched.
+- `commands`: `editor.commands.toggleBold()` runs a command (same as `execute`), typed from `LexionCommands`.
+- `chain()`: `editor.chain().setParagraph().toggleBold().run()`. Each step runs on the state the previous one produced; the steps are dispatched as **one** transaction (one update event, one undo step). `run()` returns `true` when every step succeeded; successful steps are applied even when another fails. `command(name, ...args)` adds a command that is not declared in `LexionCommands`. A chain runs once.
+- `isActive(name, attrs?)`: whether the node or mark type is active in the selection (`isActive("strong")`, `isActive("heading", { level: 2 })`, `isActive("link", { href })`).
+- `getAttributes(name)`: attributes of that node or mark at the selection, `{}` when absent (`getAttributes("link").href`).
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
 - `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor). Keeps the document, selection, undo history and other plugins' state.
@@ -45,6 +50,8 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `subscribe(listener)` → unsubscribe function
 - `isDestroyed`
 - `destroy()`
+
+State-level versions for use without an editor (toolbars, plugins): `isActive(state, name, attrs?)`, `getAttributes(state, name)`, `isMarkActive(state, markType, attrs?)`, `isBlockActive(state, nodeType, attrs?)`, `getSelectedTextblocks(state)`, `findMarkRange($pos, markType)`. The starter kit re-exports the last four for compatibility.
 
 After `destroy()`, every member except `schema`, `isDestroyed` and `destroy()` throws.
 
@@ -58,6 +65,12 @@ const editor = new LexionEditor({
 });
 
 editor.execute(starterKitCommandNames.toggleBold);
+editor.commands.toggleItalic();
+editor.chain().toggleHeading(2).toggleBold().run();
+
+if (editor.isActive("heading", { level: 2 })) {
+  // ...
+}
 ```
 
 ### Example: JSON Read/Write
