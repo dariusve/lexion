@@ -3,7 +3,11 @@ import { EditorState, type Plugin, type Transaction } from "prosemirror-state";
 
 import { resolveBrandingStatusItem } from "./branding.js";
 import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
-import { coreSchema } from "./schema.js";
+import {
+  composeSchema,
+  contributesSchemaSpecs,
+  sortExtensionsByPriority
+} from "./schema-composition.js";
 import type {
   CommandHandler,
   CommandMap,
@@ -40,7 +44,7 @@ export class LexionEditor implements LexionEditorContract {
 
   public constructor(options: LexionEditorOptions = {}) {
     const optionsExtensions = options.extensions ?? options.plugins ?? [];
-    this._schema = this.resolveSchema(options.schema, optionsExtensions);
+    this._schema = composeSchema(optionsExtensions, options.schema);
     this.commandMap = new Map();
     this.extensionsByKey = new Map();
     this.extensionCommandsByKey = new Map();
@@ -182,10 +186,11 @@ export class LexionEditor implements LexionEditorContract {
 
   public use(extension: LexionExtension): void {
     this.assertNotDestroyed();
-    if (extension.schema !== undefined) {
+    if (extension.schema !== undefined || contributesSchemaSpecs(extension)) {
       throw new Error(
-        `Extension "${extension.key}" provides a schema; schema-providing extensions must be passed ` +
-          "to the LexionEditor constructor because the schema is fixed at construction"
+        `Extension "${extension.key}" provides a schema or schema specs (nodes/marks); such ` +
+          "extensions must be passed to the LexionEditor constructor because the schema is fixed " +
+          "at construction"
       );
     }
     const previousState = this._state;
@@ -282,38 +287,14 @@ export class LexionEditor implements LexionEditorContract {
     }
   }
 
-  private resolveSchema(
-    explicitSchema: Schema | undefined,
-    extensions: readonly LexionExtension[]
-  ): Schema {
-    if (explicitSchema) {
-      return explicitSchema;
-    }
-
-    const schemaCandidates: Schema[] = [];
-    for (const extension of extensions) {
-      if (!extension.schema) {
-        continue;
-      }
-      const schema = typeof extension.schema === "function" ? extension.schema() : extension.schema;
-      schemaCandidates.push(schema);
-    }
-
-    if (schemaCandidates.length > 1) {
-      throw new Error("Only one schema provider extension is supported per editor instance");
-    }
-
-    return schemaCandidates[0] ?? coreSchema;
-  }
-
   private parseDocument(document: JSONDocument): DocNode {
     return parseJSONDocument(this._schema, document);
   }
 
   private collectPlugins(): Plugin[] {
     const plugins: Plugin[] = [];
-    for (const key of this.extensionsByKey.keys()) {
-      plugins.push(...(this.extensionPluginsByKey.get(key) ?? []));
+    for (const extension of sortExtensionsByPriority([...this.extensionsByKey.values()])) {
+      plugins.push(...(this.extensionPluginsByKey.get(extension.key) ?? []));
     }
     return plugins;
   }
