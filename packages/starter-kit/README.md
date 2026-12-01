@@ -40,6 +40,7 @@ The starter kit provides:
 - blockquotes
 - code blocks
 - links
+- images (see [Images](#images))
 - bullet lists
 - ordered lists
 - horizontal rules
@@ -180,6 +181,31 @@ editor.isActive("textStyle", { color: "#e11d48" });
 
 With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
 
+## Images
+
+`Image` is part of `StarterKit` (inline `<img>` with `src`, `alt`, `title`). It inserts images and, given an `upload` function, handles pasted and dropped image files:
+
+```ts
+new LexionEditor({
+  extensions: [
+    StarterKit.configure({
+      image: {
+        upload: async (file) => (await api.upload(file)).url,
+        onUploadError: (error, file) => toast(`Could not upload ${file.name}`)
+      }
+    })
+  ]
+});
+
+editor.commands.setImage({ src: "https://cdn.example.com/cat.png", alt: "A cat" });
+editor.commands.uploadImage(fileInput.files[0]); // e.g. from an <input type="file">
+```
+
+- **Safe sources**: `src` must pass `isSafeImageSrc(src, { allowBase64 })`: a relative or `http(s):` URL, or with `allowBase64: true` a base64 `data:image/png|jpeg|gif|webp|avif|bmp` URL (never SVG). `setImage` refuses others, parsed or pasted `<img>`s with an unsafe `src` are dropped, and an unsafe `src` from JSON is never written to the DOM.
+- **Uploads**: each pasted or dropped file whose type matches `allowedMimeTypes` (default `["image/*"]`) gets a placeholder (`<span class="lexion-image-uploading" data-uploading="name.png">`) at the paste or drop position. When `upload(file)` resolves, the image replaces it in one undo step; files dropped together keep their order. When it rejects or resolves to an unsafe URL, the placeholder is removed and `onUploadError(error, file)` is called. If the text around a placeholder is deleted meanwhile, the image is not inserted. Without `upload`, files are left to the browser and `uploadImage` returns `false`; it also needs a mounted view.
+- **Options**: `inline` (`true`; `false` makes images blocks), `allowBase64` (`false`), `upload` (`null`), `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`. Use `StarterKit.configure({ image: false })` with `Image.configure(…)` to register it separately.
+- The default `@lexion-rte/web` stylesheet keeps images within the editor width, outlines a selected image and animates the upload placeholder (`--lexion-image-uploading-color`).
+
 ## Task Lists
 
 `TaskList` and `TaskItem` (not in `StarterKit`) add checklists:
@@ -232,6 +258,7 @@ new LexionEditor({
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
+- `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`
 - `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
 - `isMarkActive(state, markType)`: whether a mark is active at the cursor or in the selection
 - `isBlockActive(state, nodeType, attrs?)`: whether the selection is in that block type (e.g. `heading` with `{ level: 2 }`)

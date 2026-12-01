@@ -34,6 +34,32 @@ export const lexionWebEditorStyles = `
   white-space: pre-wrap;
 }
 
+/* Image extension. */
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+}
+
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--lexion-selection-color, #3b82f6);
+}
+
+.ProseMirror .lexion-image-uploading {
+  display: inline-block;
+  width: 3em;
+  height: 2em;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: var(--lexion-image-uploading-color, #e5e7eb);
+  animation: lexion-image-uploading 1s ease-in-out infinite alternate;
+}
+
+@keyframes lexion-image-uploading {
+  to {
+    opacity: 0.4;
+  }
+}
+
 /* Task list extension. */
 .ProseMirror ul[data-type="taskList"] {
   list-style: none;
