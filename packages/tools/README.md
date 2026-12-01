@@ -16,6 +16,7 @@ Conversion utilities for Lexion editor documents.
 - `fromText(editor, text)`
 - `toHTML(editor, context?)`
 - `fromHTML(editor, html, context?)`
+- `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
 
 ## Install
 
@@ -60,6 +61,36 @@ fromHTML(editor, "<p><strong>Hello</strong> world</p>", { document: dom.window.d
 const html = toHTML(editor, { document: dom.window.document });
 console.log(html);
 ```
+
+## Markdown
+
+`@lexion-rte/tools/markdown` converts between the editor document and Markdown: CommonMark plus GFM tables, task lists and `~~strike~~`. It is a separate entry point, so `toHTML` users do not load `markdown-it`.
+
+```ts
+import { fromMarkdown, toMarkdown } from "@lexion-rte/tools/markdown";
+
+fromMarkdown(editor, "# Title\n\n- [x] done\n- [ ] todo");
+toMarkdown(editor); // "# Title\n\n- [x] done\n- [ ] todo"
+```
+
+- `toMarkdown(editor, options?)` / `fromMarkdown(editor, markdown, options?)`; without an editor: `serializeMarkdown(node, options?)` / `parseMarkdown(schema, markdown, options?)`. They work in Node without a DOM.
+- **Built in**: paragraphs, headings, blockquotes, lists, code blocks (with `language`, fenced with enough backticks), horizontal rules, hard breaks, images, links, `*em*`, `**strong**`, `` `code` ``, `~~strike~~`, tables (`Table` extensions; the first row is the header row), task lists (`TaskList` / `TaskItem`: `- [ ]` / `- [x]`), mentions (written as `@label`).
+- **Lossy on purpose**: formatting Markdown cannot express (underline, highlight, colors, fonts, alignment, sub/superscript) is dropped and the text kept. Nodes without a spec keep their content.
+- **Safe parsing**: raw HTML in Markdown stays text (`html: false`), and markdown-it refuses `javascript:`-style links. Markdown the schema cannot hold degrades (a heading without a `heading` node becomes a paragraph) instead of throwing.
+- **Custom nodes and marks** join in with a `markdown` field in their spec (or `options.nodes` / `options.marks`, which win):
+
+```ts
+import type { MarkdownNodeSpec } from "@lexion-rte/tools/markdown";
+
+const markdown: MarkdownNodeSpec = {
+  serialize: (state, node) => state.wrapBlock(":: ", null, node, () => state.renderContent(node)),
+  parse: { callout: { block: "callout" } }, // markdown-it token → prosemirror-markdown ParseSpec
+  setup: (markdownIt) => markdownIt.use(calloutPlugin) // produce the `callout_open/close` tokens
+};
+Node.create({ name: "callout", spec: () => ({ group: "block", content: "paragraph+", markdown, toDOM: … }) });
+```
+
+- Options: `nodes`, `marks`, `tightLists` (default `true`).
 
 ## Notes
 
