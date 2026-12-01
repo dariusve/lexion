@@ -247,3 +247,42 @@ describe("custom nodes", () => {
     ).toBe("Title\n=====");
   });
 });
+
+describe("Markdown serialization of large documents", () => {
+  const blocks = [
+    "# Heading",
+    "a paragraph with **bold**",
+    "",
+    "- one\n- two",
+    "- adjacent list",
+    "1. ordered",
+    "2. ordered again",
+    "- [ ] task",
+    "- [x] adjacent task",
+    "> quote",
+    "> adjacent quote",
+    "```ts\ncode\n```",
+    "---",
+    "| a | b |\n| --- | --- |\n| 1 | 2 |",
+    "| adjacent | table |\n| --- | --- |\n| 3 | 4 |"
+  ];
+  const source = Array.from({ length: 60 }, (_, index) => blocks[index % blocks.length])
+    .flatMap((block) => blocks.map((other) => `${block}\n\n${other}`))
+    .join("\n\n");
+
+  test("chunked output is the same as one serializer pass", () => {
+    const editor = editorFor(source);
+    editor.setJSON({
+      ...editor.getJSON(),
+      // Empty paragraphs between blocks, which the Markdown source cannot express.
+      content: (editor.getJSON()["content"] as unknown[]).flatMap((block, index) =>
+        index % 7 === 0 ? [block, { type: "paragraph" }] : [block]
+      )
+    } as JSONDocument);
+    expect(editor.doc.childCount).toBeGreaterThan(1000);
+    const whole = serializeMarkdown(editor.doc, { chunkSize: Infinity });
+    expect(serializeMarkdown(editor.doc)).toBe(whole);
+    expect(serializeMarkdown(editor.doc, { chunkSize: 1 })).toBe(whole);
+    expect(serializeMarkdown(editor.doc, { chunkSize: 7 })).toBe(whole);
+  });
+});

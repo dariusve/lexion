@@ -15,7 +15,7 @@ export {
   splitStatusBarItems
 } from "./status-bar.js";
 export type { LexionStatusBarAppearance, LexionStatusBarGroups } from "./status-bar.js";
-export { LexionViewController } from "./view-controller.js";
+export { DEFAULT_EDITOR_ARIA_LABEL, LexionViewController } from "./view-controller.js";
 export type {
   LexionAccessibilityOptions,
   LexionChangeHandler,

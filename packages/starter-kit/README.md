@@ -297,7 +297,8 @@ editor.commands.toggleTaskChecked();
 - Typing `[ ] `, `[] ` or `[x] ` at the start of a line starts a task list (checked for `x`). `Shift-Mod-9` wraps the selection.
 - In a task: `Enter` adds an unchecked task, `Tab` / `Shift-Tab` indent and outdent.
 - Checkboxes are real `<input type="checkbox">` elements in every adapter (a plain-DOM node view). In read-only views they cannot be toggled unless `TaskItem.configure({ onReadOnlyChecked: (node, checked) => true })` accepts it.
-- HTML: `<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked disabled></label><div>…</div></li></ul>`, parsed back from the same markup. The default `@lexion-rte/web` stylesheet lays items out with the checkbox beside the text.
+- HTML: `<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked disabled aria-label="Task: …"></label><div>…</div></li></ul>`, parsed back from the same markup. The default `@lexion-rte/web` stylesheet lays items out with the checkbox beside the text.
+- Each checkbox is labelled for screen readers with its task (`aria-label="Task: Buy milk"`, also in HTML output). Change it with `TaskItem.configure({ checkboxLabel: (node) => … })`; the default is the exported `taskCheckboxLabel`.
 - Options: `TaskItem.configure({ nested: false })` keeps items flat; `TaskList.configure({ itemTypeName })` for a renamed item node.
 
 ## Mentions and Slash Commands

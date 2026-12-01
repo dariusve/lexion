@@ -305,13 +305,16 @@ body {
 }
 
 .demo-editor .ProseMirror pre {
-  background: #f6f8fa;
+  /* The a11y-light highlight theme's background: its colors meet WCAG AA on it. */
+  background: #fefefe;
+  border: 1px solid #e5e7eb;
   padding: 0.75rem;
   border-radius: 6px;
 }
 
 .demo-editor .ProseMirror.focus-mode > :not(.has-focus) {
-  opacity: 0.45;
+  /* Dimmed, but still readable (WCAG AA contrast). */
+  opacity: 0.72;
   transition: opacity 0.2s;
 }
 

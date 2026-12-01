@@ -29,3 +29,8 @@ docs/RELEASE_PROCESS.md
 packages/*/src/**/*.js
 packages/*/src/**/*.d.ts
 packages/*/src/**/*.map
+
+# Playwright
+playwright-report/
+test-results/
+size-report.json

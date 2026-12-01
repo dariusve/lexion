@@ -21,6 +21,7 @@ export const mount = (host: HTMLElement): Demo => {
   });
   const textarea = document.createElement("textarea");
   textarea.className = "demo-textarea";
+  textarea.setAttribute("aria-label", "Markdown source");
   textarea.value = initial;
   demo.controls.appendChild(textarea);
   fromMarkdown(demo.editor, initial);
