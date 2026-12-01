@@ -2,19 +2,13 @@ import { baseKeymap, chainCommands, exitCode, setBlockType } from "prosemirror-c
 import { dropCursor } from "prosemirror-dropcursor";
 import { gapCursor } from "prosemirror-gapcursor";
 import { history, redo, undo } from "prosemirror-history";
-import { keymap } from "prosemirror-keymap";
+import { undoInputRule } from "prosemirror-inputrules";
 import { liftListItem, sinkListItem, splitListItem } from "prosemirror-schema-list";
 import type { Command } from "prosemirror-state";
 import { Extension } from "@lexion-rte/core";
 
 import { starterKitCommandNames } from "../command-names.js";
-import {
-  asEditorCommand,
-  getNodeType,
-  insertNode,
-  isMac,
-  shortcutPlugins
-} from "../extension-helpers.js";
+import { asEditorCommand, getNodeType, insertNode, isMac } from "../extension-helpers.js";
 import { createTrailingNodePlugin } from "../trailing-node.js";
 
 /**
@@ -30,9 +24,9 @@ export const Paragraph = Extension.create({
     [starterKitCommandNames.setParagraph]: (context) =>
       setBlockType(getNodeType("paragraph", context.schema))(context.state, context.dispatch)
   }),
-  addEditorPlugins: ({ schema }) => {
+  addKeyboardShortcuts: ({ schema }) => {
     const paragraph = schema.nodes["paragraph"];
-    return paragraph ? shortcutPlugins({ "Mod-Alt-0": setBlockType(paragraph) }) : [];
+    return paragraph ? { "Mod-Alt-0": setBlockType(paragraph) } : {};
   }
 });
 
@@ -46,16 +40,16 @@ export const HardBreak = Extension.create({
     [starterKitCommandNames.insertHardBreak]: (context) =>
       insertNode(getNodeType("hard_break", context.schema))(context)
   }),
-  addEditorPlugins: ({ schema }) => {
+  addKeyboardShortcuts: ({ schema }) => {
     const hardBreak = schema.nodes["hard_break"];
     if (!hardBreak) {
-      return [];
+      return {};
     }
     const insertHardBreak = chainCommands(exitCode, (state, dispatch) => {
       dispatch?.(state.tr.replaceSelectionWith(hardBreak.create()).scrollIntoView());
       return true;
     });
-    return shortcutPlugins({ "Mod-Enter": insertHardBreak, "Shift-Enter": insertHardBreak });
+    return { "Mod-Enter": insertHardBreak, "Shift-Enter": insertHardBreak };
   }
 });
 
@@ -74,41 +68,49 @@ export const History = Extension.create<HistoryOptions>({
     [starterKitCommandNames.undo]: asEditorCommand(undo),
     [starterKitCommandNames.redo]: asEditorCommand(redo)
   }),
-  addEditorPlugins: ({ options }) => {
+  addKeyboardShortcuts: () => {
     const bindings: Record<string, Command> = { "Mod-z": undo, "Shift-Mod-z": redo };
     if (!isMac()) {
       bindings["Mod-y"] = redo;
     }
-    return [
-      history({ depth: options.depth, newGroupDelay: options.newGroupDelay }),
-      ...shortcutPlugins(bindings)
-    ];
-  }
+    return bindings;
+  },
+  addEditorPlugins: ({ options }) => [
+    history({ depth: options.depth, newGroupDelay: options.newGroupDelay })
+  ]
 });
 
 /** `Enter` splits, `Tab` sinks and `Shift-Tab` lifts list items. */
 export const ListKeymap = Extension.create({
   name: "listKeymap",
-  addEditorPlugins: ({ schema }) => {
+  addKeyboardShortcuts: ({ schema }) => {
     const listItem = schema.nodes["list_item"];
     if (!listItem) {
-      return [];
+      return {};
     }
-    return [
-      keymap({
-        Enter: splitListItem(listItem),
-        Tab: sinkListItem(listItem),
-        "Shift-Tab": liftListItem(listItem)
-      })
-    ];
+    return {
+      Enter: splitListItem(listItem),
+      Tab: sinkListItem(listItem),
+      "Shift-Tab": liftListItem(listItem)
+    };
   }
 });
 
-/** ProseMirror's `baseKeymap` (Enter, Backspace, Delete, select all…). */
+/**
+ * ProseMirror's `baseKeymap` (Enter, Backspace, Delete, select all…). `Backspace` right
+ * after an input rule fired undoes the rule first (typing `# ` then Backspace gives back
+ * the `# ` text instead of a heading).
+ */
 export const BaseKeymap = Extension.create({
   name: "baseKeymap",
   priority: STARTER_KIT_FALLBACK_PRIORITY,
-  addEditorPlugins: () => [keymap(baseKeymap)]
+  addKeyboardShortcuts: () => {
+    const backspace = baseKeymap["Backspace"];
+    return {
+      ...baseKeymap,
+      Backspace: backspace ? chainCommands(undoInputRule, backspace) : undoInputRule
+    };
+  }
 });
 
 /** Lets the cursor sit where no text can go (e.g. before a leading horizontal rule). */

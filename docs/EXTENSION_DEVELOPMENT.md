@@ -23,6 +23,11 @@ A `LexionExtension` can provide:
 Schema-related fields (`schema`, `nodes`, `marks`, `globalAttributes`) are only allowed for extensions passed to the `LexionEditor` constructor. The schema is fixed at construction, so `editor.use()` throws for an extension that sets any of them.
 - `commands(context)`: command map. A handler receives `{ editor, schema, state, dispatch? }`. `dispatch` is `undefined` when the command is only checked with `editor.can()`: return whether it could run and change nothing (the same contract as a ProseMirror command).
 - `editorPlugins(context)`: editor plugins (ProseMirror `Plugin` instances). Called once per extension; the same instances are reused when other extensions are added or removed, so plugin state survives. To normalize the document after construction, `setJSON()` and extension changes, react to the `LEXION_INIT_META` transaction meta in `appendTransaction`.
+- `keyboardShortcuts(context)`: key bindings as ProseMirror commands. An editor-based binding is a function that ignores its arguments: `({ editor }) => ({ "Mod-b": () => editor.commands.toggleBold() })`.
+- `inputRules(context)`: rules applied while typing (`InputRule`, `textblockTypeInputRule`, `wrappingInputRule` are re-exported from core).
+- `pasteRules(context)`: rules applied to pasted text (`PasteRule`, `markPasteRule`).
+- `nodeViews(context)`: node views by node type name. Every adapter view uses them, with no adapter code.
+- `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`: editor event hooks (same payloads as `editor.on()`).
 - `statusBarItems(context)`: status bar entries.
 - `onCreate` / `onDestroy`: lifecycle hooks. If `onCreate` throws during `editor.use()`, `onDestroy` is called and the editor rolls back.
 
@@ -96,11 +101,49 @@ export const Highlight = Mark.create({
 });
 ```
 
-Hooks: `addOptions`, `addStorage`, `addGlobalAttributes`, `addCommands`, `addEditorPlugins`, `addStatusBarItems`, `onCreate`, `onDestroy`, and `spec` for nodes and marks. Each receives `{ name, options, parent, … }`; schema hooks also get `schema`, and lifecycle/status bar hooks get `editor` and this extension's `storage`.
+Hooks: `addOptions`, `addStorage`, `addGlobalAttributes`, `addCommands`, `addKeyboardShortcuts`, `addInputRules`, `addPasteRules`, `addEditorPlugins`, `addStatusBarItems`, `addExtensions`, `onCreate`, `onDestroy`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, and `spec` (plus `addNodeView` for nodes). Each receives `{ name, options, parent, … }`; schema hooks also get `schema`, and lifecycle/status bar hooks get `editor` and this extension's `storage`.
 
 - `Callout.configure({ tone: "warning" })` returns a new definition with options deep-merged over the defaults. The original is unchanged, so one definition can be configured differently per editor.
 - `Callout.extend({ name: "note", spec: ({ parent }) => ({ ...parent!(), group: "block note" }) })` returns a new definition. Hooks it defines replace the parent's and can call the original through `parent`; hooks it leaves out are inherited. Inherited hooks see the child's `name` and `options`.
 - `Callout.storageOf(editor)` returns this extension's typed storage in `editor`.
+
+## Shortcuts, Input Rules, Paste Rules and Node Views
+
+```ts
+import { Extension, InputRule, Node, markPasteRule } from "@lexion-rte/core";
+
+export const Typography = Extension.create({
+  name: "typography",
+  addInputRules: () => [new InputRule(/->$/, "→"), new InputRule(/\(c\)$/, "©")]
+});
+
+export const MarkdownBoldPaste = Extension.create({
+  name: "markdownBoldPaste",
+  // Pasted `**text**` becomes bold `text`.
+  addPasteRules: () => [markPasteRule({ find: /[*][*]([^*]+)[*][*]/, type: "strong" })]
+});
+
+export const Shortcuts = Extension.create({
+  name: "shortcuts",
+  addKeyboardShortcuts: ({ editor }) => ({
+    "Mod-Shift-x": () => editor.chain().toggleBold().toggleItalic().run()
+  })
+});
+
+export const Counter = Node.create({
+  name: "counter",
+  spec: () => ({ group: "block", atom: true, attrs: { count: { default: 0 } }, toDOM: () => ["div"] }),
+  addNodeView: () => (node) => {
+    const dom = document.createElement("button");
+    dom.textContent = String(node.attrs.count);
+    return { dom };
+  }
+});
+```
+
+- Within an extension, plugins are ordered: key bindings, `editorPlugins`, input rules, paste rules, node views. Across extensions, priority decides (higher first).
+- Paste rules run on text the user pasted (transactions with the `uiEvent: "paste"` meta), skip code blocks, and become part of the paste's undo step. With capture groups, `markPasteRule` keeps only the last group and marks it.
+- `BaseKeymap` (starter kit) binds `Backspace` to undo the last input rule first.
 
 ## Global Attributes
 
