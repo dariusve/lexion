@@ -22,6 +22,22 @@ export const sortExtensionsByPriority = <T extends LexionExtension>(
     .sort((a, b) => getPriority(b.extension) - getPriority(a.extension) || a.index - b.index)
     .map(({ extension }) => extension);
 
+/**
+ * Returns the extensions with their nested `extensions` expanded, depth first: each parent
+ * comes right before its children.
+ */
+export const flattenExtensions = (extensions: readonly LexionExtension[]): LexionExtension[] => {
+  const flat: LexionExtension[] = [];
+  const visit = (list: readonly LexionExtension[]): void => {
+    for (const extension of list) {
+      flat.push(extension);
+      visit(extension.extensions ?? []);
+    }
+  };
+  visit(extensions);
+  return flat;
+};
+
 const resolveSchemaValue = (extension: LexionExtension): Schema | undefined => {
   if (!extension.schema) {
     return undefined;
@@ -50,9 +66,10 @@ export const contributesSchemaSpecs = (extension: LexionExtension): boolean =>
  * instance is returned unchanged.
  */
 export const composeSchema = (
-  extensions: readonly LexionExtension[],
+  inputExtensions: readonly LexionExtension[],
   explicitSchema?: Schema
 ): Schema => {
+  const extensions = flattenExtensions(inputExtensions);
   // An explicit schema wins over schema-providing extensions (kept for backward compatibility).
   const schemaProviders = explicitSchema
     ? []
@@ -79,7 +96,13 @@ export const composeSchema = (
 
   for (const extension of contributors) {
     for (const [name, spec] of Object.entries(extension.nodes ?? {})) {
-      if (nodes.get(name) !== undefined) {
+      const existingNode = nodes.get(name);
+      if (existingNode === spec) {
+        // The base schema was built from this very spec (e.g. `schema: starterKitSchema`
+        // together with the starter-kit extensions): nothing to add.
+        continue;
+      }
+      if (existingNode !== undefined) {
         const owner = nodeOwners.get(name);
         throw new Error(
           `Extension "${extension.key}" defines node "${name}", which is already defined by ` +
@@ -91,7 +114,11 @@ export const composeSchema = (
     }
 
     for (const [name, spec] of Object.entries(extension.marks ?? {})) {
-      if (marks.get(name) !== undefined) {
+      const existingMark = marks.get(name);
+      if (existingMark === spec) {
+        continue;
+      }
+      if (existingMark !== undefined) {
         const owner = markOwners.get(name);
         throw new Error(
           `Extension "${extension.key}" defines mark "${name}", which is already defined by ` +

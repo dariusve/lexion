@@ -1,10 +1,52 @@
 export { starterKitCommandNames } from "./command-names.js";
 export {
+  StarterKit,
   createStarterKitCommands,
   createStarterKitSchema,
   starterKitExtension,
   starterKitSchema
 } from "./starter-kit.js";
+export type { StarterKitOptions } from "./starter-kit.js";
+export {
+  Blockquote,
+  BulletList,
+  CodeBlock,
+  Heading,
+  HorizontalRule,
+  Image,
+  ListItem,
+  OrderedList,
+  starterKitNodeSpecs
+} from "./extensions/nodes.js";
+export type { HeadingLevel, HeadingOptions } from "./extensions/nodes.js";
+export {
+  Bold,
+  Code,
+  Italic,
+  Link,
+  Strike,
+  Underline,
+  starterKitMarkSpecs
+} from "./extensions/marks.js";
+export type { LinkOptions } from "./extensions/marks.js";
+export {
+  BaseKeymap,
+  Dropcursor,
+  Gapcursor,
+  HardBreak,
+  History,
+  ListKeymap,
+  Paragraph,
+  STARTER_KIT_FALLBACK_PRIORITY,
+  TrailingNode
+} from "./extensions/behaviors.js";
+export type { DropcursorOptions, HistoryOptions } from "./extensions/behaviors.js";
+export type { HTMLAttributes, HTMLAttributesOptions } from "./extension-helpers.js";
 export { findMarkRange, isBlockActive, isMarkActive } from "./helpers.js";
-export { defaultAllowedLinkProtocols, isSafeLinkHref, linkMarkSpec } from "./link.js";
+export {
+  createLinkMarkSpec,
+  defaultAllowedLinkProtocols,
+  isSafeLinkHref,
+  linkMarkSpec
+} from "./link.js";
 export type { HeadingAttributes, LinkAttributes } from "./types.js";

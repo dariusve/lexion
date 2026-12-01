@@ -120,12 +120,13 @@ editor.unregisterCommand("insertTimestamp");
 ## `@lexion-rte/starter-kit`
 
 ### Exports
-- `starterKitExtension`
+- `StarterKit` / `starterKitExtension`: the bundle; `StarterKit.configure({ heading: { levels: [1, 2] }, strike: false })` configures or disables parts
+- Individual extensions: `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode`
 - `starterKitSchema`
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
-- `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`
+- `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
 - `isMarkActive(state, markType)`, `isBlockActive(state, nodeType, attrs?)`, `findMarkRange($pos, markType)`
 
 ### Command Behavior
