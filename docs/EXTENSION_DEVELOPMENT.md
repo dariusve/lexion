@@ -14,13 +14,52 @@ Keep neutral contracts in `@lexion-rte/core` only when they are reusable across 
 ## Extension Contract
 A `LexionExtension` can provide:
 - `key`: unique id.
-- `schema`: schema instance or factory. Only allowed for extensions passed to the `LexionEditor` constructor; the schema is fixed at construction, so `editor.use()` throws for an extension that sets `schema`.
+- `priority`: ordering weight, default `100` (`DEFAULT_EXTENSION_PRIORITY`). Higher priorities come first: their nodes and marks are added to the schema first (their `parseDOM` rules win) and their editor plugins run first (their key bindings win). Ties keep registration order.
+- `nodes` / `marks`: ProseMirror `NodeSpec` / `MarkSpec` maps that the extension adds to the editor schema. This is the preferred way to add schema: any number of extensions can contribute specs, and core composes them into one schema.
+- `schema`: a complete schema instance or factory (legacy; the starter-kit uses it). At most one extension per editor may set it; it becomes the base that `nodes` / `marks` are added to.
+
+Schema-related fields (`schema`, `nodes`, `marks`) are only allowed for extensions passed to the `LexionEditor` constructor. The schema is fixed at construction, so `editor.use()` throws for an extension that sets any of them.
 - `commands(context)`: command map. A handler receives `{ editor, schema, state, dispatch? }`. `dispatch` is `undefined` when the command is only checked with `editor.can()`: return whether it could run and change nothing (the same contract as a ProseMirror command).
 - `editorPlugins(context)`: editor plugins (ProseMirror `Plugin` instances). Called once per extension; the same instances are reused when other extensions are added or removed, so plugin state survives. To normalize the document after construction, `setJSON()` and extension changes, react to the `LEXION_INIT_META` transaction meta in `appendTransaction`.
 - `statusBarItems(context)`: status bar entries.
 - `onCreate` / `onDestroy`: lifecycle hooks. If `onCreate` throws during `editor.use()`, `onDestroy` is called and the editor rolls back.
 
 Extensions added later with `editor.use(extension)` can be removed with `editor.removeExtension(key)` (`removePlugin` is a deprecated alias).
+
+## Schema Composition
+
+Core builds the editor schema with `composeSchema(extensions, explicitSchema?)` (also exported for server-side use):
+
+1. The base is the `schema` constructor option, else the single extension with a full `schema`, else the core schema (`doc`, `paragraph`, `text`, `hard_break`).
+2. The `nodes` and `marks` of every extension are appended in priority order. Base node order is kept, so the default block type does not change.
+3. Defining a node or mark name that already exists throws (`Extension "x" defines node "y", which is already defined by …`). Specs are never silently replaced.
+
+```ts
+import { LexionEditor, type LexionExtension } from "@lexion-rte/core";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
+
+const calloutExtension: LexionExtension = {
+  key: "callout",
+  nodes: {
+    callout: {
+      group: "block",
+      content: "paragraph+",
+      parseDOM: [{ tag: "aside.callout" }],
+      toDOM: () => ["aside", { class: "callout" }, 0]
+    }
+  },
+  commands: ({ schema }) => ({
+    insertCallout: ({ state, dispatch }) => {
+      const callout = schema.nodes["callout"]!.createAndFill();
+      if (!callout) return false;
+      dispatch?.(state.tr.replaceSelectionWith(callout));
+      return true;
+    }
+  })
+};
+
+const editor = new LexionEditor({ extensions: [starterKitExtension, calloutExtension] });
+```
 
 ## Minimal Template
 ```ts
@@ -136,7 +175,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
 1. Put feature logic in `packages/starter-kit` or the relevant premium package, not adapters.
 2. Keep extension command names stable and explicit.
 3. Avoid side effects in extension module scope.
-4. Keep schema ownership clear: use one schema-providing extension per editor instance, passed to the constructor (not `editor.use()`).
+4. Add schema with `nodes` / `marks`, not a full `schema`, and pass schema-contributing extensions to the constructor (not `editor.use()`).
 5. Do not add entitlement or plan logic to adapters or `@lexion-rte/core`.
 
 ## Validation Checklist
