@@ -1,5 +1,6 @@
 import { Schema, type MarkSpec, type NodeSpec } from "prosemirror-model";
 
+import { applyGlobalAttributesToMark, applyGlobalAttributesToNode } from "./global-attributes.js";
 import { coreSchema } from "./schema.js";
 import type { LexionExtension } from "./types.js";
 
@@ -28,9 +29,11 @@ const resolveSchemaValue = (extension: LexionExtension): Schema | undefined => {
   return typeof extension.schema === "function" ? extension.schema() : extension.schema;
 };
 
-/** Whether the extension adds node or mark specs to the composed schema. */
+/** Whether the extension adds node specs, mark specs or global attributes to the schema. */
 export const contributesSchemaSpecs = (extension: LexionExtension): boolean =>
-  Object.keys(extension.nodes ?? {}).length > 0 || Object.keys(extension.marks ?? {}).length > 0;
+  Object.keys(extension.nodes ?? {}).length > 0 ||
+  Object.keys(extension.marks ?? {}).length > 0 ||
+  (extension.globalAttributes?.length ?? 0) > 0;
 
 /**
  * Builds the editor schema:
@@ -38,6 +41,8 @@ export const contributesSchemaSpecs = (extension: LexionExtension): boolean =>
  * 1. The base is `explicitSchema`, else the single extension that provides a full `schema`,
  *    else the core schema (`doc`, `paragraph`, `text`, `hard_break`).
  * 2. The `nodes` and `marks` of every extension are appended to it, in priority order.
+ * 3. The `globalAttributes` of every extension are added to the node and mark types they
+ *    target (types missing from the schema are skipped).
  *
  * Base node order is kept, so the default block type (the first one `doc` accepts) does
  * not change. A node or mark name that is already defined is an error: it would silently
@@ -95,6 +100,29 @@ export const composeSchema = (
       }
       marks = marks.addToEnd(name, spec as MarkSpec);
       markOwners.set(name, extension.key);
+    }
+  }
+
+  for (const extension of contributors) {
+    for (const { types, attributes } of extension.globalAttributes ?? []) {
+      const entries = Object.entries(attributes);
+      for (const typeName of types) {
+        const nodeSpec = nodes.get(typeName);
+        if (nodeSpec) {
+          nodes = nodes.update(
+            typeName,
+            applyGlobalAttributesToNode(typeName, nodeSpec, entries, extension.key)
+          );
+          continue;
+        }
+        const markSpec = marks.get(typeName);
+        if (markSpec) {
+          marks = marks.update(
+            typeName,
+            applyGlobalAttributesToMark(typeName, markSpec, entries, extension.key)
+          );
+        }
+      }
     }
   }
 

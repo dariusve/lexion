@@ -20,6 +20,7 @@ import type {
   LexionEditorUpdateListener,
   LexionEditorUpdateSource,
   LexionExtension,
+  LexionStorage,
   PluginFactoryContext,
   PluginLifecycleContext,
   StatusBarContext,
@@ -38,6 +39,7 @@ export class LexionEditor implements LexionEditorContract {
    * auto-generated key each time they are created, which would reset them).
    */
   private readonly extensionPluginsByKey: Map<string, readonly Plugin[]>;
+  private readonly extensionStorage: Record<string, unknown>;
   private readonly updateListeners: Set<LexionEditorUpdateListener>;
   private readonly brandingItem: LexionStatusBarItem | null;
   private destroyed: boolean;
@@ -49,6 +51,7 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionsByKey = new Map();
     this.extensionCommandsByKey = new Map();
     this.extensionPluginsByKey = new Map();
+    this.extensionStorage = {};
     this.updateListeners = new Set();
     this.brandingItem = resolveBrandingStatusItem(options.branding);
     this.destroyed = false;
@@ -72,6 +75,11 @@ export class LexionEditor implements LexionEditorContract {
 
   public get isDestroyed(): boolean {
     return this.destroyed;
+  }
+
+  public get storage(): LexionStorage & Readonly<Record<string, unknown>> {
+    this.assertNotDestroyed();
+    return this.extensionStorage as LexionStorage & Readonly<Record<string, unknown>>;
   }
 
   public get state(): EditorState {
@@ -188,7 +196,7 @@ export class LexionEditor implements LexionEditorContract {
     this.assertNotDestroyed();
     if (extension.schema !== undefined || contributesSchemaSpecs(extension)) {
       throw new Error(
-        `Extension "${extension.key}" provides a schema or schema specs (nodes/marks); such ` +
+        `Extension "${extension.key}" provides a schema or schema specs (nodes/marks/globalAttributes); such ` +
           "extensions must be passed to the LexionEditor constructor because the schema is fixed " +
           "at construction"
       );
@@ -252,6 +260,9 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionCommandsByKey.clear();
     this.extensionPluginsByKey.clear();
     this.extensionsByKey.clear();
+    for (const key of Object.keys(this.extensionStorage)) {
+      delete this.extensionStorage[key];
+    }
     this.updateListeners.clear();
     this.destroyed = true;
   }
@@ -347,7 +358,12 @@ export class LexionEditor implements LexionEditorContract {
     const createPlugins = extension.editorPlugins ?? extension.prosemirrorPlugins;
     const plugins = createPlugins?.(pluginContext) ?? [];
 
+    const storage = extension.storage?.();
+
     this.extensionsByKey.set(extension.key, extension);
+    if (extension.storage) {
+      this.extensionStorage[extension.key] = storage;
+    }
     this.extensionPluginsByKey.set(extension.key, plugins);
 
     for (const [name, handler] of Object.entries(extensionCommands)) {
@@ -364,6 +380,7 @@ export class LexionEditor implements LexionEditorContract {
     }
     this.extensionCommandsByKey.delete(key);
     this.extensionPluginsByKey.delete(key);
+    delete this.extensionStorage[key];
     this.extensionsByKey.delete(key);
   }
 
