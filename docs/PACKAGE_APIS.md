@@ -45,6 +45,7 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `on(event, handler)` → unsubscribe function, `off(event, handler)`. Events: `create` (deferred one microtask after construction), `transaction`, `selectionUpdate`, `update` (document changed; `transaction` is `null` for `setJSON()`), `focus` / `blur` (`{ editor, view, event }`), `destroy`. Extensions get the same through `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`.
 - `view`: the most recently mounted ProseMirror view, or `null`. Core tracks views through an internal plugin, so every adapter reports them.
 - `isFocused`: whether a mounted view has focus.
+- `deleteRange` command (built in): `editor.commands.deleteRange({ from, to })`, mostly for chains such as `editor.chain().deleteRange(range).toggleHeading(1).run()`.
 - `focus` command (built in): `editor.commands.focus()`, `focus("start" | "end" | "all" | position)`, `editor.chain().focus("end").toggleBold().run()`. `false` when no view is mounted.
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`

@@ -210,6 +210,26 @@ injectLexionToolbarStyles({
 });
 ```
 
+## Suggestion Menu
+
+`createSuggestionMenu(options)` is a ready-made popup for `Mention`, `SlashCommands` or any `createSuggestionPlugin` suggestion: a list under the trigger, `ArrowUp` / `ArrowDown` to move (wrapping), `Enter` or `Tab` to pick, a click to pick, `Escape` to close.
+
+```ts
+import { Mention } from "@lexion-rte/starter-kit";
+import { createSuggestionMenu } from "@lexion-rte/ui";
+
+Mention.configure({
+  items: ({ query }) => users.filter((user) => user.label.toLowerCase().startsWith(query)),
+  render: createSuggestionMenu({
+    itemLabel: (user) => user.label,
+    itemDescription: (user) => user.email,
+    emptyLabel: "No matches"
+  })
+});
+```
+
+Options: `itemLabel` (required), `itemDescription`, `emptyLabel` (without it the menu hides when there are no items), `className`, `ariaLabel` (`"Suggestions"`), `container` (default `document.body`), `injectStyles` (default `true`). The menu is a `role="listbox"` with `aria-activedescendant`; colors come from `--lexion-menu-bg`, `--lexion-menu-text`, `--lexion-menu-border` and `--lexion-menu-active-bg`.
+
 ## API
 
 ### `LexionToolbarOptions`

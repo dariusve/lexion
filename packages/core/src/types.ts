@@ -96,6 +96,8 @@ export interface LexionCommands {
    * first. `false` when no view is mounted.
    */
   focus: [position?: FocusPosition];
+  /** Built into core: deletes the document range `{ from, to }`. */
+  deleteRange: [range: { readonly from: number; readonly to: number }];
 }
 
 /** Argument tuple of `command`: its declared tuple, or `readonly unknown[]` for unknown names. */
