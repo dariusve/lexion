@@ -27,6 +27,7 @@ const pageMap = new Map([
   ["EXTENSIONS_REFERENCE.md", "Extensions-Reference.md"],
   ["ADAPTER_EXAMPLES.md", "Adapter-Examples.md"],
   ["BACKEND_SERVICES.md", "Backend-Services.md"],
+  ["MIGRATING_FROM_TIPTAP.md", "Migrating-From-Tiptap.md"],
   ["README.md", "Project-README.md"]
 ]);
 
@@ -48,7 +49,8 @@ const sidebarSections = [
       "Extensions-Reference.md",
       "Adapter-Examples.md",
       "Backend-Services.md",
-      "Data-Examples.md"
+      "Data-Examples.md",
+      "Migrating-From-Tiptap.md"
     ]
   },
   {
@@ -147,6 +149,7 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 - [Adapter Examples](Adapter-Examples)
 - [Backend Services](Backend-Services)
 - [Data Examples](Data-Examples)
+- [Migrating From Tiptap](Migrating-From-Tiptap)
 
 ## Operations
 

@@ -18,6 +18,7 @@ Conversion utilities for Lexion editor documents.
 - `fromHTML(editor, html, context?)`
 - `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions)` / `setHTML(editor, html)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
+- `setTiptapJSON(editor, json)` / `getTiptapJSON(editor)` and `fromTiptapJSON` / `toTiptapJSON` (see [Tiptap JSON](#tiptap-json))
 
 ## Install
 
@@ -98,6 +99,24 @@ Node.create({ name: "callout", spec: () => ({ group: "block", content: "paragrap
 ```
 
 - Options: `nodes`, `marks`, `tightLists` (default `true`).
+
+## Tiptap JSON
+
+Tiptap and Lexion JSON have the same shape; some type names differ (`bulletList` / `bullet_list`, `codeBlock` / `code_block`, `bold` / `strong`, `italic` / `em`, `orderedList.start` / `ordered_list.order`…).
+
+```ts
+import { fromTiptapJSON, getTiptapJSON, setTiptapJSON, toTiptapJSON } from "@lexion-rte/tools";
+
+setTiptapJSON(editor, tiptapJSON); // load a document saved by Tiptap
+getTiptapJSON(editor); // the document as Tiptap JSON
+
+const json = fromTiptapJSON(tiptapJSON, { schema }); // without an editor
+toTiptapJSON(json);
+```
+
+- With `schema` (`setTiptapJSON` passes the editor's), names the schema already has are kept and attributes Lexion does not declare (image `width`, link `target`…) are dropped.
+- Unknown types pass through. Options `nodes`, `marks` and `attributes` (keyed by the Lexion type) add renames; `toTiptapJSON` applies them in reverse. The defaults are exported as `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames`.
+- No DOM needed. See the [migration guide](../../docs/MIGRATING_FROM_TIPTAP.md) for the full mapping and API differences.
 
 ## Notes
 
