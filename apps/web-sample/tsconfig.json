@@ -9,8 +9,7 @@
       "@lexion-rte/web": ["../../packages/web/src/index.ts"]
     },
     "types": ["vite/client"],
-    "rootDir": "src",
-    "outDir": "dist"
+    "noEmit": true
   },
   "include": ["src/**/*.ts"]
 }

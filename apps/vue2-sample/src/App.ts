@@ -1,4 +1,4 @@
-import Vue from "vue/dist/vue.esm.js";
+import Vue from "vue";
 
 import type { JSONDocument } from "@lexion-rte/core";
 import { starterKitCommandNames } from "@lexion-rte/starter-kit";
@@ -86,6 +86,8 @@ type AppVm = Vue & {
   adapter: LexionVue2Adapter | null;
   readOnly: boolean;
   state: string;
+  runCommand(button: ToolbarButtonConfig): void;
+  toggleReadOnly(): void;
 };
 
 export const App = Vue.extend({

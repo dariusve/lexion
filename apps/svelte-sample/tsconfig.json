@@ -10,8 +10,7 @@
       "@lexion-rte/svelte": ["../../packages/svelte/src/index.ts"]
     },
     "types": ["svelte", "vite/client"],
-    "rootDir": "src",
-    "outDir": "dist"
+    "noEmit": true
   },
   "include": ["src/**/*.ts", "src/**/*.svelte", "src/**/*.d.ts"]
 }
