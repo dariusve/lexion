@@ -149,6 +149,37 @@ The text is set as `data-placeholder` on the node (the document is not changed) 
 }
 ```
 
+## Text Formatting
+
+Separate extensions (not in `StarterKit`):
+
+```ts
+import {
+  Color, FontFamily, FontSize, Highlight, StarterKit, Subscript, Superscript, TextAlign, TextStyle
+} from "@lexion-rte/starter-kit";
+
+new LexionEditor({
+  extensions: [StarterKit, TextStyle, Color, FontFamily, FontSize, Highlight, TextAlign, Subscript, Superscript]
+});
+
+editor.chain().setColor("#e11d48").setFontSize("18px").run();
+editor.commands.setTextAlign("center");
+editor.commands.toggleHighlight();
+editor.isActive("textStyle", { color: "#e11d48" });
+```
+
+| Extension | Commands | Notes |
+| --- | --- | --- |
+| `TextStyle` | `removeEmptyTextStyle` | `<span style>` mark carrying the attributes below. Required by `Color`, `FontFamily`, `FontSize`. Only spans setting one of `styleProperties` (default `color`, `font-family`, `font-size`) are parsed as `textStyle`. |
+| `Color` | `setColor(color)`, `unsetColor()` | |
+| `FontFamily` | `setFontFamily(family)`, `unsetFontFamily()` | |
+| `FontSize` | `setFontSize(size)`, `unsetFontSize()` | |
+| `Highlight` | `setHighlight({ color? })`, `toggleHighlight({ color? })`, `unsetHighlight()` | `<mark>`; `Mod-Shift-h`; `==text==` typed or pasted. `multicolor: true` stores a `color` per highlight. |
+| `TextAlign` | `setTextAlign("left" \| "center" \| "right" \| "justify")`, `unsetTextAlign()` | Paragraphs and headings (`types` option); `Mod-Shift-l` / `e` / `r` / `j`. |
+| `Subscript` / `Superscript` | `toggleSubscript()` / `toggleSuperscript()` | `<sub>` / `<sup>`, exclude each other; `Mod-,` / `Mod-.`. |
+
+With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
+
 ## Mentions and Slash Commands
 
 `Mention` and `SlashCommands` are built on `createSuggestionPlugin`: while a trigger and query are typed (`@ad`, `/head`), they fetch items and hand them to a renderer. They are not part of `StarterKit`. `@lexion-rte/ui` has a ready-made popup (`createSuggestionMenu`); any framework component can be a renderer instead.
