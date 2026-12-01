@@ -34,6 +34,28 @@ export const lexionWebEditorStyles = `
   white-space: pre-wrap;
 }
 
+/* Task list extension. */
+.ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25em;
+}
+
+.ProseMirror li[data-type="taskItem"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.ProseMirror li[data-type="taskItem"] > label {
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+.ProseMirror li[data-type="taskItem"] > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Placeholder extension: empty nodes carry their text in data-placeholder. */
 .ProseMirror [data-placeholder]::before {
   content: attr(data-placeholder);
