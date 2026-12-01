@@ -180,6 +180,24 @@ editor.isActive("textStyle", { color: "#e11d48" });
 
 With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
 
+## Task Lists
+
+`TaskList` and `TaskItem` (not in `StarterKit`) add checklists:
+
+```ts
+import { StarterKit, TaskItem, TaskList } from "@lexion-rte/starter-kit";
+
+new LexionEditor({ extensions: [StarterKit, TaskList, TaskItem] });
+editor.commands.toggleTaskList();
+editor.commands.toggleTaskChecked();
+```
+
+- Typing `[ ] `, `[] ` or `[x] ` at the start of a line starts a task list (checked for `x`). `Shift-Mod-9` wraps the selection.
+- In a task: `Enter` adds an unchecked task, `Tab` / `Shift-Tab` indent and outdent.
+- Checkboxes are real `<input type="checkbox">` elements in every adapter (a plain-DOM node view). In read-only views they cannot be toggled unless `TaskItem.configure({ onReadOnlyChecked: (node, checked) => true })` accepts it.
+- HTML: `<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked disabled></label><div>…</div></li></ul>`, parsed back from the same markup. The default `@lexion-rte/web` stylesheet lays items out with the checkbox beside the text.
+- Options: `TaskItem.configure({ nested: false })` keeps items flat; `TaskList.configure({ itemTypeName })` for a renamed item node.
+
 ## Mentions and Slash Commands
 
 `Mention` and `SlashCommands` are built on `createSuggestionPlugin`: while a trigger and query are typed (`@ad`, `/head`), they fetch items and hand them to a renderer. They are not part of `StarterKit`. `@lexion-rte/ui` has a ready-made popup (`createSuggestionMenu`); any framework component can be a renderer instead.
