@@ -127,6 +127,12 @@ export interface LexionExtension {
    * once per editor when the extension is registered.
    */
   readonly storage?: () => unknown;
+  /**
+   * Child extensions registered together with this one (after it, depth first). Use it to
+   * ship a bundle such as a starter kit as a single entry. Removing the parent with
+   * `removeExtension()` also removes its children.
+   */
+  readonly extensions?: readonly LexionExtension[];
   readonly editorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
   /** @deprecated Use `editorPlugins` instead. */
   readonly prosemirrorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];

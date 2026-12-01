@@ -51,7 +51,9 @@ export const isSafeLinkHref = (
  * Link mark with an href allowlist. Pasted or parsed links with an unsafe href are dropped
  * (the text is kept), and an unsafe href is never written to the DOM.
  */
-export const linkMarkSpec: MarkSpec = {
+export const createLinkMarkSpec = (
+  allowedProtocols: readonly string[] = defaultAllowedLinkProtocols
+): MarkSpec => ({
   attrs: {
     href: { validate: "string" },
     title: { default: null, validate: "string|null" }
@@ -64,7 +66,7 @@ export const linkMarkSpec: MarkSpec = {
         // Typed structurally: this package does not compile against the DOM lib.
         const element = dom as unknown as { getAttribute: (name: string) => string | null };
         const href = element.getAttribute("href");
-        if (href === null || !isSafeLinkHref(href)) {
+        if (href === null || !isSafeLinkHref(href, allowedProtocols)) {
           return false;
         }
         return { href, title: element.getAttribute("title") };
@@ -75,7 +77,7 @@ export const linkMarkSpec: MarkSpec = {
     const href = mark.attrs["href"] as unknown;
     const title = mark.attrs["title"] as unknown;
     const attributes: Record<string, string> = {};
-    if (typeof href === "string" && isSafeLinkHref(href)) {
+    if (typeof href === "string" && isSafeLinkHref(href, allowedProtocols)) {
       attributes["href"] = href;
     }
     if (typeof title === "string") {
@@ -83,4 +85,7 @@ export const linkMarkSpec: MarkSpec = {
     }
     return ["a", attributes, 0];
   }
-};
+});
+
+/** The link mark spec with the default protocol allowlist. */
+export const linkMarkSpec: MarkSpec = createLinkMarkSpec();

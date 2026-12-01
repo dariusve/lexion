@@ -6,6 +6,7 @@ import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 import {
   composeSchema,
   contributesSchemaSpecs,
+  flattenExtensions,
   sortExtensionsByPriority
 } from "./schema-composition.js";
 import type {
@@ -40,6 +41,8 @@ export class LexionEditor implements LexionEditorContract {
    */
   private readonly extensionPluginsByKey: Map<string, readonly Plugin[]>;
   private readonly extensionStorage: Record<string, unknown>;
+  /** Keys of the nested extensions registered with each extension (all descendants). */
+  private readonly descendantKeysByKey: Map<string, readonly string[]>;
   private readonly updateListeners: Set<LexionEditorUpdateListener>;
   private readonly brandingItem: LexionStatusBarItem | null;
   private destroyed: boolean;
@@ -52,13 +55,14 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionCommandsByKey = new Map();
     this.extensionPluginsByKey = new Map();
     this.extensionStorage = {};
+    this.descendantKeysByKey = new Map();
     this.updateListeners = new Set();
     this.brandingItem = resolveBrandingStatusItem(options.branding);
     this.destroyed = false;
 
     this.registerCommands(options.commands ?? {});
 
-    for (const extension of optionsExtensions) {
+    for (const extension of flattenExtensions(optionsExtensions)) {
       this.addExtension(extension);
     }
 
@@ -194,31 +198,44 @@ export class LexionEditor implements LexionEditorContract {
 
   public use(extension: LexionExtension): void {
     this.assertNotDestroyed();
-    if (extension.schema !== undefined || contributesSchemaSpecs(extension)) {
-      throw new Error(
-        `Extension "${extension.key}" provides a schema or schema specs (nodes/marks/globalAttributes); such ` +
-          "extensions must be passed to the LexionEditor constructor because the schema is fixed " +
-          "at construction"
-      );
+    const group = flattenExtensions([extension]);
+    for (const member of group) {
+      if (member.schema !== undefined || contributesSchemaSpecs(member)) {
+        throw new Error(
+          `Extension "${member.key}" provides a schema or schema specs ` +
+            "(nodes/marks/globalAttributes); such extensions must be passed to the LexionEditor " +
+            "constructor because the schema is fixed at construction"
+        );
+      }
     }
-    const previousState = this._state;
-    this.addExtension(extension);
 
+    const previousState = this._state;
+    const added: LexionExtension[] = [];
+    const created: LexionExtension[] = [];
     try {
+      for (const member of group) {
+        this.addExtension(member);
+        added.push(member);
+      }
       this._state = this.reconfigureState();
-      try {
-        this.runExtensionOnCreate([extension]);
-      } catch (error) {
-        // Let the extension release whatever `onCreate` set up before it failed.
-        try {
-          extension.onDestroy?.(this.createPluginLifecycleContext());
-        } catch {
-          // Report the original `onCreate` error.
-        }
-        throw error;
+      const lifecycleContext = this.createPluginLifecycleContext();
+      for (const member of group) {
+        created.push(member);
+        member.onCreate?.(lifecycleContext);
       }
     } catch (error) {
-      this.forgetExtension(extension.key);
+      // Let the extensions that ran `onCreate` (including the one that failed) clean up.
+      const lifecycleContext = this.createPluginLifecycleContext();
+      for (const member of created.reverse()) {
+        try {
+          member.onDestroy?.(lifecycleContext);
+        } catch {
+          // Report the original error.
+        }
+      }
+      for (const member of added) {
+        this.forgetExtension(member.key);
+      }
       this._state = previousState;
       throw error;
     }
@@ -232,10 +249,17 @@ export class LexionEditor implements LexionEditorContract {
       return;
     }
 
+    const keys = [key, ...(this.descendantKeysByKey.get(key) ?? [])].filter((member) =>
+      this.extensionsByKey.has(member)
+    );
     const lifecycleContext = this.createPluginLifecycleContext();
-    extension.onDestroy?.(lifecycleContext);
+    for (const member of [...keys].reverse()) {
+      this.extensionsByKey.get(member)?.onDestroy?.(lifecycleContext);
+    }
 
-    this.forgetExtension(key);
+    for (const member of keys) {
+      this.forgetExtension(member);
+    }
     const previousState = this._state;
     this._state = this.reconfigureState();
     this.emitUpdate("extensions", null, previousState, !previousState.doc.eq(this._state.doc));
@@ -260,8 +284,10 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionCommandsByKey.clear();
     this.extensionPluginsByKey.clear();
     this.extensionsByKey.clear();
+    this.descendantKeysByKey.clear();
     for (const key of Object.keys(this.extensionStorage)) {
       delete this.extensionStorage[key];
+      this.descendantKeysByKey.delete(key);
     }
     this.updateListeners.clear();
     this.destroyed = true;
@@ -361,6 +387,12 @@ export class LexionEditor implements LexionEditorContract {
     const storage = extension.storage?.();
 
     this.extensionsByKey.set(extension.key, extension);
+    if (extension.extensions?.length) {
+      this.descendantKeysByKey.set(
+        extension.key,
+        flattenExtensions(extension.extensions).map((child) => child.key)
+      );
+    }
     if (extension.storage) {
       this.extensionStorage[extension.key] = storage;
     }
@@ -381,6 +413,7 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionCommandsByKey.delete(key);
     this.extensionPluginsByKey.delete(key);
     delete this.extensionStorage[key];
+    this.descendantKeysByKey.delete(key);
     this.extensionsByKey.delete(key);
   }
 
@@ -399,9 +432,9 @@ export class LexionEditor implements LexionEditorContract {
     };
   }
 
-  private runExtensionOnCreate(extensions?: readonly LexionExtension[]): void {
+  private runExtensionOnCreate(): void {
     const lifecycleContext = this.createPluginLifecycleContext();
-    for (const extension of extensions ?? this.extensionsByKey.values()) {
+    for (const extension of this.extensionsByKey.values()) {
       extension.onCreate?.(lifecycleContext);
     }
   }
