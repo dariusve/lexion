@@ -1,5 +1,27 @@
 # @lexion-rte/tools
 
+## 0.2.0
+
+### Minor Changes
+
+- c0aae6d: Markdown (#20): `@lexion-rte/tools/markdown` with `toMarkdown` / `fromMarkdown` (and schema-level `serializeMarkdown` / `parseMarkdown`) for CommonMark plus GFM tables, task lists and strikethrough. Nodes and marks declare Markdown support with a `markdown` field in their spec (`serialize`, `parse`, `setup` for markdown-it plugins), or through `options.nodes` / `options.marks`. Raw HTML stays text; unsupported formatting keeps its text.
+- cb32177: DOM-free server HTML (#21): `renderHTML` / `generateHTML` render JSON to HTML from the schema's `toDOM` specs without a DOM (`toHTML` falls back to it when there is no `document`); `@lexion-rte/tools/server` adds `generateJSON`, `parseHTML`, `setHTML` and `createServerDocument` (linkedom, no jsdom). `fromHTML` / `toHTML` accept server documents without `document.implementation`. The API app gains `POST /documents/from-html` and `POST /documents/to-html`.
+- 5d86882: Tiptap JSON interop (#25): `fromTiptapJSON` / `toTiptapJSON` map Tiptap's camelCase node names (`bulletList`, `codeBlock`, `hardBreak`, `taskItem`, `tableCell`…), `bold` / `italic` and `orderedList.start` to Lexion's names and back; with a schema, unknown attributes are dropped and names the schema already has are kept. `setTiptapJSON(editor, json)` / `getTiptapJSON(editor)` load and export through an editor. New guide: `docs/MIGRATING_FROM_TIPTAP.md`.
+
+### Patch Changes
+
+- a6d3557: Size, performance and accessibility checks (#26). `serializeMarkdown` / `toMarkdown` are now linear in the document size (9,000 blocks: ~410 ms → ~12 ms; same output, new `chunkSize` option). Task item checkboxes get an accessible name (`Task: <text>`, configurable with `TaskItem.configure({ checkboxLabel })`; `taskCheckboxLabel` is the default). The editable area is named "Rich text editor" (`DEFAULT_EDITOR_ARIA_LABEL`) when neither `ariaLabel` nor `ariaLabelledBy` is given.
+- Updated dependencies [1931628]
+- Updated dependencies [adb6826]
+- Updated dependencies [2c2d7cf]
+- Updated dependencies [42b4e09]
+- Updated dependencies [e20819f]
+- Updated dependencies [238fd47]
+- Updated dependencies [d736241]
+- Updated dependencies [c615236]
+- Updated dependencies [1b0791f]
+  - @lexion-rte/core@0.4.0
+
 ## 0.1.7
 
 ### Patch Changes

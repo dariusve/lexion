@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/tools",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Document conversion tools for the Lexion editor platform.",
   "private": false,
   "type": "module",

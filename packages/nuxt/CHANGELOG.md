@@ -1,5 +1,33 @@
 # @lexion-rte/nuxt
 
+## 0.3.0
+
+### Minor Changes
+
+- f927e19: Framework node views (#9).
+
+  - `@lexion-rte/react`: `ReactNodeViewRenderer(Component, options?)` for a node extension's `addNodeView`, with `NodeViewWrapper` and `NodeViewContent`. Inside `LexionEditorView`, components render through portals in the app's React tree (context providers work); elsewhere they get their own root.
+  - `@lexion-rte/vue`: `VueNodeViewRenderer(Component, options?)`, `NodeViewWrapper`, `NodeViewContent`. Inside `LexionEditorView`, components render with the app's context.
+  - Components receive `node`, `selected`, `updateAttributes`, `deleteNode`, `getPos`, `editor`, `view` and decorations. Options: `as`, `className`, `contentAs`, `stopEvent`, `ignoreMutation`.
+  - `@lexion-rte/web`: `LexionFrameworkNodeView`, the framework-agnostic base (DOM, selection, mutations, events, attribute updates) for building renderers for other frameworks.
+  - `@lexion-rte/next` and `@lexion-rte/nuxt` re-export the React and Vue renderers.
+  - `@lexion-rte/react` and `@lexion-rte/vue` now depend on `prosemirror-model` and `prosemirror-view` (types).
+
+### Patch Changes
+
+- Updated dependencies [1931628]
+- Updated dependencies [adb6826]
+- Updated dependencies [2c2d7cf]
+- Updated dependencies [f927e19]
+- Updated dependencies [42b4e09]
+- Updated dependencies [e20819f]
+- Updated dependencies [238fd47]
+- Updated dependencies [d736241]
+- Updated dependencies [c615236]
+- Updated dependencies [1b0791f]
+  - @lexion-rte/core@0.4.0
+  - @lexion-rte/vue@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

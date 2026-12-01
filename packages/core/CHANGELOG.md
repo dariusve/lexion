@@ -1,5 +1,70 @@
 # @lexion-rte/core
 
+## 0.4.0
+
+### Minor Changes
+
+- 1931628: Chainable commands, `isActive()` and `getAttributes()` (#7).
+
+  - `editor.chain().toggleHeading(2).toggleBold().run()`: each step runs on the state the previous one produced and the chain is dispatched as one transaction (one update event, one undo step). `command(name, ...args)` adds any registered command.
+  - `editor.commands.toggleBold()`: typed command methods from `LexionCommands`.
+  - `editor.can()` without arguments: dry-run commands and chains (`can().toggleBold()`, `can().chain()…run()`). `can(name, ...args)` is unchanged.
+  - `editor.isActive(name, attrs?)` and `editor.getAttributes(name)` for nodes and marks, plus state-level `isActive`, `getAttributes`, `isMarkActive`, `isBlockActive`, `getSelectedTextblocks` and `findMarkRange` exports. `isMarkActive` now accepts attributes and `isBlockActive` counts a node selection.
+  - starter-kit: `isMarkActive`, `isBlockActive`, `findMarkRange` are now re-exported from core.
+  - ui: the toolbar's automatic active state uses core `isActive`.
+
+- adb6826: Tiptap-style extension authoring (#5).
+
+  - New `Extension.create`, `Node.create` and `Mark.create` factories with `addOptions`, `addStorage`, `addGlobalAttributes`, `addCommands`, `addEditorPlugins`, `addStatusBarItems`, `onCreate`, `onDestroy` and (nodes/marks) `spec` hooks. They return a `LexionExtensionDefinition`, a regular `LexionExtension`.
+  - `definition.configure(options)` returns a copy with options deep-merged; `definition.extend(config)` returns a new definition whose hooks can call the original through `parent` and inherit the ones they do not define.
+  - New `LexionExtension.storage` factory and `editor.storage` (typed through the `LexionStorage` interface). Storage is created per editor, follows `use()` / `removeExtension()`, and `definition.storageOf(editor)` returns it typed.
+  - New `LexionExtension.globalAttributes`: add attributes (default, `parseDOM`, `renderDOM`) to node and mark types defined by other extensions, such as `textAlign` on paragraphs and headings. `editor.use()` rejects extensions that set it.
+
+- 2c2d7cf: Extension hooks and editor events (#8).
+
+  - core: new `LexionExtension` hooks `keyboardShortcuts`, `inputRules`, `pasteRules`, `nodeViews`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, and the matching factory hooks (`addKeyboardShortcuts`, `addInputRules`, `addPasteRules`, `addNodeView`, `on*`). Node views reach every adapter's view through plugin props, with no adapter changes.
+  - core: `PasteRule`, `markPasteRule` and `createPasteRulesPlugin`; `InputRule`, `textblockTypeInputRule`, `wrappingInputRule`, `undoInputRule` are re-exported.
+  - core: `editor.on(event, handler)` / `off()` with `create`, `transaction`, `selectionUpdate`, `update`, `focus`, `blur`, `destroy`; `editor.view`, `editor.isFocused`, and a built-in `focus(position?)` command (works in chains).
+  - core: an internal plugin is now always first in `editor.state.plugins`; extension storage is created before the extension's plugins, so plugin hooks can read it. New dependencies: `prosemirror-inputrules`, `prosemirror-keymap`, `prosemirror-view`.
+  - starter-kit: extensions use the new hooks instead of building keymap and input rule plugins; `BaseKeymap` binds `Backspace` to undo the last input rule first. Within `History`, the key bindings plugin now precedes the history plugin. `prosemirror-keymap` is no longer a dependency.
+
+- 42b4e09: Link autolink, paste-to-link, open on click, and Markdown mark syntax (#16).
+
+  - core: `markInputRule({ find, type, getAttributes? })`, the typing counterpart of `markPasteRule`.
+  - starter-kit: typing `**bold**` / `__bold__`, `*italic*` / `_italic_`, `` `code` `` and `~~strike~~` applies the mark (at a word start, never in code; `Backspace` right after restores the text). Pasted text with the same syntax is converted. Patterns are exported as `markdownMarkPatterns`.
+  - starter-kit `Link` options: `autolink` (link a URL when a space is typed after it), `linkOnPaste` (paste a URL over selected text to link it; URLs in pasted text become links), `openOnClick` (`true`, `false` or the default `"whenNotEditable"`), `defaultProtocol` for `www.` URLs. All use the `protocols` allowlist.
+  - starter-kit: `matchUrl`, `urlToHref` and `urlPattern` helpers.
+
+- e20819f: Paste cleanup and content validation (#22). core: `invalidContent: "recover"` repairs invalid `doc` / `setJSON()` content instead of throwing (`repairJSONDocument`: unknown nodes unwrapped, unknown marks and attributes dropped, stray text wrapped, required content filled), reported through `onContentError` and the `contentError` event; `isValidJSONDocument`. starter-kit: `PasteCleanup` (in `StarterKit`) turns Word list paragraphs into real lists, drops Office styles, Google Docs' bold wrapper, comments, `<style>` and `<script>` from pasted HTML; `cleanPastedHTML` for standalone use.
+- 238fd47: Placeholder extension (#10).
+
+  - starter-kit: new `Placeholder` extension (not in `StarterKit`): hint text in empty nodes via a `data-placeholder` decoration. Options: `placeholder` (text or per-node function receiving `{ editor, node, pos, hasAnchor }`), `showOnlyCurrent`, `showOnlyWhenEditable`, `includeChildren`, `emptyNodeClass`, `emptyEditorClass`.
+  - web: the default stylesheet renders `[data-placeholder]` with `::before` (color via `--lexion-placeholder-color`) and hides editable-only placeholders in read-only views.
+  - core: `editorPlugins` / `addEditorPlugins` now also receive `editor` (and, for factory extensions, `storage`), like the other hooks. Existing implementations keep working.
+
+- d736241: Compose the editor schema from multiple extensions (#4).
+
+  - New `LexionExtension.nodes` / `marks`: node and mark specs an extension adds to the editor schema. Any number of extensions can contribute; core appends them to the base schema (the `schema` option, the single full-`schema` extension, or the core schema). Defining an existing node or mark name throws instead of silently replacing it.
+  - New `LexionExtension.priority` (default `100`, `DEFAULT_EXTENSION_PRIORITY`): higher priorities add their specs first and run their editor plugins first. Equal priorities keep registration order, so existing setups are unchanged.
+  - New exports `composeSchema(extensions, explicitSchema?)` and `sortExtensionsByPriority(extensions)`.
+  - `editor.use()` now also rejects extensions that set `nodes` or `marks` (the schema is fixed at construction).
+
+- c615236: Split the starter kit into individual, configurable extensions (#6).
+
+  - `@lexion-rte/starter-kit`: new `StarterKit` bundle (`starterKitExtension` is now the same object) built from 22 extensions that can be used on their own: `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode`.
+  - `StarterKit.configure({ … })` disables parts (`strike: false`) or configures them: `heading.levels`, `HTMLAttributes` on every node and mark, `link.protocols`, `history.depth` / `newGroupDelay`, drop cursor `color` / `width` / `class`.
+  - **Behavior change:** `starterKitExtension` no longer sets `schema`; it contributes node and mark specs on top of the core schema. Commands, shortcuts, input rules, JSON (including mark order) are unchanged. `starterKitSchema` / `createStarterKitSchema()` / `createStarterKitCommands()` still work; node order inside the schema differs (core nodes first). Passing `schema: starterKitSchema` with `StarterKit` keeps working.
+  - New `createLinkMarkSpec(protocols)`.
+  - `@lexion-rte/core`: new `LexionExtension.extensions` (nested extensions, registered depth first; `removeExtension()` on the parent removes the children; `use()` rolls the whole group back on failure), the `addExtensions` factory hook, `flattenExtensions()`, and `mergeDOMOutputAttributes()`. `composeSchema` skips a contributed spec that is the very spec already in the base schema.
+
+- 1b0791f: Suggestions, mentions and slash commands (#17).
+
+  - starter-kit: `createSuggestionPlugin` (trigger character, query, decoration, async items with stale-result dropping, Escape to dismiss, renderer hooks `onStart` / `onUpdate` / `onExit` / `onKeyDown`, `allowSpaces`, `allowedPrefixes`, `startOfLine`, `allow`) and `findSuggestionMatch`.
+  - starter-kit: `Mention` node (`id`, `label`; `@label` text; parses `span[data-mention]`) and `SlashCommands` extension with `defaultSlashCommandItems` (Text, Headings 1–3, lists, Quote, Code block, Divider) and `filterSlashCommandItems`. Neither is part of `StarterKit`.
+  - ui: `createSuggestionMenu`, a framework-agnostic popup renderer (keyboard navigation, click, `listbox` semantics, CSS variables).
+  - core: built-in `deleteRange({ from, to })` command.
+  - starter-kit is now compiled with the DOM lib.
+
 ## 0.3.0
 
 ### Minor Changes

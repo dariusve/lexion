@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/next",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "description": "Next.js adapter for the Lexion editor.",
   "private": false,
   "type": "module",

@@ -1,5 +1,77 @@
 # @lexion-rte/starter-kit
 
+## 0.5.0
+
+### Minor Changes
+
+- 24192ad: Code blocks (#15): `CodeBlock` gets a `language` attribute (`<pre><code class="language-x">`, validated by `normalizeCodeLanguage`), `toggleCodeBlock({ language })`, `setCodeBlockLanguage`, `Tab` / `Shift-Tab` line indentation (`tabSize`), and exits on triple Enter and on ArrowDown at the end of the document. New opt-in `CodeBlockHighlight` highlights code blocks through decorations with any highlighter (`createLowlightHighlighter` for lowlight; async highlighters such as Shiki via `refreshCodeHighlighting`). Code block JSON now includes `attrs: { language }`; documents without it still load.
+- 2c2d7cf: Extension hooks and editor events (#8).
+
+  - core: new `LexionExtension` hooks `keyboardShortcuts`, `inputRules`, `pasteRules`, `nodeViews`, `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`, and the matching factory hooks (`addKeyboardShortcuts`, `addInputRules`, `addPasteRules`, `addNodeView`, `on*`). Node views reach every adapter's view through plugin props, with no adapter changes.
+  - core: `PasteRule`, `markPasteRule` and `createPasteRulesPlugin`; `InputRule`, `textblockTypeInputRule`, `wrappingInputRule`, `undoInputRule` are re-exported.
+  - core: `editor.on(event, handler)` / `off()` with `create`, `transaction`, `selectionUpdate`, `update`, `focus`, `blur`, `destroy`; `editor.view`, `editor.isFocused`, and a built-in `focus(position?)` command (works in chains).
+  - core: an internal plugin is now always first in `editor.state.plugins`; extension storage is created before the extension's plugins, so plugin hooks can read it. New dependencies: `prosemirror-inputrules`, `prosemirror-keymap`, `prosemirror-view`.
+  - starter-kit: extensions use the new hooks instead of building keymap and input rule plugins; `BaseKeymap` binds `Backspace` to undo the last input rule first. Within `History`, the key bindings plugin now precedes the history plugin. `prosemirror-keymap` is no longer a dependency.
+
+- 3150fbb: Images (#13): the starter-kit `Image` node gains `setImage({ src, alt, title })` and `uploadImage(file)`, safe `src` validation (`isSafeImageSrc`; unsafe sources are dropped on parse and never rendered), `inline` / `allowBase64` options, and paste/drop of image files through an `upload(file) => Promise<url>` option with an upload placeholder, `allowedMimeTypes` and `onUploadError`. The document JSON is unchanged. The default web stylesheet styles images and the upload placeholder.
+- 42b4e09: Link autolink, paste-to-link, open on click, and Markdown mark syntax (#16).
+
+  - core: `markInputRule({ find, type, getAttributes? })`, the typing counterpart of `markPasteRule`.
+  - starter-kit: typing `**bold**` / `__bold__`, `*italic*` / `_italic_`, `` `code` `` and `~~strike~~` applies the mark (at a word start, never in code; `Backspace` right after restores the text). Pasted text with the same syntax is converted. Patterns are exported as `markdownMarkPatterns`.
+  - starter-kit `Link` options: `autolink` (link a URL when a space is typed after it), `linkOnPaste` (paste a URL over selected text to link it; URLs in pasted text become links), `openOnClick` (`true`, `false` or the default `"whenNotEditable"`), `defaultProtocol` for `www.` URLs. All use the `protocols` allowlist.
+  - starter-kit: `matchUrl`, `urlToHref` and `urlPattern` helpers.
+
+- e20819f: Paste cleanup and content validation (#22). core: `invalidContent: "recover"` repairs invalid `doc` / `setJSON()` content instead of throwing (`repairJSONDocument`: unknown nodes unwrapped, unknown marks and attributes dropped, stray text wrapped, required content filled), reported through `onContentError` and the `contentError` event; `isValidJSONDocument`. starter-kit: `PasteCleanup` (in `StarterKit`) turns Word list paragraphs into real lists, drops Office styles, Google Docs' bold wrapper, comments, `<style>` and `<script>` from pasted HTML; `cleanPastedHTML` for standalone use.
+- 238fd47: Placeholder extension (#10).
+
+  - starter-kit: new `Placeholder` extension (not in `StarterKit`): hint text in empty nodes via a `data-placeholder` decoration. Options: `placeholder` (text or per-node function receiving `{ editor, node, pos, hasAnchor }`), `showOnlyCurrent`, `showOnlyWhenEditable`, `includeChildren`, `emptyNodeClass`, `emptyEditorClass`.
+  - web: the default stylesheet renders `[data-placeholder]` with `::before` (color via `--lexion-placeholder-color`) and hides editable-only placeholders in read-only views.
+  - core: `editorPlugins` / `addEditorPlugins` now also receive `editor` (and, for factory extensions, `storage`), like the other hooks. Existing implementations keep working.
+
+- a6d3557: Size, performance and accessibility checks (#26). `serializeMarkdown` / `toMarkdown` are now linear in the document size (9,000 blocks: ~410 ms → ~12 ms; same output, new `chunkSize` option). Task item checkboxes get an accessible name (`Task: <text>`, configurable with `TaskItem.configure({ checkboxLabel })`; `taskCheckboxLabel` is the default). The editable area is named "Rich text editor" (`DEFAULT_EDITOR_ARIA_LABEL`) when neither `ariaLabel` nor `ariaLabelledBy` is given.
+- c615236: Split the starter kit into individual, configurable extensions (#6).
+
+  - `@lexion-rte/starter-kit`: new `StarterKit` bundle (`starterKitExtension` is now the same object) built from 22 extensions that can be used on their own: `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode`.
+  - `StarterKit.configure({ … })` disables parts (`strike: false`) or configures them: `heading.levels`, `HTMLAttributes` on every node and mark, `link.protocols`, `history.depth` / `newGroupDelay`, drop cursor `color` / `width` / `class`.
+  - **Behavior change:** `starterKitExtension` no longer sets `schema`; it contributes node and mark specs on top of the core schema. Commands, shortcuts, input rules, JSON (including mark order) are unchanged. `starterKitSchema` / `createStarterKitSchema()` / `createStarterKitCommands()` still work; node order inside the schema differs (core nodes first). Passing `schema: starterKitSchema` with `StarterKit` keeps working.
+  - New `createLinkMarkSpec(protocols)`.
+  - `@lexion-rte/core`: new `LexionExtension.extensions` (nested extensions, registered depth first; `removeExtension()` on the parent removes the children; `use()` rolls the whole group back on failure), the `addExtensions` factory hook, `flattenExtensions()`, and `mergeDOMOutputAttributes()`. `composeSchema` skips a contributed spec that is the very spec already in the base schema.
+
+- 1b0791f: Suggestions, mentions and slash commands (#17).
+
+  - starter-kit: `createSuggestionPlugin` (trigger character, query, decoration, async items with stale-result dropping, Escape to dismiss, renderer hooks `onStart` / `onUpdate` / `onExit` / `onKeyDown`, `allowSpaces`, `allowedPrefixes`, `startOfLine`, `allow`) and `findSuggestionMatch`.
+  - starter-kit: `Mention` node (`id`, `label`; `@label` text; parses `span[data-mention]`) and `SlashCommands` extension with `defaultSlashCommandItems` (Text, Headings 1–3, lists, Quote, Code block, Divider) and `filterSlashCommandItems`. Neither is part of `StarterKit`.
+  - ui: `createSuggestionMenu`, a framework-agnostic popup renderer (keyboard navigation, click, `listbox` semantics, CSS variables).
+  - core: built-in `deleteRange({ from, to })` command.
+  - starter-kit is now compiled with the DOM lib.
+
+- 850f6c5: Tables (#14): `Table`, `TableRow`, `TableHeader` and `TableCell` on `prosemirror-tables` with `insertTable`, row/column add and delete, merge/split, header toggles, `setCellAttribute`, cell navigation (`Tab` adds a row at the end), deleting a fully selected table, cell selection (`CellSelection`) and column resizing. The web stylesheet styles tables; `@lexion-rte/ui` adds `createTableToolbarItems()`.
+- e6aa389: Task lists (#12): `TaskList` and `TaskItem` (`checked`) with `toggleTaskList` / `toggleTaskChecked`, `[ ]` / `[x]` input rules, `Enter` / `Tab` / `Shift-Tab` handling, `Shift-Mod-9`, and a plain-DOM checkbox node view that works in every adapter (read-only toggling via `onReadOnlyChecked`). The default web stylesheet lays out task items.
+- d664c12: Text formatting extensions (#11): `TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight` (optional `multicolor`, `==text==` syntax), `TextAlign` and `Subscript` / `Superscript`, with typed commands (`setColor`, `setFontSize`, `setTextAlign`, `toggleHighlight`, `toggleSubscript`…). Style values are validated with the new `isSafeCssValue` in commands, JSON, parsing and rendering. None are part of `StarterKit`.
+- 05049e9: Utility extensions (#19): `CharacterCount` (character and word counts in `editor.storage.characterCount`, optional `limit`, status bar item), `Typography` (dashes, ellipsis, smart quotes, arrows, ©/®/™, fractions, ±, ≠, ≤, ≥, «», ×; each configurable) and `Focus` (`has-focus` class on the nodes holding the selection) in starter-kit; `DragHandle` in ui (drag a top-level block by a handle beside it, `onNodeChange`, default styles).
+
+### Patch Changes
+
+- 1931628: Chainable commands, `isActive()` and `getAttributes()` (#7).
+
+  - `editor.chain().toggleHeading(2).toggleBold().run()`: each step runs on the state the previous one produced and the chain is dispatched as one transaction (one update event, one undo step). `command(name, ...args)` adds any registered command.
+  - `editor.commands.toggleBold()`: typed command methods from `LexionCommands`.
+  - `editor.can()` without arguments: dry-run commands and chains (`can().toggleBold()`, `can().chain()…run()`). `can(name, ...args)` is unchanged.
+  - `editor.isActive(name, attrs?)` and `editor.getAttributes(name)` for nodes and marks, plus state-level `isActive`, `getAttributes`, `isMarkActive`, `isBlockActive`, `getSelectedTextblocks` and `findMarkRange` exports. `isMarkActive` now accepts attributes and `isBlockActive` counts a node selection.
+  - starter-kit: `isMarkActive`, `isBlockActive`, `findMarkRange` are now re-exported from core.
+  - ui: the toolbar's automatic active state uses core `isActive`.
+
+- Updated dependencies [1931628]
+- Updated dependencies [adb6826]
+- Updated dependencies [2c2d7cf]
+- Updated dependencies [42b4e09]
+- Updated dependencies [e20819f]
+- Updated dependencies [238fd47]
+- Updated dependencies [d736241]
+- Updated dependencies [c615236]
+- Updated dependencies [1b0791f]
+  - @lexion-rte/core@0.4.0
+
 ## 0.4.0
 
 ### Minor Changes
