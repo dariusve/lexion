@@ -9,6 +9,8 @@ import {
   splitStatusBarItems
 } from "@lexion-rte/web";
 
+import { NodeViewPortalRegistry, NodeViewPortals, registerNodeViewHost } from "./node-views.js";
+
 export interface LexionEditorViewProps {
   readonly editor?: LexionEditor;
   readonly value?: JSONDocument;
@@ -53,6 +55,8 @@ export const LexionEditorView = (props: LexionEditorViewProps) => {
   const latestProps = useRef(props);
   latestProps.current = props;
   const hasOnChange = props.onChange !== undefined;
+  const portalRegistry = useRef<NodeViewPortalRegistry | null>(null);
+  portalRegistry.current ??= new NodeViewPortalRegistry();
   const [statusBarItems, setStatusBarItems] = useState<readonly LexionStatusBarItem[]>([]);
   const statusBar = splitStatusBarItems(statusBarItems);
 
@@ -65,6 +69,8 @@ export const LexionEditorView = (props: LexionEditorViewProps) => {
       return;
     }
 
+    // Node views created by `ReactNodeViewRenderer` for this view render as portals below.
+    registerNodeViewHost(element, portalRegistry.current!);
     const initial = latestProps.current;
     const controller = new LexionViewController({
       element,
@@ -123,6 +129,7 @@ export const LexionEditorView = (props: LexionEditorViewProps) => {
       }}
     >
       <div ref={containerRef} />
+      <NodeViewPortals registry={portalRegistry.current} />
       <div className={lexionStatusBarAppearance.className}>
         <StatusBarGroup align="start" items={statusBar.start} />
         <StatusBarGroup align="end" items={statusBar.end} />

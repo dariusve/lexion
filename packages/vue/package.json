@@ -39,7 +39,9 @@
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
-    "@lexion-rte/web": "workspace:^"
+    "@lexion-rte/web": "workspace:^",
+    "prosemirror-model": "^1.22.3",
+    "prosemirror-view": "^1.37.2"
   },
   "peerDependencies": {
     "vue": "^3.4.0"

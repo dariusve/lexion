@@ -491,6 +491,12 @@ importers:
       '@lexion-rte/web':
         specifier: workspace:^
         version: link:../web
+      prosemirror-model:
+        specifier: ^1.22.3
+        version: 1.25.4
+      prosemirror-view:
+        specifier: ^1.37.2
+        version: 1.41.6
       react:
         specifier: ^18.2.0 || ^19.0.0
         version: 19.2.4
@@ -591,6 +597,12 @@ importers:
       '@lexion-rte/web':
         specifier: workspace:^
         version: link:../web
+      prosemirror-model:
+        specifier: ^1.22.3
+        version: 1.25.4
+      prosemirror-view:
+        specifier: ^1.37.2
+        version: 1.41.6
       vue:
         specifier: ^3.4.0
         version: 3.5.28(typescript@5.9.3)

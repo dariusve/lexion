@@ -172,6 +172,10 @@ export const ReactToolbarExample = () => {
 };
 ```
 
+## Framework Node Views
+
+Nodes can be rendered by framework components: `ReactNodeViewRenderer` (`@lexion-rte/react`, also re-exported by `@lexion-rte/next`) and `VueNodeViewRenderer` (`@lexion-rte/vue`, also re-exported by `@lexion-rte/nuxt`). Both are used as a node extension's `addNodeView` and share the ProseMirror side (`LexionFrameworkNodeView` in `@lexion-rte/web`), so other frameworks can add a renderer by implementing `mount`, `rerender` and `unmount`. See the React and Vue package READMEs for examples.
+
 ## Vue Toolbar Pattern
 
 Use the same external `LexionEditor` instance from setup state:
