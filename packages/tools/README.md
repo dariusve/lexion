@@ -16,6 +16,7 @@ Conversion utilities for Lexion editor documents.
 - `fromText(editor, text)`
 - `toHTML(editor, context?)`
 - `fromHTML(editor, html, context?)`
+- `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions)` / `setHTML(editor, html)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
 
 ## Install
@@ -46,21 +47,27 @@ console.log(toHTML(editor));
 
 ## Server / Node Example
 
-`toHTML` and `fromHTML` require a DOM `Document` when not running in the browser.
+No browser DOM (and no jsdom) is needed on the server:
 
 ```ts
-import { JSDOM } from "jsdom";
 import { LexionEditor } from "@lexion-rte/core";
-import { starterKitExtension } from "@lexion-rte/starter-kit";
-import { fromHTML, toHTML } from "@lexion-rte/tools";
+import { StarterKit } from "@lexion-rte/starter-kit";
+import { generateHTML, toHTML } from "@lexion-rte/tools";
+import { generateJSON, setHTML } from "@lexion-rte/tools/server";
 
-const dom = new JSDOM("<!doctype html><html><body></body></html>");
-const editor = new LexionEditor({ extensions: [starterKitExtension] });
+// Without an editor:
+const json = generateJSON("<p><strong>Hello</strong> world</p>", [StarterKit]);
+const html = generateHTML(json, [StarterKit]); // "<p><strong>Hello</strong> world</p>"
 
-fromHTML(editor, "<p><strong>Hello</strong> world</p>", { document: dom.window.document });
-const html = toHTML(editor, { document: dom.window.document });
-console.log(html);
+// With an editor:
+const editor = new LexionEditor({ extensions: [StarterKit] });
+setHTML(editor, "<h1>Title</h1>");
+toHTML(editor); // "<h1>Title</h1>"
 ```
+
+- **JSON → HTML** (`@lexion-rte/tools`): `renderHTML(node | fragment)` renders from the schema's `toDOM` specs into a string, with the same output as ProseMirror's `DOMSerializer` (text and attributes escaped). `generateHTML(json, extensions | schema)` wraps it. `toHTML(editor)` uses it automatically when there is no `document`, so it works in Node, workers and edge runtimes.
+- **HTML → JSON** (`@lexion-rte/tools/server`): `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)` and `setHTML(editor, html)` parse with ProseMirror's `DOMParser` on a [linkedom](https://github.com/WebReflection/linkedom) document: no layout, no script execution, no network. The schema decides what is kept (with the starter kit: no `<script>`, no `javascript:` links). `createServerDocument()` returns such a document to pass as `{ document }` to `fromHTML` / `toHTML`. It is a separate entry point so browser bundles do not include linkedom.
+- A `toDOM` that returns real DOM nodes (instead of an array spec) is rendered from its `outerHTML` when available; one with a separate `contentDOM` cannot be rendered statically and throws.
 
 ## Markdown
 
