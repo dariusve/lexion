@@ -116,6 +116,17 @@ export interface LexionExtension {
   readonly nodes?: Readonly<Record<string, NodeSpec>>;
   /** Mark specs this extension adds to the editor schema, by mark name. */
   readonly marks?: Readonly<Record<string, MarkSpec>>;
+  /**
+   * Attributes this extension adds to node or mark types defined elsewhere (for example a
+   * `textAlign` attribute on `paragraph` and `heading`). Types that are not in the schema
+   * are skipped; an attribute name the type already has is an error.
+   */
+  readonly globalAttributes?: readonly LexionGlobalAttributes[];
+  /**
+   * Creates this extension's per-editor storage, reachable as `editor.storage[key]`. Called
+   * once per editor when the extension is registered.
+   */
+  readonly storage?: () => unknown;
   readonly editorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
   /** @deprecated Use `editorPlugins` instead. */
   readonly prosemirrorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
@@ -124,6 +135,42 @@ export interface LexionExtension {
   readonly onCreate?: (context: PluginLifecycleContext) => void;
   readonly onDestroy?: (context: PluginLifecycleContext) => void;
 }
+
+/** One attribute added to other node or mark types by `LexionExtension.globalAttributes`. */
+export interface LexionGlobalAttribute {
+  /** Default value. Defaults to `null`, so the attribute is never required. */
+  readonly default?: unknown;
+  /** Reads the value from a parsed element. Return `undefined` to keep the default. */
+  readonly parseDOM?: (element: HTMLElement) => unknown;
+  /**
+   * DOM attributes to render for the value, merged into the node or mark output (`class`
+   * and `style` are appended to existing values). Return `null` to render nothing. Without
+   * it the attribute is kept in JSON but not rendered.
+   */
+  readonly renderDOM?: (
+    value: unknown,
+    attrs: Readonly<Record<string, unknown>>
+  ) => Readonly<Record<string, string>> | null;
+}
+
+export interface LexionGlobalAttributes {
+  /** Node or mark type names to add the attributes to. */
+  readonly types: readonly string[];
+  readonly attributes: Readonly<Record<string, LexionGlobalAttribute>>;
+}
+
+/**
+ * Types `editor.storage` entries. Extensions add theirs through declaration merging:
+ *
+ * ```ts
+ * declare module "@lexion-rte/core" {
+ *   interface LexionStorage {
+ *     characterCount: { limit: number };
+ *   }
+ * }
+ * ```
+ */
+export interface LexionStorage {}
 
 /** @deprecated Use `LexionExtension` instead. */
 export type LexionPlugin = LexionExtension;
@@ -155,6 +202,8 @@ export interface LexionEditor {
   readonly state: EditorState;
   readonly doc: DocNode;
   readonly isDestroyed: boolean;
+  /** Per-editor storage of each extension that defines `storage`, by extension key. */
+  readonly storage: LexionStorage & Readonly<Record<string, unknown>>;
   getJSON: () => JSONDocument;
   getStatusBarItems: () => readonly LexionStatusBarItem[];
   setJSON: (document: JSONDocument) => void;

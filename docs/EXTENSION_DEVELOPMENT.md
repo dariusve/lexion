@@ -16,9 +16,11 @@ A `LexionExtension` can provide:
 - `key`: unique id.
 - `priority`: ordering weight, default `100` (`DEFAULT_EXTENSION_PRIORITY`). Higher priorities come first: their nodes and marks are added to the schema first (their `parseDOM` rules win) and their editor plugins run first (their key bindings win). Ties keep registration order.
 - `nodes` / `marks`: ProseMirror `NodeSpec` / `MarkSpec` maps that the extension adds to the editor schema. This is the preferred way to add schema: any number of extensions can contribute specs, and core composes them into one schema.
+- `globalAttributes`: attributes added to node or mark types defined elsewhere (see [Global Attributes](#global-attributes)).
+- `storage()`: creates per-editor storage, reachable as `editor.storage[key]`.
 - `schema`: a complete schema instance or factory (legacy; the starter-kit uses it). At most one extension per editor may set it; it becomes the base that `nodes` / `marks` are added to.
 
-Schema-related fields (`schema`, `nodes`, `marks`) are only allowed for extensions passed to the `LexionEditor` constructor. The schema is fixed at construction, so `editor.use()` throws for an extension that sets any of them.
+Schema-related fields (`schema`, `nodes`, `marks`, `globalAttributes`) are only allowed for extensions passed to the `LexionEditor` constructor. The schema is fixed at construction, so `editor.use()` throws for an extension that sets any of them.
 - `commands(context)`: command map. A handler receives `{ editor, schema, state, dispatch? }`. `dispatch` is `undefined` when the command is only checked with `editor.can()`: return whether it could run and change nothing (the same contract as a ProseMirror command).
 - `editorPlugins(context)`: editor plugins (ProseMirror `Plugin` instances). Called once per extension; the same instances are reused when other extensions are added or removed, so plugin state survives. To normalize the document after construction, `setJSON()` and extension changes, react to the `LEXION_INIT_META` transaction meta in `appendTransaction`.
 - `statusBarItems(context)`: status bar entries.
@@ -60,6 +62,70 @@ const calloutExtension: LexionExtension = {
 
 const editor = new LexionEditor({ extensions: [starterKitExtension, calloutExtension] });
 ```
+
+## Authoring With `Node`, `Mark` and `Extension`
+
+The factories build a `LexionExtension` from hooks, Tiptap-style. The `name` is the extension key and, for `Node` / `Mark`, the type name.
+
+```ts
+import { Extension, Mark, Node } from "@lexion-rte/core";
+
+export const Callout = Node.create<{ tone: string; HTMLAttributes: Record<string, string> }>({
+  name: "callout",
+  addOptions: () => ({ tone: "info", HTMLAttributes: {} }),
+  spec: ({ options }) => ({
+    group: "block",
+    content: "paragraph+",
+    attrs: { tone: { default: options.tone } },
+    parseDOM: [{ tag: "aside" }],
+    toDOM: (node) => ["aside", { ...options.HTMLAttributes, "data-tone": node.attrs.tone }, 0]
+  }),
+  addCommands: ({ name, schema }) => ({
+    insertCallout: ({ state, dispatch }) => {
+      const node = schema.nodes[name]!.createAndFill();
+      if (!node) return false;
+      dispatch?.(state.tr.replaceSelectionWith(node));
+      return true;
+    }
+  })
+});
+
+export const Highlight = Mark.create({
+  name: "highlight",
+  spec: () => ({ parseDOM: [{ tag: "mark" }], toDOM: () => ["mark", 0] })
+});
+```
+
+Hooks: `addOptions`, `addStorage`, `addGlobalAttributes`, `addCommands`, `addEditorPlugins`, `addStatusBarItems`, `onCreate`, `onDestroy`, and `spec` for nodes and marks. Each receives `{ name, options, parent, … }`; schema hooks also get `schema`, and lifecycle/status bar hooks get `editor` and this extension's `storage`.
+
+- `Callout.configure({ tone: "warning" })` returns a new definition with options deep-merged over the defaults. The original is unchanged, so one definition can be configured differently per editor.
+- `Callout.extend({ name: "note", spec: ({ parent }) => ({ ...parent!(), group: "block note" }) })` returns a new definition. Hooks it defines replace the parent's and can call the original through `parent`; hooks it leaves out are inherited. Inherited hooks see the child's `name` and `options`.
+- `Callout.storageOf(editor)` returns this extension's typed storage in `editor`.
+
+## Global Attributes
+
+`globalAttributes` (or the `addGlobalAttributes` hook) adds attributes to existing node or mark types. Core adds the attribute spec (default `null` unless `default` is set), wraps tag `parseDOM` rules with `parseDOM(element)` and wraps `toDOM` with `renderDOM(value, attrs)`; `class` and `style` are appended to what the type already renders.
+
+```ts
+export const TextAlign = Extension.create<{ types: string[] }>({
+  name: "textAlign",
+  addOptions: () => ({ types: ["paragraph", "heading"] }),
+  addGlobalAttributes: ({ options }) => [
+    {
+      types: options.types,
+      attributes: {
+        textAlign: {
+          default: "left",
+          parseDOM: (element) => element.style.textAlign || undefined,
+          renderDOM: (value) => (value === "left" ? null : { style: `text-align: ${value}` })
+        }
+      }
+    }
+  ]
+});
+```
+
+Types missing from the schema are skipped. Adding an attribute a type already has throws.
 
 ## Minimal Template
 ```ts

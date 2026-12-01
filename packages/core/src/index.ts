@@ -1,4 +1,16 @@
 export { LexionEditor } from "./editor.js";
+export { Extension, LexionExtensionDefinition, Mark, Node } from "./factories.js";
+export type {
+  DeepPartial,
+  EmptyOptions,
+  ExtensionConfig,
+  ExtensionHook,
+  ExtensionHookContext,
+  LifecycleHookContext,
+  MarkConfig,
+  NodeConfig,
+  SchemaHookContext
+} from "./factories.js";
 export {
   LEXION_BRANDING_CLASS_NAME,
   lexionBrandingStatusItem,
@@ -36,7 +48,10 @@ export type {
   LexionEditorUpdateListener,
   LexionEditorUpdateSource,
   LexionExtension,
+  LexionGlobalAttribute,
+  LexionGlobalAttributes,
   LexionPlugin,
+  LexionStorage,
   LexionStatusBarAlignment,
   LexionStatusBarItem,
   PluginFactoryContext,
