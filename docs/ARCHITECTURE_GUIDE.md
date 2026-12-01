@@ -15,19 +15,21 @@
 - Validates incoming JSON documents (`parseJSONDocument`) and applies an init transaction (`LEXION_INIT_META`, never in history) after every internal state rebuild so plugins can normalize the document.
 - Adding or removing an extension reconfigures the state (document, selection, history and plugin state are kept).
 - Emits change events through `subscribe(listener)` after every state change (transactions, `setJSON()`, extension add/remove), with `docChanged` so consumers can ignore selection-only updates.
-- Fixes the schema at construction: schema-providing extensions go in the constructor, and `use()` rejects them.
-- Loads extensions for schema, commands, and ProseMirror plugins.
+- Composes the schema at construction from the core schema and every extension's `nodes`, `marks` and `globalAttributes` (by `priority`), then fixes it: schema-contributing extensions go in the constructor, and `use()` rejects them.
+- Loads extensions (including nested `extensions`) and turns their hooks into ProseMirror plugins: commands, keyboard shortcuts, input and paste rules, node views, editor plugins, storage and event hooks.
+- Offers Tiptap-style command and query APIs: `commands`, `chain()`, `can()`, `isActive()`, `getAttributes()`, `on()` / `off()`.
+- Can repair invalid documents instead of throwing (`invalidContent: "recover"`, `repairJSONDocument`).
 - Aggregates status bar items as data (`getStatusBarItems()`), including the optional "Powered by lexion" branding item (`branding` option). Rendering helpers and the status bar stylesheet live in `@lexion-rte/web` (core keeps deprecated re-exports for now).
 - Provides only a minimal fallback schema (`doc`, `paragraph`, `text`, `hard_break`).
 
 ## `@lexion-rte/starter-kit`
-- Contains community editing features.
-- Provides `starterKitExtension` with:
-  - schema
-  - commands (paragraph/heading/bold/italic/lists/links/undo/redo), typed through `LexionCommands`
-  - a link mark with an `href` allowlist (`isSafeLinkHref`)
-  - state helpers (`isMarkActive`, `isBlockActive`) used by `@lexion-rte/ui` for toolbar state
-  - ProseMirror plugins: history, keyboard shortcuts, Markdown input rules, base keymap, list keymap, gap cursor, drop cursor, trailing node
+- Contains community editing features, each a separate extension.
+- `StarterKit` (alias `starterKitExtension`) bundles 23 of them, each configurable or removable with `StarterKit.configure()`:
+  - nodes and marks contributed to the core schema (paragraph, headings, lists, blockquote, code block, image, horizontal rule, hard break; bold, italic, code, strike, underline, link)
+  - commands typed through `LexionCommands`, keyboard shortcuts and Markdown input rules
+  - safe URL handling: a link `href` allowlist (`isSafeLinkHref`) and image `src` checks (`isSafeImageSrc`)
+  - history, list keymap, base keymap, gap cursor, drop cursor, trailing node and paste cleanup
+- Opt-in extensions: `Placeholder`, text formatting, `CodeBlockHighlight`, tables, task lists, `Mention`, `SlashCommands`, `CharacterCount`, `Typography`, `Focus`.
 
 ## Commercial Feature Track
 - Commercial features are implemented in private codebases against the public extension contracts.
@@ -36,16 +38,18 @@
 ## Adapters (`@lexion-rte/web`, `@lexion-rte/react`, `@lexion-rte/vue`, `@lexion-rte/vue2`, `@lexion-rte/angular`, `@lexion-rte/svelte`, `@lexion-rte/solid`, `@lexion-rte/astro`, `@lexion-rte/next`, `@lexion-rte/nuxt`)
 - Render/editor view mounting and lifecycle only.
 - Built on one shared implementation, `LexionViewController` in `@lexion-rte/web`: it creates the ProseMirror `EditorView`, subscribes to the editor, syncs controlled values, emits `onChange` only when the document changes, and applies read-only state, ARIA attributes (`role="textbox"`, `ariaLabel` / `ariaLabelledBy`) and stylesheet injection.
-- `react` and `vue` render the status bar with their own templates on top of the controller; `vue2`, `angular`, `svelte`, `solid` and `astro` wrap `LexionWebEditor`; `next` re-exports the React view and `nuxt` wraps the Vue view client-side.
+- `react` and `vue` render the status bar with their own templates on top of the controller, and offer framework node views (`ReactNodeViewRenderer`, `VueNodeViewRenderer`); `vue2`, `angular`, `svelte`, `solid` and `astro` wrap `LexionWebEditor`; `next` re-exports the React view and `nuxt` wraps the Vue view client-side.
 - Render editor chrome such as the status bar from core-provided state.
-- When creating internal editors, they attach `starterKitExtension`.
+- Without an `editor` option, they create an internal editor with `starterKitExtension` only. Pass your own `LexionEditor` to use other extensions.
 
 ## `@lexion-rte/tools`
-- Converts editor content to/from HTML and text.
-- Operates on `LexionEditor` instances.
+- Converts editor content to and from HTML, plain text, Markdown (`@lexion-rte/tools/markdown`) and Tiptap JSON.
+- Works with a `LexionEditor`, or with JSON and a schema or extension list (`generateHTML`, `generateJSON`, `serializeMarkdown`).
+- Runs on servers without a browser DOM or jsdom (`@lexion-rte/tools/server`).
 
 ## `@lexion-rte/ui`
-- Framework-agnostic toolbar (`LexionToolbar`) that runs editor commands through `editor.execute()`.
+- Framework-agnostic DOM UI: `LexionToolbar`, `BubbleMenu` / `FloatingMenu`, `createSuggestionMenu` and `DragHandle`.
+- The toolbar runs editor commands through `editor.execute()` and derives enabled/pressed state from `editor.can()` and core `isActive`.
 - Accessible by default: `role="toolbar"`, one Tab stop with arrow-key navigation, keyboard-operable dropdown menus, `aria-pressed` for toggle items.
 - Because views subscribe to the editor, a toolbar command updates every mounted view.
 
@@ -55,7 +59,7 @@
 3. Adapter binds ProseMirror `EditorView` to editor state and subscribes to the editor.
 4. Transactions (from the view, `execute()`, a toolbar, or `setJSON()`) update state via core, and core notifies subscribers.
 5. Each subscribed view updates itself; adapters emit `onChange` only when the document changed.
-6. App reads/writes JSON via core and uses tools for text/HTML conversion.
+6. App reads/writes JSON via core and uses tools for HTML, text and Markdown conversion.
 
 ## Non-Negotiables
 - No feature business logic in adapters.

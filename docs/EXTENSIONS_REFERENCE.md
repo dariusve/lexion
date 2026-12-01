@@ -1,6 +1,8 @@
 # Extensions Reference
 
-This document is the canonical API reference for the Lexion extension packages.
+This document is the canonical API reference for the community extensions in `@lexion-rte/starter-kit`. Usage guides with examples for every extension are in the [starter-kit README](../packages/starter-kit/README.md); the core extension contract is in [Extension Development](EXTENSION_DEVELOPMENT.md).
+
+Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "Not in `StarterKit`" are opt-in: add them next to `StarterKit` in the `LexionEditor` constructor.
 
 ## Community Package: `@lexion-rte/starter-kit`
 
@@ -24,12 +26,24 @@ This document is the canonical API reference for the Lexion extension packages.
 | `Table`, `TableRow`, `TableHeader`, `TableCell` | `LexionExtensionDefinition` | Table nodes (`table`, `table_row`, `table_header`, `table_cell`) on `prosemirror-tables`, with column resizing and cell selection. Not in `StarterKit`. |
 | `createTable`, `tableNodeSpecs`, `CellSelection` | `function` / `const` / `class` | Build a table node; the table node specs; the cell selection class. |
 | `TableOptions`, `InsertTableOptions` | `type` | `Table` options (`resizable`, `handleWidth`, `cellMinWidth`, `lastColumnResizable`, `allowTableNodeSelection`, `HTMLAttributes`) and `insertTable` arguments (`rows`, `cols`, `withHeaderRow`). |
+| `Placeholder` | `LexionExtensionDefinition` | Hint text in empty nodes through a `data-placeholder` decoration (`placeholder` text or per-node function, `showOnlyCurrent`, `showOnlyWhenEditable`, `includeChildren`, `emptyNodeClass`, `emptyEditorClass`). Not in `StarterKit`. |
+| `TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript` | `LexionExtensionDefinition` | Text formatting: the `textStyle` mark with `color` / `fontFamily` / `fontSize`, the `highlight` mark (optional `multicolor`, `==text==`), the `textAlign` attribute on paragraphs and headings, `subscript` / `superscript` marks. Not in `StarterKit`. |
+| `isSafeCssValue` | `function` | The style value check used by the text formatting extensions in commands, JSON, parsing and rendering. |
+| `TaskList`, `TaskItem`, `taskCheckboxLabel` | `LexionExtensionDefinition` / `function` | Task lists (`task_list`, `task_item` with `checked`), `[ ]` / `[x]` input rules and a checkbox node view that works in every adapter. `taskCheckboxLabel` is the default accessible name (`Task: <text>`). Not in `StarterKit`. |
+| `Mention` | `LexionExtensionDefinition` | Inline `mention` node (`id`, `label`) with an `@` suggestion. Not in `StarterKit`. |
+| `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems` | `LexionExtensionDefinition` / `const` / `function` | `/` command menu with the default items (Text, Headings 1–3, lists, Quote, Code block, Divider). Not in `StarterKit`. |
+| `createSuggestionPlugin`, `findSuggestionMatch` | `function` | The trigger-character suggestion plugin behind `Mention` and `SlashCommands`, for your own pickers. Pair it with `createSuggestionMenu` from `@lexion-rte/ui`. |
+| `isSafeLinkHref`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec` | `function` / `const` | Link `href` allowlist check and the link mark spec. |
+| `matchUrl`, `urlToHref`, `urlPattern` | `function` / `const` | URL detection used by `Link` autolink and paste-to-link (`www.` URLs get `defaultProtocol`). |
+| `markdownMarkPatterns` | `const` | Patterns of the Markdown mark input and paste rules (`**bold**`, `*italic*`, `` `code` ``, `~~strike~~`). |
+| `starterKitNodeSpecs`, `starterKitMarkSpecs` | `const` | The node and mark specs the starter kit contributes. |
+| `isMarkActive`, `isBlockActive`, `findMarkRange` | `function` | Re-exported from `@lexion-rte/core` for compatibility. |
 | `HeadingAttributes` | `type` | Heading command attribute type (`level: 1..6`). |
 | `LinkAttributes` | `type` | Link command attribute type (`href`, `title?`). |
 
 ## Starter Kit
 
-### `starterKitExtension`
+### `StarterKit` / `starterKitExtension`
 
 | Property | Type | Value/Behavior |
 | --- | --- | --- |
@@ -66,8 +80,19 @@ This document is the canonical API reference for the Lexion extension packages.
 | — (`Table`) | `"mergeCells"`, `"splitCell"`, `"mergeOrSplit"`, `"toggleHeaderRow"`, `"toggleHeaderColumn"`, `"toggleHeaderCell"` | none | Merge a cell selection, split a merged cell, toggle header cells. |
 | — (`Table`) | `"setCellAttribute"` | `name: string, value: unknown` | Sets an attribute on the selected cells. |
 | — (`Table`) | `"goToNextCell"`, `"goToPreviousCell"`, `"fixTables"` | none | Cell navigation; repairs malformed tables. |
+| — (`TaskList`) | `"toggleTaskList"` | none | Wraps the selection in a task list, or unwraps it. |
+| — (`TaskItem`) | `"toggleTaskChecked"` | none | Toggles `checked` on the selected task items. |
+| — (`TextStyle`) | `"removeEmptyTextStyle"` | none | Removes `textStyle` marks that have no attributes left. |
+| — (`Color`, `FontFamily`, `FontSize`) | `"setColor"`, `"setFontFamily"`, `"setFontSize"` | `value: string` | Sets the style on the selection. `false` for an unsafe value (see `isSafeCssValue`). |
+| — (`Color`, `FontFamily`, `FontSize`) | `"unsetColor"`, `"unsetFontFamily"`, `"unsetFontSize"` | none | Removes the style from the selection. |
+| — (`Highlight`) | `"setHighlight"`, `"toggleHighlight"` | `{ color?: string }` (optional) | Applies or toggles the highlight mark (`color` needs `multicolor`). |
+| — (`Highlight`) | `"unsetHighlight"` | none | Removes the highlight. |
+| — (`TextAlign`) | `"setTextAlign"`, `"unsetTextAlign"` | `"left" \| "center" \| "right" \| "justify"` / none | Sets or resets the alignment of the selected blocks. |
+| — (`Subscript`, `Superscript`) | `"toggleSubscript"`, `"toggleSuperscript"` | none | Toggles the mark (each removes the other). |
 | `undo` | `"undo"` | none | Executes history undo. |
 | `redo` | `"redo"` | none | Executes history redo. |
+
+Core adds two built-in commands to every editor: `focus(position?)` and `deleteRange({ from, to })`.
 
 ### Starter-Kit Types
 
@@ -81,39 +106,29 @@ This document is the canonical API reference for the Lexion extension packages.
 
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
-import {
-  starterKitCommandNames,
-  starterKitExtension
-} from "@lexion-rte/starter-kit";
+import { Placeholder, StarterKit, Table, TaskItem, TaskList } from "@lexion-rte/starter-kit";
 
 const editor = new LexionEditor({
-  extensions: [starterKitExtension]
+  extensions: [
+    StarterKit.configure({ heading: { levels: [1, 2, 3] }, strike: false }),
+    Placeholder.configure({ placeholder: "Write something…" }),
+    Table,
+    TaskList,
+    TaskItem
+  ]
 });
 
-editor.execute(starterKitCommandNames.setParagraph);
-editor.execute(starterKitCommandNames.toggleHeading, 3);
-editor.execute(starterKitCommandNames.toggleBold);
-editor.execute(starterKitCommandNames.toggleStrike);
-editor.execute(starterKitCommandNames.toggleCodeBlock);
-editor.execute(starterKitCommandNames.wrapBulletList);
-editor.execute(starterKitCommandNames.insertHorizontalRule);
-editor.execute(starterKitCommandNames.undo);
+editor.commands.toggleHeading(3);
+editor.chain().toggleBold().toggleItalic().run(); // one transaction, one undo step
+editor.commands.insertTable({ rows: 2, cols: 2 });
+editor.can().toggleTaskList(); // dry run, changes nothing
+editor.commands.undo();
 ```
+
+`editor.execute(starterKitCommandNames.toggleBold)` (string command names) works too.
 
 ## Commercial Extensions
 
 Commercial extension implementations are intentionally not documented in this public repository.
 
 The public extension API surface ends with the community starter kit. Commercial features are built privately against the same extension contracts.
-
-### Svelte (`.svelte`)
-```svelte
-<script lang="ts">
-  import type { JSONDocument } from "@lexion-rte/core";
-  import { lexion } from "@lexion-rte/svelte";
-
-  let value: JSONDocument | undefined = undefined;
-</script>
-
-<div use:lexion={{ value, onChange: (nextValue) => (value = nextValue) }}></div>
-```

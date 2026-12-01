@@ -24,6 +24,7 @@ export {
   Link,
   Strike,
   Underline,
+  markdownMarkPatterns,
   starterKitMarkSpecs
 } from "./extensions/marks.js";
 export type { LinkOptions } from "./extensions/marks.js";
@@ -129,6 +130,9 @@ export {
   createLinkMarkSpec,
   defaultAllowedLinkProtocols,
   isSafeLinkHref,
-  linkMarkSpec
+  linkMarkSpec,
+  matchUrl,
+  urlPattern,
+  urlToHref
 } from "./link.js";
 export type { HeadingAttributes, LinkAttributes } from "./types.js";

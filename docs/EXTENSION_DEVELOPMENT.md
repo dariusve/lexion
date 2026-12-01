@@ -18,9 +18,8 @@ A `LexionExtension` can provide:
 - `nodes` / `marks`: ProseMirror `NodeSpec` / `MarkSpec` maps that the extension adds to the editor schema. This is the preferred way to add schema: any number of extensions can contribute specs, and core composes them into one schema.
 - `globalAttributes`: attributes added to node or mark types defined elsewhere (see [Global Attributes](#global-attributes)).
 - `storage()`: creates per-editor storage, reachable as `editor.storage[key]`.
-- `schema`: a complete schema instance or factory (legacy; the starter-kit uses it). At most one extension per editor may set it; it becomes the base that `nodes` / `marks` are added to.
-
-Schema-related fields (`schema`, `nodes`, `marks`, `globalAttributes`) are only allowed for extensions passed to the `LexionEditor` constructor. The schema is fixed at construction, so `editor.use()` throws for an extension that sets any of them.
+- `schema`: a complete schema instance or factory (legacy; prefer `nodes` / `marks`). At most one extension per editor may set it; it becomes the base that `nodes` / `marks` are added to.
+- `extensions`: nested extensions, registered depth first before the parent. Removing the parent removes them too. This is how `StarterKit` bundles its parts.
 - `commands(context)`: command map. A handler receives `{ editor, schema, state, dispatch? }`. `dispatch` is `undefined` when the command is only checked with `editor.can()`: return whether it could run and change nothing (the same contract as a ProseMirror command).
 - `editorPlugins(context)`: editor plugins (ProseMirror `Plugin` instances). Called once per extension; the same instances are reused when other extensions are added or removed, so plugin state survives. To normalize the document after construction, `setJSON()` and extension changes, react to the `LEXION_INIT_META` transaction meta in `appendTransaction`.
 - `keyboardShortcuts(context)`: key bindings as ProseMirror commands. An editor-based binding is a function that ignores its arguments: `({ editor }) => ({ "Mod-b": () => editor.commands.toggleBold() })`.
@@ -30,6 +29,8 @@ Schema-related fields (`schema`, `nodes`, `marks`, `globalAttributes`) are only 
 - `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`: editor event hooks (same payloads as `editor.on()`).
 - `statusBarItems(context)`: status bar entries.
 - `onCreate` / `onDestroy`: lifecycle hooks. If `onCreate` throws during `editor.use()`, `onDestroy` is called and the editor rolls back.
+
+Schema-related fields (`schema`, `nodes`, `marks`, `globalAttributes`) are only allowed for extensions passed to the `LexionEditor` constructor. The schema is fixed at construction, so `editor.use()` throws for an extension that sets any of them.
 
 Extensions added later with `editor.use(extension)` can be removed with `editor.removeExtension(key)` (`removePlugin` is a deprecated alias).
 
@@ -95,8 +96,8 @@ export const Callout = Node.create<{ tone: string; HTMLAttributes: Record<string
   })
 });
 
-export const Highlight = Mark.create({
-  name: "highlight",
+export const Marker = Mark.create({
+  name: "marker",
   spec: () => ({ parseDOM: [{ tag: "mark" }], toDOM: () => ["mark", 0] })
 });
 ```
@@ -112,8 +113,8 @@ Hooks: `addOptions`, `addStorage`, `addGlobalAttributes`, `addCommands`, `addKey
 ```ts
 import { Extension, InputRule, Node, markPasteRule } from "@lexion-rte/core";
 
-export const Typography = Extension.create({
-  name: "typography",
+export const Arrows = Extension.create({
+  name: "arrows",
   addInputRules: () => [new InputRule(/->$/, "→"), new InputRule(/\(c\)$/, "©")]
 });
 
@@ -150,9 +151,13 @@ export const Counter = Node.create({
 
 `globalAttributes` (or the `addGlobalAttributes` hook) adds attributes to existing node or mark types. Core adds the attribute spec (default `null` unless `default` is set), wraps tag `parseDOM` rules with `parseDOM(element)` and wraps `toDOM` with `renderDOM(value, attrs)`; `class` and `style` are appended to what the type already renders.
 
+The starter kit ships a complete `TextAlign`; this is a reduced version of it:
+
 ```ts
-export const TextAlign = Extension.create<{ types: string[] }>({
-  name: "textAlign",
+import { Extension } from "@lexion-rte/core";
+
+export const Align = Extension.create<{ types: string[] }>({
+  name: "align",
   addOptions: () => ({ types: ["paragraph", "heading"] }),
   addGlobalAttributes: ({ options }) => [
     {
@@ -257,9 +262,14 @@ onBeforeUnmount(() => {
 ```
 
 ### Angular (`.component.ts`)
+Every adapter takes the same `editor` option (`LexionWebEditor`, Vue 2, Svelte, Solid and Astro too):
+
 ```ts
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild } from "@angular/core";
+import { LexionEditor } from "@lexion-rte/core";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
 import { createLexionAngularAdapter } from "@lexion-rte/angular";
+import { myExtension } from "./my-extension";
 
 @Component({
   selector: "app-editor",
@@ -269,14 +279,19 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   @ViewChild("editorHost", { static: true })
   private editorHost!: ElementRef<HTMLElement>;
 
-  private readonly adapter = createLexionAngularAdapter();
+  private readonly editor = new LexionEditor({
+    extensions: [starterKitExtension, myExtension]
+  });
+
+  private readonly adapter = createLexionAngularAdapter({ editor: this.editor });
 
   ngAfterViewInit(): void {
     this.adapter.attach(this.editorHost.nativeElement);
   }
 
   ngOnDestroy(): void {
-    this.adapter.destroy();
+    this.adapter.destroy(); // a passed editor is not destroyed by the adapter
+    this.editor.destroy();
   }
 }
 ```
@@ -289,6 +304,8 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
 5. Do not add entitlement or plan logic to adapters or `@lexion-rte/core`.
 
 ## Validation Checklist
-1. `pnpm build`
-2. `pnpm lint`
-3. Verify behavior in relevant adapter sample apps under `apps/*-sample` and in `apps/playground`.
+1. Add tests under `tests/starter-kit/` (or the matching `tests/` folder). Tests import package sources, so no build is needed.
+2. Add a live example to the docs site (`apps/docs/src/examples/`, see [Getting Started](GETTING_STARTED.md#repository-layout)).
+3. Run `pnpm run ci` (format, lint, typecheck, build, tests with coverage).
+4. Verify behavior in the docs site (`pnpm dev:docs`) and, for adapter-facing changes, in the sample apps under `apps/*-sample`.
+5. Add a changeset (`pnpm changeset`).

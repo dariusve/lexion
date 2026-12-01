@@ -6,13 +6,20 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 
 # @lexion-rte/ui
 
-Toolbar UI primitives for Lexion integrations.
+Framework-agnostic UI primitives for Lexion integrations.
 
 ## Overview
 
-`@lexion-rte/ui` provides a toolbar area with icon-first buttons and command wiring to `@lexion-rte/core`.
+`@lexion-rte/ui` provides:
 
-It supports:
+- `LexionToolbar`: an accessible toolbar with icon-first buttons, dropdowns and presets for the starter kit and tables
+- `BubbleMenu` / `FloatingMenu`: show any element over a selection or next to an empty line (see [Bubble Menu and Floating Menu](#bubble-menu-and-floating-menu))
+- `createSuggestionMenu`: the popup for mentions, slash commands and other suggestions (see [Suggestion Menu](#suggestion-menu))
+- `DragHandle`: drag top-level blocks by a handle (see [Drag Handle](#drag-handle))
+
+They are plain DOM, so they work with every adapter.
+
+The toolbar supports:
 
 - command execution through `editor.execute(...)`
 - automatic focus restoration through `editor.focus?.()` before command execution
@@ -337,7 +344,7 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 Pass a `LexionEditor` (or an adapter that exposes one as `editor`, like `LexionWebEditor`) and the toolbar keeps itself in sync after every editor change:
 
 - An `enabled` item whose command cannot run (`editor.can()` returns `false`) renders disabled, e.g. Undo with nothing to undo. Items you set to `disabled` or `hidden` keep that state.
-- Known toggle commands get `active` / `aria-pressed`: bold, italic, code, strike, underline and link through `isMarkActive`; paragraph, headings, blockquote, code block and lists through `isBlockActive`.
+- Known toggle commands get `active` / `aria-pressed` (computed with `isActive` from `@lexion-rte/core`): bold, italic, code, strike, underline and link marks; paragraph, headings, blockquote, code block and lists. Add or replace checks with `activeChecks`.
 - `getItems()` returns what you configured; the automatic state only changes rendering. `setItemActive()` shows until the next editor update.
 - Pass `autoUpdate: false` to manage states yourself.
 
@@ -346,7 +353,7 @@ Pass a `LexionEditor` (or an adapter that exposes one as `editor`, like `LexionW
 - The toolbar has `role="toolbar"` and an `aria-label`.
 - It is a single Tab stop. `ArrowLeft` / `ArrowRight` / `Home` / `End` move between enabled buttons.
 - Dropdown triggers open with `ArrowDown` (or `Enter` / `Space`). Menu items have `role="menuitem"` and support `ArrowUp` / `ArrowDown` / `Home` / `End`. `Escape` closes the menu and returns focus to the trigger.
-- Keep `active` in sync with the selection, e.g. from `editor.subscribe()`.
+- With `autoUpdate: false`, keep `active` in sync with the selection yourself, e.g. from `editor.subscribe()`.
 
 ### Styling helpers
 

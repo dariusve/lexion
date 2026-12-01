@@ -17,7 +17,9 @@ It supports:
 - controlled and uncontrolled usage
 - read-only toggling
 - command execution
-- automatic ProseMirror base style injection (`white-space: pre-wrap`, etc.)
+- automatic style injection: ProseMirror base styles plus defaults for placeholders, images, tables and task lists
+- `LexionViewController`, the view wiring every framework adapter shares
+- `LexionFrameworkNodeView`, a base class for rendering nodes with a UI framework
 - lifecycle cleanup
 
 ## Install
@@ -25,6 +27,8 @@ It supports:
 ```bash
 pnpm add @lexion-rte/web
 ```
+
+`@lexion-rte/core` and `@lexion-rte/starter-kit` are installed as dependencies. Add them to your own `package.json` too when you import them directly (for example to create the editor yourself).
 
 ## Quick Start
 
@@ -47,7 +51,7 @@ const editor = createLexionWebEditor({
 `createLexionWebEditor(options)` options:
 
 - `element: HTMLElement` (required)
-- `editor?: LexionEditor`
+- `editor?: LexionEditor`: the editor to render. Without it, an internal editor with `starterKitExtension` only is created; pass your own to use other extensions
 - `value?: JSONDocument` (controlled)
 - `defaultValue?: JSONDocument` (uncontrolled init)
 - `readOnly?: boolean`
@@ -99,6 +103,8 @@ The injected stylesheet (`lexionWebEditorStyles`) includes the status bar styles
 - `--lexion-status-bar-border-color`
 - `--lexion-status-bar-padding`
 
+The editor styles use `--lexion-placeholder-color`, `--lexion-selection-color` (selected images), `--lexion-image-uploading-color`, `--lexion-table-border-color`, `--lexion-table-header-background`, `--lexion-table-selected-cell-background` and `--lexion-table-resize-handle-color`.
+
 To hide or change the "Powered by lexion" item, pass `branding: false` or `branding: { text, align, className, style }` to the `LexionEditor` constructor.
 
 ## Status Bar Helpers
@@ -109,6 +115,10 @@ The status bar rendering helpers live in this package (they moved from `@lexion-
 - `lexionStatusBarAppearance` (class names)
 - `splitStatusBarItems(items)` → `{ start, end }`
 - `getStatusBarGroupClassName(align)` / `getStatusBarItemClassName(item)`
+
+## Framework Node Views: `LexionFrameworkNodeView`
+
+`ReactNodeViewRenderer` (`@lexion-rte/react`) and `VueNodeViewRenderer` (`@lexion-rte/vue`) are built on `LexionFrameworkNodeView`. It handles the ProseMirror side of a node view (outer and content elements, selection, mutations, events, attribute updates). To support another framework, subclass it and implement `mount()`, `rerender()` and `unmount()`; options are `as`, `className`, `contentAs`, `stopEvent` and `ignoreMutation`.
 
 ## Controlled Example
 

@@ -9,6 +9,7 @@ The following packages form the community distribution and are available under t
 - `@lexion-rte/core`
 - `@lexion-rte/starter-kit`
 - `@lexion-rte/tools`
+- `@lexion-rte/ui`
 - framework adapters such as `@lexion-rte/web`, `@lexion-rte/react`, `@lexion-rte/vue`, and the other adapter packages
 
 ## Commercial Track

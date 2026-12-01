@@ -7,8 +7,8 @@ The public workspace provides a typed core, a community starter kit, framework a
 ## Main Packages
 - `packages/core`: editor engine and domain logic.
 - `packages/starter-kit`: reusable community editing features, schema pieces, commands, and plugins.
-- `packages/tools`: HTML/text conversion (`toHTML`, `fromHTML`, `toText`, `fromText`).
-- `packages/ui`: framework-agnostic, accessible toolbar (`LexionToolbar`).
+- `packages/tools`: HTML, text, Markdown and Tiptap JSON conversion, with DOM-free server helpers (`@lexion-rte/tools/server`).
+- `packages/ui`: framework-agnostic, accessible toolbar (`LexionToolbar`), bubble/floating menus, suggestion menu and drag handle.
 - `packages/web`: `LexionViewController` (the shared view wiring every adapter uses) and the vanilla `LexionWebEditor`.
 - `packages/react`: React adapter layer (built on `LexionViewController`).
 - `packages/vue`: Vue adapter layer (built on `LexionViewController`).
@@ -22,7 +22,8 @@ The public workspace provides a typed core, a community starter kit, framework a
 - `apps/api`: backend API surface (Fastify/Node.js).
 - `apps/docs`, `apps/playground`: documentation and interactive validation environments.
 - `apps/*-sample`: framework-specific sample apps for validating adapter behavior in real runtimes.
-- `tests/`: Vitest suites (core, starter-kit, every adapter, API, repo hygiene); `tests/tsconfig.json` backs `pnpm typecheck`.
+- `tests/`: Vitest suites (core, starter-kit, every adapter, API, repo hygiene) and the benchmark (`tests/bench/`); `tests/tsconfig.json` backs `pnpm typecheck`.
+- `e2e/`: Playwright tests against the built docs site.
 
 ## Data Flow
 1. Client app initializes an editor instance through a framework adapter or web binding.

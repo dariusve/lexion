@@ -1,15 +1,78 @@
 # Getting Started
 
-## Prerequisites
+This page has two parts: [using Lexion in an app](#use-lexion-in-your-app) and [working on this repository](#work-on-this-repository).
+
+## Use Lexion in Your App
+
+Install the core, the starter kit and the adapter for your framework (here React):
+
+```bash
+pnpm add @lexion-rte/core @lexion-rte/starter-kit @lexion-rte/react
+```
+
+The quickest start is an adapter on its own: without an `editor` prop it creates an editor with the starter kit.
+
+```tsx
+import { useState } from "react";
+import type { JSONDocument } from "@lexion-rte/core";
+import { LexionEditorView } from "@lexion-rte/react";
+
+const emptyDoc: JSONDocument = { type: "doc", content: [{ type: "paragraph" }] };
+
+export const Editor = () => {
+  const [value, setValue] = useState(emptyDoc);
+  return <LexionEditorView value={value} onChange={setValue} ariaLabel="Post body" />;
+};
+```
+
+To choose extensions, run commands from your own buttons or share one editor between a toolbar and a view, create the `LexionEditor` yourself and pass it to the adapter:
+
+```tsx
+import { useEffect, useState } from "react";
+import { LexionEditor } from "@lexion-rte/core";
+import { Placeholder, StarterKit } from "@lexion-rte/starter-kit";
+import { LexionEditorView } from "@lexion-rte/react";
+
+export const Editor = () => {
+  const [editor, setEditor] = useState<LexionEditor | null>(null);
+
+  useEffect(() => {
+    const created = new LexionEditor({
+      extensions: [StarterKit, Placeholder.configure({ placeholder: "Write something…" })]
+    });
+    setEditor(created);
+    return () => created.destroy(); // safe under <StrictMode>
+  }, []);
+
+  if (!editor) return null;
+  return (
+    <>
+      <button onClick={() => editor.chain().focus().toggleBold().run()}>Bold</button>
+      <LexionEditorView editor={editor} onChange={(json) => save(json)} />
+    </>
+  );
+};
+```
+
+Documents are JSON (`editor.getJSON()` / `setJSON()`); use `@lexion-rte/tools` for HTML, text and Markdown. Next steps:
+
+- [Adapter Examples](ADAPTER_EXAMPLES.md): the same setup in Vue, Angular, Svelte, Solid, Astro, Next, Nuxt and plain DOM
+- [Extensions Reference](EXTENSIONS_REFERENCE.md): every built-in extension and command
+- [Package APIs](PACKAGE_APIS.md): the editor API, the toolbar and conversion tools
+- [Migrating From Tiptap](MIGRATING_FROM_TIPTAP.md), if you are coming from Tiptap
+
+## Work on This Repository
+
+### Prerequisites
 - Node.js 22 (pinned in `.nvmrc`; `>=20` is supported). With nvm: `nvm use`.
 - pnpm 9.15 (pinned in `packageManager`). With Corepack: `corepack enable`.
 
-## Install
+### Install
 ```bash
 pnpm install
 ```
 
-## Verify Workspace
+### Verify Workspace
 ```bash
 pnpm format:check
 pnpm lint
@@ -20,9 +83,9 @@ pnpm test
 
 These root commands verify the full public workspace in this repository. `pnpm run ci` runs the same checks CI runs, in order, with coverage thresholds (`pnpm test:coverage`).
 
-Tests and `pnpm typecheck` resolve `@lexion-rte/*` imports to package sources, so they do not need a prior build. Sample apps use the built packages, so run `pnpm build:packages` before starting one.
+Tests and `pnpm typecheck` resolve `@lexion-rte/*` imports to package sources, so they do not need a prior build. Sample apps alias most `@lexion-rte/*` imports to package sources too, but the React, Vue, Next and Nuxt samples load `@lexion-rte/web` from its build, so run `pnpm build:packages` once before starting those (and again after changing `packages/web` or `packages/core`).
 
-## Run Local Adapter Samples (No Registry Publish Needed)
+### Run Local Adapter Samples (No Registry Publish Needed)
 ```bash
 pnpm dev:web-sample
 pnpm dev:react-sample
@@ -39,16 +102,18 @@ pnpm dev:nuxt-sample
 These start workspace sample apps for each adapter package using their respective framework runtimes/tooling.
 The command names are unified at the repo root, while each sample runs its native toolchain under the hood (for example `next dev`, `nuxt dev`, `astro dev`, `vite`, etc.).
 
-## Run Docs and Servers
+### Run Docs and Servers
 ```bash
 pnpm dev:docs
 pnpm dev:api
 ```
 
-## Repository Layout
+`pnpm dev:docs` serves the documentation site with live examples. `pnpm dev:api` builds and starts the API on port 3001 (`PORT` / `HOST` change it).
+
+### Repository Layout
 - `packages/core`: headless editor runtime and extension host.
-- `packages/starter-kit`: community editing features.
-- `packages/web`: vanilla JS adapter.
+- `packages/starter-kit`: community editing features (`StarterKit` and opt-in extensions).
+- `packages/web`: vanilla JS adapter and `LexionViewController`, the view wiring all adapters share.
 - `packages/react`: React adapter.
 - `packages/vue`: Vue adapter.
 - `packages/vue2`: Vue 2 adapter.
@@ -58,9 +123,10 @@ pnpm dev:api
 - `packages/astro`: Astro client-mount adapter.
 - `packages/next`: Next.js adapter.
 - `packages/nuxt`: Nuxt adapter.
-- `packages/tools`: format conversion helpers (`toHTML`, `toText`, `fromHTML`, `fromText`).
-- `packages/ui`: framework-agnostic, accessible toolbar (`LexionToolbar`).
-- `tests/`: Vitest suites for core, starter-kit, every adapter, the API and repo hygiene.
+- `packages/tools`: format conversion (HTML, text, Markdown, Tiptap JSON), including DOM-free server helpers.
+- `packages/ui`: framework-agnostic, accessible toolbar, bubble/floating menus, suggestion menu and drag handle.
+- `tests/`: Vitest suites for core, starter-kit, every adapter, the API and repo hygiene; `tests/bench/` holds the large-document benchmark.
+- `e2e/`: Playwright browser, touch, IME and accessibility tests against the built docs site.
 - `apps/playground`: combined React / Vue / web toolbar examples.
 - `apps/web-sample`: runnable vanilla web adapter sample.
 - `apps/react-sample`: runnable React adapter sample.
@@ -73,9 +139,9 @@ pnpm dev:api
 - `apps/next-sample`: runnable Next.js framework adapter sample.
 - `apps/nuxt-sample`: runnable Nuxt framework adapter sample.
 - `apps/api`: Fastify API service.
-- `apps/docs`: runnable documentation site with **live examples** (one page per extension: an editable demo, its source and the live JSON / HTML / Markdown output). Run it with `pnpm --filter @lexion-rte/docs dev`; each example is a small module in `apps/docs/src/examples/`, and the page shows that file's source. Add one by writing a module that exports `mount(host)` (see `demo.ts`) and listing it in `examples/index.ts`; `tests/apps/docs.examples.test.ts` mounts every example.
+- `apps/docs`: runnable documentation site with **live examples** (one page per extension: an editable demo, its source and the live JSON / HTML / Markdown output). Run it with `pnpm dev:docs`; each example is a small module in `apps/docs/src/examples/`, and the page shows that file's source. Add one by writing a module that exports `mount(host)` (see `demo.ts`) and listing it in `examples/index.ts`; `tests/apps/docs.examples.test.ts` mounts every example.
 
-## Contribution Workflow
+### Contribution Workflow
 1. Implement or modify community behavior in `packages/starter-kit`.
 2. Keep `packages/core` generic and extension-driven.
 3. Keep adapters UI-only.
