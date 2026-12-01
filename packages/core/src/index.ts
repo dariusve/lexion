@@ -46,6 +46,8 @@ export { createPasteRulesPlugin, markPasteRule } from "./paste-rules.js";
 export type { MarkPasteRuleOptions, PasteRule, PasteRuleContext } from "./paste-rules.js";
 export { mergeDOMOutputAttributes } from "./global-attributes.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
+export { isValidJSONDocument, repairJSONDocument } from "./repair.js";
+export type { ContentProblem, RepairResult } from "./repair.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
 export {
   DEFAULT_EXTENSION_PRIORITY,
@@ -70,6 +72,7 @@ export type {
   LexionCommands,
   LexionEditorEventHandler,
   LexionEditorEventName,
+  LexionContentErrorEvent,
   LexionEditorEvents,
   LexionEditorOptions,
   LexionEditorUpdateEvent,

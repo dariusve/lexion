@@ -56,6 +56,7 @@ console.log(editor.getJSON());
 - `plugins?: LexionPlugin[]` (deprecated alias of `extensions`)
 - `branding?: boolean | { text?, align?, className?, style? }` (`false` hides the "Powered by lexion" status bar item)
 - `commands?: CommandMap`
+- `invalidContent?: "throw" | "recover"` (default `"throw"`) and `onContentError?(event)`: see [Invalid Content](#invalid-content)
 
 ## Core API
 
@@ -181,6 +182,29 @@ const metricsExtension: LexionExtension = {
   ]
 };
 ```
+
+## Invalid Content
+
+By default `doc` and `setJSON()` throw `Invalid document: …` for content the schema does not allow (and `setJSON()` keeps the previous document). Content from a database, an older schema or another editor can be recovered instead:
+
+```ts
+const editor = new LexionEditor({
+  extensions: [StarterKit],
+  doc: storedJSON,
+  invalidContent: "recover",
+  onContentError: ({ error, problems, recovered }) => {
+    console.warn(error.message, problems); // [{ path: "content[2]", message: 'unknown node "callout" unwrapped' }]
+  }
+});
+editor.on("contentError", (event) => showRepairedNotice(event));
+```
+
+- With `"recover"`, `repairJSONDocument` makes the content valid instead of throwing:
+  - unknown nodes are unwrapped (or dropped when empty), unknown marks and attributes dropped;
+  - invalid attribute values reset to their defaults; a node missing a required attribute is unwrapped;
+  - text outside a textblock is wrapped (consecutive inline content into one paragraph), blocks where they are not allowed unwrapped, and required content (e.g. a list item) filled in.
+- `onContentError` is called synchronously, also during construction (before `editor.state` exists); the `contentError` event fires for `setJSON()`, and for the `doc` option right after `create`. Both carry `{ editor, error, content, problems, recovered }`.
+- Without an editor: `repairJSONDocument(schema, json)` → `{ doc, problems }` (never throws, any input) and `isValidJSONDocument(schema, json)`.
 
 ## Error Behavior
 

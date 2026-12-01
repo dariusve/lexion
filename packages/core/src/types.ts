@@ -1,3 +1,4 @@
+import type { ContentProblem } from "./repair.js";
 import type { Node as DocNode, MarkSpec, NodeSpec, Schema } from "prosemirror-model";
 import type { InputRule } from "prosemirror-inputrules";
 import type { Command, Plugin, EditorState, Transaction } from "prosemirror-state";
@@ -25,6 +26,30 @@ export interface LexionEditorOptions {
    * customizes it. Defaults to the standard item.
    */
   readonly branding?: boolean | LexionBrandingOptions;
+  /**
+   * What to do when `doc` or `setJSON()` content does not fit the schema: `"throw"` (default)
+   * throws `Invalid document: …`; `"recover"` repairs it (see `repairJSONDocument`) and keeps
+   * going. Either way `onContentError` and the `contentError` event report it.
+   */
+  readonly invalidContent?: "throw" | "recover";
+  /**
+   * Called synchronously for invalid content, also during construction (before `editor.state`
+   * exists). Use it to log, or to tell the user that content was repaired.
+   */
+  readonly onContentError?: (event: LexionContentErrorEvent) => void;
+}
+
+/** Invalid content passed to the editor (`doc` option or `setJSON()`). */
+export interface LexionContentErrorEvent {
+  readonly editor: LexionEditor;
+  /** The validation error (`Invalid document: …`). */
+  readonly error: Error;
+  /** The content as passed in. */
+  readonly content: JSONDocument;
+  /** With `invalidContent: "recover"`: what was changed to make it valid; otherwise empty. */
+  readonly problems: readonly ContentProblem[];
+  /** Whether the editor continued with repaired content (`"recover"`) or threw. */
+  readonly recovered: boolean;
 }
 
 export interface LexionBrandingOptions {
@@ -209,6 +234,11 @@ export interface LexionEditorEvents {
   };
   /** Right before the editor is destroyed. */
   readonly destroy: { readonly editor: LexionEditor };
+  /**
+   * Content passed to the editor was invalid (see `invalidContent`). For the `doc` option it
+   * is emitted after construction, like `create`.
+   */
+  readonly contentError: LexionContentErrorEvent;
 }
 
 export type LexionEditorEventName = keyof LexionEditorEvents;
