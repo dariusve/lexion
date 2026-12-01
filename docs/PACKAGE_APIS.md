@@ -1,7 +1,15 @@
 # Package APIs
 
-For extension-specific API details, see `docs/EXTENSIONS_REFERENCE.md`.
-For concrete payload samples, see `docs/DATA_EXAMPLES.md`.
+The public surface of every community package. For extension details see [Extensions Reference](EXTENSIONS_REFERENCE.md), for writing extensions see [Extension Development](EXTENSION_DEVELOPMENT.md), and for concrete payloads see [Data Examples](DATA_EXAMPLES.md). Each package README has longer examples.
+
+| Package | What it is |
+| --- | --- |
+| [`@lexion-rte/core`](#lexion-rtecore) | Headless editor: state, schema composition, commands, extensions, events |
+| [`@lexion-rte/starter-kit`](#lexion-rtestarter-kit) | Community editing features as extensions |
+| [`@lexion-rte/tools`](#lexion-rtetools) | HTML, text, Markdown and Tiptap JSON conversion, in the browser and on servers |
+| [`@lexion-rte/ui`](#lexion-rteui) | Toolbar, bubble/floating menus, suggestion menu, drag handle |
+| [`@lexion-rte/web`](#lexion-rteweb) | Plain DOM editor and the view controller every adapter is built on |
+| [`react`](#lexion-rtereact), [`vue`](#lexion-rtevue), [`vue2`](#lexion-rtevue2), [`angular`](#lexion-rteangular), [`svelte`](#lexion-rtesvelte), [`solid`](#lexion-rtesolid), [`astro`](#lexion-rteastro), [`next`](#lexion-rtenext), [`nuxt`](#lexion-rtenuxt) | Framework adapters |
 
 ## `@lexion-rte/core`
 
@@ -22,12 +30,13 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - **Deprecated** (moved to `@lexion-rte/web`, kept for at least one minor version): `lexionStatusBarStyles`, `lexionStatusBarAppearance`, `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName`, and the `LexionStatusBarAppearance` / `LexionStatusBarGroups` types.
 
 ### `LexionEditorOptions`
-- `schema?: Schema`
+- `schema?: Schema`: base schema; extension `nodes` / `marks` are added to it (default: the core schema)
 - `doc?: JSONDocument`
 - `extensions?: LexionExtension[]`
 - `commands?: CommandMap`
 - `plugins?: LexionPlugin[]` (deprecated alias of `extensions`)
 - `branding?: boolean | { text?, align?, className?, style? }` (`false` hides the "Powered by lexion" status bar item)
+- `invalidContent?: "throw" | "recover"` (default `"throw"`) and `onContentError?(event)`: see Document Helpers above
 
 ### Instance API
 - `schema`
@@ -49,15 +58,22 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `isFocused`: whether a mounted view has focus.
 - `deleteRange` command (built in): `editor.commands.deleteRange({ from, to })`, mostly for chains such as `editor.chain().deleteRange(range).toggleHeading(1).run()`.
 - `focus` command (built in): `editor.commands.focus()`, `focus("start" | "end" | "all" | position)`, `editor.chain().focus("end").toggleBold().run()`. `false` when no view is mounted.
+- `storage`: per-extension storage by extension key (`editor.storage.characterCount`), typed through the `LexionStorage` interface. `Definition.storageOf(editor)` returns one extension's storage typed.
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
-- `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor). Keeps the document, selection, undo history and other plugins' state.
+- `use(extension)`: adds an extension (and its nested `extensions`) after construction. Throws for extensions that set `schema`, `nodes`, `marks` or `globalAttributes`, because the schema is fixed at construction: pass those to the constructor. Keeps the document, selection, undo history and other plugins' state; rolls the whole group back if one fails.
 - `removeExtension(key)` (also keeps state)
 - `removePlugin(key)` (deprecated alias of `removeExtension`)
 - `subscribe(listener)` → unsubscribe function
 - `isDestroyed`
 - `destroy()`
 
+### Extension Authoring
+- `Extension.create`, `Node.create`, `Mark.create`: Tiptap-style factories that return a `LexionExtensionDefinition` with `configure(options)`, `extend(config)` and `storageOf(editor)`. See [Extension Development](EXTENSION_DEVELOPMENT.md#authoring-with-node-mark-and-extension).
+- Rules: `InputRule`, `textblockTypeInputRule`, `wrappingInputRule`, `undoInputRule` (re-exported from `prosemirror-inputrules`), `markInputRule`, `PasteRule`, `markPasteRule`, `createPasteRulesPlugin`.
+- Schema: `composeSchema(extensions, explicitSchema?)`, `coreSchema` / `createCoreSchema()`, `sortExtensionsByPriority`, `flattenExtensions`, `DEFAULT_EXTENSION_PRIORITY`, `mergeDOMOutputAttributes`.
+
+### State Helpers
 State-level versions for use without an editor (toolbars, plugins): `isActive(state, name, attrs?)`, `getAttributes(state, name)`, `isMarkActive(state, markType, attrs?)`, `isBlockActive(state, nodeType, attrs?)`, `getSelectedTextblocks(state)`, `findMarkRange($pos, markType)`. The starter kit re-exports the last four for compatibility.
 
 After `destroy()`, every member except `schema`, `isDestroyed` and `destroy()` throws.
@@ -141,13 +157,18 @@ editor.unregisterCommand("insertTimestamp");
 
 ### Exports
 - `StarterKit` / `starterKitExtension`: the bundle; `StarterKit.configure({ heading: { levels: [1, 2] }, strike: false })` configures or disables parts
-- Individual extensions: `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode`
+- Bundle parts, also usable on their own: `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode`, `PasteCleanup`
+- Opt-in extensions (not in the bundle): `Placeholder`, `TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`, `CodeBlockHighlight`, `Table`, `TableRow`, `TableHeader`, `TableCell`, `TaskList`, `TaskItem`, `Mention`, `SlashCommands`, `CharacterCount`, `Typography`, `Focus`
+- Suggestions: `createSuggestionPlugin(options)`, `findSuggestionMatch`
 - `starterKitSchema`
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
 - `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
-- `isMarkActive(state, markType)`, `isBlockActive(state, nodeType, attrs?)`, `findMarkRange($pos, markType)`
+- `matchUrl(text)`, `urlToHref(url, defaultProtocol?)`, `urlPattern`, `markdownMarkPatterns`
+- `isMarkActive`, `isBlockActive`, `findMarkRange` (re-exported from core)
+
+The full list, with options and commands, is in the [Extensions Reference](EXTENSIONS_REFERENCE.md).
 
 ### Command Behavior
 - `toggleHeading(level)`: sets the selected textblocks to that heading level, or back to paragraphs when they all already are that level. `toggleCodeBlock` works the same way.
@@ -233,13 +254,15 @@ The public repo documents only the community package surface. Commercial capabil
 - `lexionWebEditorStyles`
 - `EDITOR_REQUIRED_STYLE_ATTRIBUTE` (`PROSEMIRROR_REQUIRED_STYLE_ATTRIBUTE` is a deprecated alias)
 - `LexionViewController` (shared view wiring that every adapter uses; use it to build your own adapter)
+- `LexionFrameworkNodeView`: framework-agnostic base for node views rendered by a UI framework (used by the React and Vue renderers)
+- `DEFAULT_EDITOR_ARIA_LABEL` (`"Rich text editor"`, used when neither `ariaLabel` nor `ariaLabelledBy` is set)
 
 ### `LexionWebEditor` Options
 - `element: HTMLElement`
 - `editor?: LexionEditor` (not destroyed by the adapter)
 - `value?` / `defaultValue?: JSONDocument`
 - `readOnly?: boolean`
-- `ariaLabel?` / `ariaLabelledBy?: string` (the editable area has `role="textbox"` and `aria-multiline="true"`)
+- `ariaLabel?` / `ariaLabelledBy?: string` (the editable area has `role="textbox"` and `aria-multiline="true"`; default label `"Rich text editor"`)
 - `injectStyles?: boolean` (default `true`), `styleInjectionOptions?`
 - `onChange?(value, editor)`: called only when the document changes; values applied through `value` / `setValue()` / `update()` are not echoed back
 - `onReady?(editor)`
@@ -310,6 +333,9 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `LexionToolbar`
 - `createStarterKitToolbarItems(options?)`
 - `createTableToolbarItems(options?)`
+- `starterKitToolbarActiveChecks`
+- `BubbleMenu`, `FloatingMenu` (extensions that show an element over a selection or next to an empty line), `defaultBubbleMenuShouldShow`, `defaultFloatingMenuShouldShow`, `getRangeRect`
+- `createSuggestionMenu(options)`, `lexionSuggestionMenuStyles`, `lexionSuggestionMenuClassName`: popup renderer for `Mention`, `SlashCommands` and `createSuggestionPlugin`
 - `DragHandle`, `blockAtCoords`, `injectLexionDragHandleStyles`, `lexionDragHandleStyles`, `lexionDragHandleClassName`
 - `createToolbarSeparatorItem(id, state?)`
 - `lexionToolbarIcons`
@@ -330,7 +356,7 @@ controller.destroy(); // destroys the editor only if the controller created it
 ### Automatic Item State
 When the editor exposes `state`, `can()` and `subscribe()` (a `LexionEditor`, or an adapter exposing one as `editor`, like `LexionWebEditor`), the toolbar updates itself after every editor change:
 - An `enabled` item whose command cannot run (`editor.can()` is `false`) renders disabled, e.g. Undo with no history. Items you set to `disabled` or `hidden` stay that way, so `setItemState()` keeps working.
-- Items with a known toggle command get `active` (`aria-pressed`): marks via `isMarkActive`, block types via `isBlockActive` from `@lexion-rte/starter-kit`.
+- Items with a known toggle command get `active` (`aria-pressed`), computed with `isActive` from `@lexion-rte/core`.
 - `getItems()` returns the configured values; the automatic state only affects rendering. `setItemActive()` shows until the next editor update. Call `toolbar.refresh()` to recompute on demand, or pass `autoUpdate: false` to manage states yourself.
 
 ### Toolbar Item States
@@ -415,6 +441,7 @@ const toolbar = createLexionToolbar({
 
 ### Exports
 - `LexionEditorView`
+- `ReactNodeViewRenderer(Component, options?)`, `NodeViewWrapper`, `NodeViewContent`: render a node with a React component (see the [React README](../packages/react/README.md#node-views-with-react-components))
 
 ### Props
 `editor?`, `value?`, `defaultValue?`, `onChange?`, `onReady?`, `readOnly?`, `ariaLabel?`, `ariaLabelledBy?`, `injectStyles?` (default `true`), `className?`, `style?`.
@@ -455,6 +482,7 @@ export const ControlledEditor = ({ initial }: { initial: JSONDocument }) => {
 
 ### Exports
 - `LexionEditorView`
+- `VueNodeViewRenderer(Component, options?)`, `NodeViewWrapper`, `NodeViewContent`: render a node with a Vue component (see the [Vue README](../packages/vue/README.md#node-views-with-vue-components))
 
 ### Props
 `editor?`, `modelValue?` (`v-model`), `defaultValue?`, `readOnly?`, `ariaLabel?`, `ariaLabelledBy?`, `injectStyles?` (default `true`), `className?`, `style?`. Events: `update:modelValue` and `change` (only when the document changes), `ready`.
@@ -668,7 +696,8 @@ const editorId = "lexion-editor";
 ## `@lexion-rte/next`
 
 ### Exports
-- `LexionNextEditorView`
+- `LexionNextEditorView` (same props as the React `LexionEditorView`)
+- `ReactNodeViewRenderer`, `NodeViewWrapper`, `NodeViewContent` (re-exported from `@lexion-rte/react`)
 
 ### Example: App Router Client Component
 ```tsx
@@ -684,7 +713,8 @@ export default function EditorPage() {
 ## `@lexion-rte/nuxt`
 
 ### Exports
-- `LexionNuxtEditorView`
+- `LexionNuxtEditorView` (same props and events as the Vue `LexionEditorView`)
+- `VueNodeViewRenderer`, `NodeViewWrapper`, `NodeViewContent` (re-exported from `@lexion-rte/vue`)
 
 ### Example: Nuxt `ClientOnly` + `v-model`
 ```vue
@@ -712,6 +742,7 @@ const value = ref<JSONDocument>(doc);
 - `fromText(editor, text)`
 - `renderHTML(node | fragment)`, `generateHTML(json, extensions | schema)`: HTML without a DOM (`toHTML` falls back to it when there is no `document`)
 - From `@lexion-rte/tools/server`: `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)`, `setHTML(editor, html)`, `createServerDocument()` (linkedom-based, no jsdom)
+- Tiptap JSON: `fromTiptapJSON(json, options?)`, `toTiptapJSON(json, options?)`, `setTiptapJSON(editor, json, options?)`, `getTiptapJSON(editor, options?)`, and the name maps `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames` (see [Migrating From Tiptap](MIGRATING_FROM_TIPTAP.md))
 - From `@lexion-rte/tools/markdown`: `toMarkdown(editor, options?)`, `fromMarkdown(editor, markdown, options?)`, `serializeMarkdown(node, options?)`, `parseMarkdown(schema, markdown, options?)`, types `MarkdownOptions`, `MarkdownNodeSpec`, `MarkdownMarkSpec` (see the [tools README](../packages/tools/README.md#markdown))
 
 ### Notes

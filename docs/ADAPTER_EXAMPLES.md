@@ -1,11 +1,12 @@
 # Adapter Examples
 
-This guide shows practical patterns for adding a toolbar and creating a custom adapter without moving editor business logic outside core/extensions.
+This guide shows practical patterns for each adapter, for adding a toolbar, and for creating a custom adapter without moving editor business logic outside core/extensions.
+
+Every adapter accepts an `editor` option. Without it, the adapter creates an internal editor with the starter kit only; pass your own `LexionEditor` to choose extensions (tables, placeholder, mentions…) or to share one editor with a toolbar. A passed editor is never destroyed by the adapter.
 
 ## Web Toolbar Example
 
-Use `@lexion-rte/web` plus starter-kit command names:
-The web adapter injects base ProseMirror styles automatically, so you should not see the `white-space: pre-wrap` warning.
+Use `@lexion-rte/web` plus starter-kit command names. The web adapter injects base ProseMirror styles automatically, so you should not see the `white-space: pre-wrap` warning.
 
 ```ts
 import { starterKitCommandNames } from "@lexion-rte/starter-kit";
@@ -78,7 +79,7 @@ The toolbar is keyboard accessible out of the box: `role="toolbar"` (label it wi
 
 ### Reflecting the Selection (`active`)
 
-Toggle items show a pressed state (`aria-pressed` plus the `lexion-toolbar-ui__button--active` class), and items whose command cannot run are disabled. With a `LexionEditor` (or a `LexionWebEditor`) the toolbar does this by itself, using `editor.can()` and the starter-kit `isMarkActive` / `isBlockActive` helpers:
+Toggle items show a pressed state (`aria-pressed` plus the `lexion-toolbar-ui__button--active` class), and items whose command cannot run are disabled. With a `LexionEditor` (or a `LexionWebEditor`) the toolbar does this by itself, using `editor.can()` and core `isActive`:
 
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
@@ -171,6 +172,20 @@ export const ReactToolbarExample = () => {
   );
 };
 ```
+
+## Bubble and Floating Menus
+
+`BubbleMenu` shows any element (often a second `LexionToolbar`) over a text selection; `FloatingMenu` shows one next to an empty line. Both are extensions, so add them with the editor or with `editor.use()`:
+
+```ts
+import { BubbleMenu, createLexionToolbar, createStarterKitToolbarItems } from "@lexion-rte/ui";
+
+const bubble = document.createElement("div");
+createLexionToolbar({ element: bubble, editor: core, items: createStarterKitToolbarItems().slice(0, 4) });
+core.use(BubbleMenu.configure({ element: bubble }));
+```
+
+See the [ui README](../packages/ui/README.md#bubble-menu-and-floating-menu) for placement and `shouldShow`.
 
 ## Framework Node Views
 
@@ -381,7 +396,7 @@ Exports:
 
 ## Runnable Adapter Sample Apps
 
-The repository now includes runnable sample apps for every adapter package:
+The repository includes a runnable sample app for every adapter package:
 - `apps/web-sample`
 - `apps/react-sample`
 - `apps/vue-sample`

@@ -12,9 +12,8 @@ Community starter-kit extensions for Lexion.
 
 `@lexion-rte/starter-kit` ships:
 
-- the starter-kit schema
-- default editing commands
-- ProseMirror history, keyboard shortcuts, Markdown input rules, and the base keymap
+- `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), `CodeBlockHighlight`, tables, task lists, `Mention`, `SlashCommands`, `CharacterCount`, `Typography` and `Focus`
 
 Commercial features such as AI and collaboration live in separate premium packages.
 
@@ -53,8 +52,7 @@ The starter kit provides:
 - gap cursor navigation between block nodes
 - drop cursor feedback during drag and drop
 - automatic trailing paragraph after block content
-
-It also provides the default ProseMirror history plugin, starter-kit keymap, Markdown input rules, base keymap, list keymap plugin, gap cursor plugin, drop cursor plugin, and trailing node plugin so a new editor instance is usable immediately.
+- paste cleanup for Word and Google Docs HTML (see [Paste Cleanup](#paste-cleanup))
 
 ## Configuring and Picking Extensions
 
@@ -331,6 +329,10 @@ new LexionEditor({
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
+- `Placeholder`, `TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`, `isSafeCssValue(value)`
+- `TaskList`, `TaskItem`, `taskCheckboxLabel`
+- `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
+- `starterKitNodeSpecs`, `starterKitMarkSpecs`
 - `starterKitSchema`
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
@@ -341,9 +343,9 @@ new LexionEditor({
 - `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`
 - `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
-- `isMarkActive(state, markType)`: whether a mark is active at the cursor or in the selection
-- `isBlockActive(state, nodeType, attrs?)`: whether the selection is in that block type (e.g. `heading` with `{ level: 2 }`)
-- `findMarkRange($pos, markType)`: the full range of a mark around a position
+- `matchUrl(text)` (the URL at the start of `text`, or `null`), `urlToHref(url, defaultProtocol?)` (adds the protocol to `www.` URLs), `urlPattern`: the URL detection used by autolink and paste
+- `markdownMarkPatterns`: the Markdown mark syntax patterns by mark name (`strong`, `em`, `code`, `strike`), used by the input and paste rules
+- `isMarkActive(state, markType, attrs?)`, `isBlockActive(state, nodeType, attrs?)`, `findMarkRange($pos, markType)`: re-exported from `@lexion-rte/core` for compatibility. Prefer `editor.isActive(name, attrs?)`.
 
 ## Command Notes
 
@@ -389,16 +391,7 @@ An empty paragraph is kept at the end of the document. It is added right after c
 
 ## Default Plugins
 
-`starterKitExtension` enables these ProseMirror plugins by default:
-
-- `history()`
-- `createStarterKitInputRulesPlugin(schema)`
-- `createListKeymapPlugin(schema)`
-- `createStarterKitKeymapPlugin(schema)`
-- `keymap(baseKeymap)`
-- `gapCursor()`
-- `dropCursor()`
-- `createTrailingNodePlugin()`
+`StarterKit` does not build ProseMirror plugins by hand: each part declares its key bindings, input rules and plugins through the extension hooks, and core turns them into plugins. The bundle enables, in order: history (`History`), list keys (`ListKeymap`), the starter-kit nodes and marks with their shortcuts and input rules, the base keymap (`BaseKeymap`, which also undoes the last input rule on `Backspace`), `Gapcursor`, `Dropcursor`, `TrailingNode` and `PasteCleanup`. Disable any of them with `StarterKit.configure({ <name>: false })`.
 
 ## Keyboard Shortcuts
 

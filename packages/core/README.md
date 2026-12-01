@@ -12,11 +12,13 @@ Headless editor runtime for the Lexion platform.
 
 `@lexion-rte/core` provides:
 
-- editor state and schema management
-- command registration/execution
+- editor state and schema composition from extensions
+- commands: `execute`, typed `editor.commands`, `chain()`, `can()`
+- selection queries (`isActive`, `getAttributes`) and events (`on`, `subscribe`)
+- the extension contract and Tiptap-style factories (`Extension.create`, `Node.create`, `Mark.create`)
+- input rules, paste rules, node views and per-extension storage
+- JSON document input/output, validation and repair
 - status bar item aggregation for adapter UIs
-- extension lifecycle hooks (`onCreate`, `onDestroy`)
-- JSON document input/output
 
 This package does not render UI by itself. Pair it with `@lexion-rte/starter-kit` and optionally an adapter package.
 
@@ -43,6 +45,9 @@ const editor = new LexionEditor({
 });
 
 editor.execute(starterKitCommandNames.toggleBold);
+editor.commands.toggleItalic();
+editor.chain().toggleHeading(2).toggleBold().run(); // one transaction, one undo step
+editor.isActive("heading", { level: 2 }); // true
 console.log(editor.getJSON());
 ```
 
@@ -70,17 +75,26 @@ Main instance members:
 - `setJSON(document)`
 - `dispatchTransaction(transaction)`
 - `execute(command, ...args)`
-- `can(command, ...args)`: whether the command could run now, without changing anything (`false` for unknown commands)
+- `commands`: typed command methods (`editor.commands.toggleBold()`)
+- `chain()`: `editor.chain().focus().toggleBold().run()`; every step runs on the state the previous one produced and the chain is dispatched as one transaction
+- `can(command, ...args)`: whether the command could run now, without changing anything (`false` for unknown commands); `can()` without arguments returns dry-run commands (`can().toggleBold()`, `can().chain()…run()`)
+- `isActive(name, attrs?)`, `getAttributes(name)`: node and mark state at the selection
+- `on(event, handler)` / `off(event, handler)`: `create`, `transaction`, `selectionUpdate`, `update`, `focus`, `blur`, `contentError`, `destroy`
+- `storage`: per-extension storage (`editor.storage.characterCount`)
+- `view` (the most recently mounted ProseMirror view, or `null`), `isFocused`
+- built-in commands `focus(position?)` and `deleteRange({ from, to })`
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
-- `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor)
+- `use(extension)`: throws for extensions that set `schema`, `nodes`, `marks` or `globalAttributes`; pass those to the constructor
 - `removeExtension(key)`
-
-`use()` and `removeExtension()` reconfigure the state: the document, selection, undo history and the state of the other plugins are kept. `doc`, `setJSON()` and the controller's `setValue()` validate documents and throw `Invalid document: <reason>` for content the schema does not allow (`parseJSONDocument(schema, json)` does the same check). After every internal state rebuild core applies one transaction tagged `LEXION_INIT_META` (and `addToHistory: false`), so plugins can normalize the document right away.
 - `removePlugin(key)` (deprecated alias of `removeExtension`)
 - `subscribe(listener)` → unsubscribe function
 - `isDestroyed`
 - `destroy()`
+
+`use()` and `removeExtension()` reconfigure the state: the document, selection, undo history and the state of the other plugins are kept. `doc`, `setJSON()` and the controller's `setValue()` validate documents and throw `Invalid document: <reason>` for content the schema does not allow (`parseJSONDocument(schema, json)` does the same check). After every internal state rebuild core applies one transaction tagged `LEXION_INIT_META` (and `addToHistory: false`), so plugins can normalize the document right away.
+
+State-level helpers for code without an editor (toolbars, plugins): `isActive(state, name, attrs?)`, `getAttributes(state, name)`, `isMarkActive`, `isBlockActive`, `getSelectedTextblocks`, `findMarkRange`.
 
 After `destroy()`, every member except `schema`, `isDestroyed` and `destroy()` throws.
 
@@ -151,6 +165,38 @@ editor.can("insertTimestamp"); // true
 editor.execute("insertTimestamp");
 ```
 
+## Writing Extensions
+
+```ts
+import { LexionEditor, Node } from "@lexion-rte/core";
+import { StarterKit } from "@lexion-rte/starter-kit";
+
+export const Callout = Node.create<{ tone: string }>({
+  name: "callout",
+  addOptions: () => ({ tone: "info" }),
+  spec: ({ options }) => ({
+    group: "block",
+    content: "paragraph+",
+    attrs: { tone: { default: options.tone } },
+    parseDOM: [{ tag: "aside" }],
+    toDOM: (node) => ["aside", { "data-tone": node.attrs.tone }, 0]
+  }),
+  addKeyboardShortcuts: ({ editor }) => ({ "Mod-Shift-c": () => editor.execute("insertCallout") }),
+  addCommands: ({ name, schema }) => ({
+    insertCallout: ({ state, dispatch }) => {
+      const node = schema.nodes[name]!.createAndFill();
+      if (!node) return false;
+      dispatch?.(state.tr.replaceSelectionWith(node));
+      return true;
+    }
+  })
+});
+
+new LexionEditor({ extensions: [StarterKit, Callout.configure({ tone: "warning" })] });
+```
+
+Extensions contribute `nodes` / `marks` to the schema, which core composes once at construction (`composeSchema`). The full contract (priorities, global attributes, input and paste rules, node views, storage, `extend()`) is in [Extension Development](../../docs/EXTENSION_DEVELOPMENT.md).
+
 ## Extension Lifecycle Example
 
 ```ts
@@ -216,5 +262,6 @@ editor.on("contentError", (event) => showRepairedNotice(event));
 
 - `@lexion-rte/starter-kit` for community editing features
 - private commercial packages for non-public features
-- `@lexion-rte/tools` for HTML/text conversions
+- `@lexion-rte/tools` for HTML, text, Markdown and Tiptap JSON conversion
+- `@lexion-rte/ui` for the toolbar and menus
 - adapter packages (`web`, `react`, `vue`, etc.) for UI integration

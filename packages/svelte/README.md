@@ -18,8 +18,8 @@ Action options:
 - `value?: JSONDocument`
 - `defaultValue?: JSONDocument`
 - `readOnly?: boolean`
-- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`)
-- `onChange?: (value, editor) => void`
+- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`; default "Rich text editor")
+- `onChange?: (value, editor) => void` (only when the document changes)
 - `onReady?: (editor) => void`
 
 ## Install
@@ -64,3 +64,4 @@ pnpm add @lexion-rte/svelte svelte
 
 - The action returns `update()` and `destroy()` automatically handled by Svelte.
 - If the `editor` instance changes, the adapter recreates the web editor.
+- Without `editor`, an internal editor with the starter kit is created; pass your own `LexionEditor` to use other extensions. A passed editor is never destroyed by the action.

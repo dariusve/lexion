@@ -11,7 +11,7 @@ If you do not want your contribution used this way, do not submit it.
 
 ```sh
 pnpm install
-pnpm build:packages   # needed before running sample apps, not before tests
+pnpm build:packages   # needed before the React, Vue, Next and Nuxt samples, not before tests
 pnpm test             # Vitest resolves @lexion-rte/* to package sources, no build needed
 ```
 

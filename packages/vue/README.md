@@ -18,12 +18,15 @@ It supports:
 - uncontrolled mode (`defaultValue`)
 - custom editor instances
 - read-only mode
+- node views rendered with Vue components (`VueNodeViewRenderer`)
 - automatic ProseMirror base white-space safeguards to avoid console CSS warnings
 
 ## Install
 
 ```bash
 pnpm add @lexion-rte/vue vue
+# to create the editor yourself (custom extensions, shared toolbar):
+pnpm add @lexion-rte/core @lexion-rte/starter-kit
 ```
 
 ## Props
@@ -32,7 +35,7 @@ pnpm add @lexion-rte/vue vue
 - `modelValue?: JSONDocument`
 - `defaultValue?: JSONDocument`
 - `readOnly?: boolean`
-- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`)
+- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`; default "Rich text editor")
 - `injectStyles?: boolean` (default `true`; injects the editor and status bar stylesheet)
 - `className?: string`
 - `style?: StyleValue`
@@ -110,6 +113,8 @@ const props = defineProps<{ node: VueNodeViewProps["node"]; updateAttributes: Vu
 
 ## Notes
 
-- In controlled mode, update `modelValue` from `update:modelValue`.
-- The component renders the shared footer message.
+- In controlled mode, update `modelValue` from `update:modelValue` (or use `v-model`).
+- `update:modelValue` and `change` fire only when the document changes, including changes made through a shared `editor` (e.g. a toolbar). Values applied through `modelValue` are not echoed back.
+- When no `editor` is passed, the view creates its own (with `starterKitExtension`) and destroys it on unmount; a passed editor is never destroyed.
+- The component renders the same status bar as other adapters, including the "Powered by lexion" item. Hide or change it with the `branding` option of `LexionEditor`, and theme it with the `--lexion-status-bar-*` custom properties (see `@lexion-rte/web`).
 - The editor root enforces required ProseMirror `white-space` styles, so users should not see the `prosemirror.css` warning.

@@ -18,12 +18,15 @@ It supports:
 - uncontrolled mode (`defaultValue`)
 - custom external editor instances
 - read-only mode
+- node views rendered with React components (`ReactNodeViewRenderer`)
 - automatic ProseMirror base white-space safeguards to avoid console CSS warnings
 
 ## Install
 
 ```bash
 pnpm add @lexion-rte/react react react-dom
+# to create the editor yourself (custom extensions, shared toolbar):
+pnpm add @lexion-rte/core @lexion-rte/starter-kit
 ```
 
 ## Component Props
@@ -36,7 +39,7 @@ pnpm add @lexion-rte/react react react-dom
 - `onChange?: (value, editor) => void`
 - `onReady?: (editor) => void`
 - `readOnly?: boolean`
-- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`)
+- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`; default "Rich text editor")
 - `injectStyles?: boolean` (default `true`; injects the editor and status bar stylesheet)
 - `className?: string`
 - `style?: CSSProperties`
