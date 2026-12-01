@@ -1,5 +1,19 @@
 # @lexion-rte/api
 
+## 0.1.8
+
+### Patch Changes
+
+- Updated dependencies [4ecf830]
+- Updated dependencies [52e08ff]
+- Updated dependencies [4ecf830]
+- Updated dependencies [4ecf830]
+- Updated dependencies [584ab35]
+- Updated dependencies [350bf23]
+  - @lexion-rte/core@0.3.0
+  - @lexion-rte/starter-kit@0.4.0
+  - @lexion-rte/tools@0.1.7
+
 ## 0.1.7
 
 ### Patch Changes

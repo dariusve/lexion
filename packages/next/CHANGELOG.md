@@ -1,5 +1,16 @@
 # @lexion-rte/next
 
+## 0.1.10
+
+### Patch Changes
+
+- 52e08ff: Relicense the community packages from GPL-3.0-or-later to MIT, so they can be used in proprietary applications. Each package now ships its own `LICENSE` file. Earlier releases keep their GPL license. Premium packages and services remain available under separate commercial terms.
+- 350bf23: Internal dependencies are published as compatible ranges (`workspace:^` → `^x.y.z`) instead of exact versions, so e.g. `@lexion-rte/vue2` no longer pins an older `@lexion-rte/web` than the latest compatible release.
+- Updated dependencies [52e08ff]
+- Updated dependencies [584ab35]
+- Updated dependencies [350bf23]
+  - @lexion-rte/react@0.2.1
+
 ## 0.1.9
 
 ### Patch Changes
