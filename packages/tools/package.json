@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "import": "./dist/markdown.js"
     }
   },
   "license": "MIT",
@@ -38,6 +42,11 @@
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
+    "markdown-it": "^14.1.0",
+    "prosemirror-markdown": "~1.13.9",
     "prosemirror-model": "^1.22.3"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2"
   }
 }
