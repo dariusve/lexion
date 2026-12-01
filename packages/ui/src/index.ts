@@ -36,6 +36,14 @@ export {
 } from "./suggestion-menu.js";
 export type { LexionSuggestionMenuOptions } from "./suggestion-menu.js";
 export {
+  DragHandle,
+  blockAtCoords,
+  injectLexionDragHandleStyles,
+  lexionDragHandleClassName,
+  lexionDragHandleStyles
+} from "./drag-handle.js";
+export type { DragHandleOptions, DragHandleTarget } from "./drag-handle.js";
+export {
   BubbleMenu,
   FloatingMenu,
   defaultBubbleMenuShouldShow,

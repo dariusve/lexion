@@ -181,6 +181,27 @@ editor.isActive("textStyle", { color: "#e11d48" });
 
 With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
 
+## Character Count, Typography and Focus
+
+Three small extensions, not part of `StarterKit`:
+
+```ts
+import { CharacterCount, Focus, StarterKit, Typography, type CharacterCountStorage } from "@lexion-rte/starter-kit";
+
+new LexionEditor({
+  extensions: [StarterKit, CharacterCount.configure({ limit: 280 }), Typography, Focus]
+});
+const count = editor.storage.characterCount as CharacterCountStorage;
+count.characters(); // 42
+count.words();      // 7
+```
+
+- **`CharacterCount`**: `characters({ node?, mode? })` and `words({ node? })` on `editor.storage.characterCount` (the whole document by default). With `limit`, edits that would go over it are blocked (deleting always works, and an over-limit document can still shrink). A status bar item (`"42 / 280 characters · 7 words"`, class `lexion-character-count`) appears in the web adapters' status bar. Options: `limit` (`null`), `mode` (`"textSize"`: text plus one per leaf node such as an image; or `"nodeSize"`), `textCounter` (default `text.length`; pass a grapheme counter with `Intl.Segmenter` to count emoji as one), `wordCounter`, `statusBar` (`true`).
+- **`Typography`**: replaces as you type: `--` → —, `...` → …, smart double and single quotes, `->` → →, `<-` → ←, `=>` → ⇒, `(c)` `(r)` `(tm)` → © ® ™, `1/2 ` `1/4 ` `3/4 ` → ½ ¼ ¾, `+/-` → ±, `!=` → ≠, `<=` → ≤, `>=` → ≥, `<<` → «, `>>` → », `2x3` → 2×3. Not in code blocks or inline code; `Backspace` right after a replacement undoes it. Every rule is an option: `false` turns it off, a string replaces it (`Typography.configure({ openDoubleQuote: "«", closeDoubleQuote: "»" })`). Option names: `emDash`, `ellipsis`, `openDoubleQuote`, `closeDoubleQuote`, `openSingleQuote`, `closeSingleQuote`, `leftArrow`, `rightArrow`, `doubleRightArrow`, `copyright`, `registeredTrademark`, `trademark`, `oneHalf`, `oneQuarter`, `threeQuarters`, `plusMinus`, `notEqual`, `lessThanOrEqual`, `greaterThanOrEqual`, `laquo`, `raquo`, `multiplication`.
+- **`Focus`**: adds `has-focus` to the nodes holding the selection while the editor has focus (for a "focus mode", e.g. `.ProseMirror > :not(.has-focus) { opacity: 0.4 }`). Options: `className`, `mode` (`"all"`, `"shallowest"`: top-level blocks only, `"deepest"`: innermost only), `onlyWhenFocused` (`true`).
+
+The drop cursor (`Dropcursor` in `StarterKit`) is configured with `StarterKit.configure({ dropcursor: { color, width, class } })`. A drag handle for blocks is in `@lexion-rte/ui` (`DragHandle`).
+
 ## Code Blocks
 
 `CodeBlock` (in `StarterKit`) renders `<pre><code class="language-ts">` and stores the language in a `language` attribute (`null` by default; JSON: `{ "type": "code_block", "attrs": { "language": "ts" } }`). Highlighting is a separate, opt-in extension:
@@ -302,6 +323,7 @@ new LexionEditor({
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
+- `CharacterCount`, `Typography`, `Focus`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
 - `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`

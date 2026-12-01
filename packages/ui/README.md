@@ -271,6 +271,21 @@ const BubbleMenuView = ({ editor, children }) => {
 - Several bubble menus need distinct names: `BubbleMenu.extend({ name: "linkMenu" })`.
 - Helpers: `defaultBubbleMenuShouldShow`, `defaultFloatingMenuShouldShow`, `getRangeRect(view, from, to)`.
 
+## Drag Handle
+
+`DragHandle` shows a handle next to the top-level block under the pointer. Dragging it moves the block (holding the platform's copy modifier copies it), through ProseMirror's own drop handling, so undo and the drop cursor work as usual.
+
+```ts
+import { DragHandle, injectLexionDragHandleStyles } from "@lexion-rte/ui";
+
+new LexionEditor({ extensions: [StarterKit, DragHandle] });
+injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix Icon `ri-draggable`)
+```
+
+- Options: `element` (your own handle; default a `div.lexion-drag-handle`), `offset` (gap to the block in px, `8`), `onNodeChange({ editor, node, pos })` (the hovered block, `null` when hidden — e.g. to drive a block menu).
+- The handle is positioned with `position: fixed`, hidden in read-only views and after edits until the pointer moves again. A detached element is appended to `document.body` and removed with the view; your own element stays where it is.
+- Helpers: `blockAtCoords(view, { left, top })`, `lexionDragHandleStyles`, `lexionDragHandleClassName`.
+
 ## API
 
 ### `LexionToolbarOptions`
