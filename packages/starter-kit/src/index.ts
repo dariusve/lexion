@@ -40,6 +40,16 @@ export {
 } from "./extensions/behaviors.js";
 export type { DropcursorOptions, HistoryOptions } from "./extensions/behaviors.js";
 export { Placeholder } from "./extensions/placeholder.js";
+export { CharacterCount } from "./extensions/character-count.js";
+export type {
+  CharacterCountMode,
+  CharacterCountOptions,
+  CharacterCountStorage
+} from "./extensions/character-count.js";
+export { Focus } from "./extensions/focus.js";
+export type { FocusOptions } from "./extensions/focus.js";
+export { Typography } from "./extensions/typography.js";
+export type { TypographyOptions } from "./extensions/typography.js";
 export {
   Color,
   FontFamily,
