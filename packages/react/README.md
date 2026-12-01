@@ -103,6 +103,46 @@ export function SharedEditor() {
 }
 ```
 
+## Node Views With React Components
+
+Render a node with a React component through `ReactNodeViewRenderer` in a node extension's `addNodeView`:
+
+```tsx
+import { Node } from "@lexion-rte/core";
+import {
+  NodeViewContent,
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  type ReactNodeViewProps
+} from "@lexion-rte/react";
+
+const CounterView = ({ node, updateAttributes, selected }: ReactNodeViewProps) => (
+  <NodeViewWrapper className={selected ? "is-selected" : undefined}>
+    <button onClick={() => updateAttributes({ count: node.attrs.count + 1 })}>
+      Clicked {node.attrs.count} times
+    </button>
+  </NodeViewWrapper>
+);
+
+export const Counter = Node.create({
+  name: "counter",
+  spec: () => ({ group: "block", atom: true, attrs: { count: { default: 0 } }, toDOM: () => ["div"] }),
+  addNodeView: ReactNodeViewRenderer(CounterView)
+});
+
+// A node with editable content: place it with <NodeViewContent />.
+const CalloutView = () => (
+  <NodeViewWrapper as="aside" className="callout">
+    <span contentEditable={false}>💡</span>
+    <NodeViewContent />
+  </NodeViewWrapper>
+);
+```
+
+- Props (`ReactNodeViewProps`): `node`, `selected`, `updateAttributes(attrs)`, `deleteNode()`, `getPos()`, `editor`, `view`, `decorations`, `innerDecorations`.
+- Inside `LexionEditorView`, components render through portals in your React tree, so they see your context providers (theme, router, store). With other adapters they render into their own React root.
+- Options (second argument): `as` / `className` for the outer element, `contentAs` for the content element, `stopEvent`, `ignoreMutation`. By default, events on buttons, inputs and other interactive elements outside the content are left to the component.
+
 ## Notes
 
 - In controlled mode, pass updated `value` back on every `onChange` call.

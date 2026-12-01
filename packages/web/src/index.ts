@@ -21,3 +21,5 @@ export type {
   LexionChangeHandler,
   LexionViewControllerOptions
 } from "./view-controller.js";
+export { LexionFrameworkNodeView } from "./node-view.js";
+export type { LexionNodeViewOptions, LexionNodeViewProps } from "./node-view.js";

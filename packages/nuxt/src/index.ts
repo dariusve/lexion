@@ -130,3 +130,6 @@ export const LexionNuxtEditorView = defineComponent({
     };
   }
 });
+
+export { NodeViewContent, NodeViewWrapper, VueNodeViewRenderer } from "@lexion-rte/vue";
+export type { VueNodeViewProps, VueNodeViewRendererOptions } from "@lexion-rte/vue";
