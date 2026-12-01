@@ -3,6 +3,7 @@ export { Extension, LexionExtensionDefinition, Mark, Node } from "./factories.js
 export type {
   DeepPartial,
   EmptyOptions,
+  EventHookContext,
   ExtensionConfig,
   ExtensionHook,
   ExtensionHookContext,
@@ -32,6 +33,15 @@ export {
   isBlockActive,
   isMarkActive
 } from "./state-helpers.js";
+// Input rule building blocks, so extensions do not need their own prosemirror-inputrules dependency.
+export {
+  InputRule,
+  textblockTypeInputRule,
+  undoInputRule,
+  wrappingInputRule
+} from "prosemirror-inputrules";
+export { createPasteRulesPlugin, markPasteRule } from "./paste-rules.js";
+export type { MarkPasteRuleOptions, PasteRule, PasteRuleContext } from "./paste-rules.js";
 export { mergeDOMOutputAttributes } from "./global-attributes.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
@@ -47,6 +57,7 @@ export type {
   CommandHandler,
   CommandMap,
   EditorCommandContext,
+  FocusPosition,
   JSONDocument,
   JSONArray,
   JSONObject,
@@ -55,6 +66,9 @@ export type {
   LexionBrandingOptions,
   LexionCommandArgs,
   LexionCommands,
+  LexionEditorEventHandler,
+  LexionEditorEventName,
+  LexionEditorEvents,
   LexionEditorOptions,
   LexionEditorUpdateEvent,
   LexionEditorUpdateListener,

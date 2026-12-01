@@ -1,5 +1,9 @@
 import type { Node as DocNode, MarkSpec, NodeSpec, Schema } from "prosemirror-model";
-import type { Plugin, EditorState, Transaction } from "prosemirror-state";
+import type { InputRule } from "prosemirror-inputrules";
+import type { Command, Plugin, EditorState, Transaction } from "prosemirror-state";
+import type { DOMEventMap, EditorView, NodeViewConstructor } from "prosemirror-view";
+
+import type { PasteRule } from "./paste-rules.js";
 
 export type JSONPrimitive = string | number | boolean | null;
 export type JSONValue = JSONPrimitive | JSONObject | JSONArray;
@@ -86,7 +90,13 @@ export type CommandMap = Readonly<Record<string, CommandHandler>>;
  *
  * Names that are not declared here stay callable with any arguments.
  */
-export interface LexionCommands {}
+export interface LexionCommands {
+  /**
+   * Built into core: focuses the most recently mounted view, optionally moving the cursor
+   * first. `false` when no view is mounted.
+   */
+  focus: [position?: FocusPosition];
+}
 
 /** Argument tuple of `command`: its declared tuple, or `readonly unknown[]` for unknown names. */
 export type LexionCommandArgs<C extends string> = C extends keyof LexionCommands
@@ -140,7 +150,71 @@ export interface LexionExtension {
   readonly statusBarItems?: (context: StatusBarContext) => readonly LexionStatusBarItem[];
   readonly onCreate?: (context: PluginLifecycleContext) => void;
   readonly onDestroy?: (context: PluginLifecycleContext) => void;
+  /**
+   * Key bindings, as ProseMirror commands (`(state, dispatch, view) => boolean`). An
+   * editor-based binding is a function that ignores its arguments:
+   * `({ editor }) => ({ "Mod-b": () => editor.commands.toggleBold() })`.
+   */
+  readonly keyboardShortcuts?: (
+    context: PluginLifecycleContext
+  ) => Readonly<Record<string, Command>>;
+  /** Rules applied while typing (`prosemirror-inputrules`). */
+  readonly inputRules?: (context: PluginLifecycleContext) => readonly InputRule[];
+  /** Rules applied to pasted text (see `PasteRule` and `markPasteRule`). */
+  readonly pasteRules?: (context: PluginLifecycleContext) => readonly PasteRule[];
+  /**
+   * Node views by node type name, used by every view the adapters mount. When several
+   * extensions define one for the same type, the highest-priority extension wins.
+   */
+  readonly nodeViews?: (
+    context: PluginLifecycleContext
+  ) => Readonly<Record<string, NodeViewConstructor>>;
+  /** After every transaction that changes the document, and after `setJSON()`. */
+  readonly onUpdate?: (context: LexionEditorEvents["update"]) => void;
+  /** After every change of the selection. */
+  readonly onSelectionUpdate?: (context: LexionEditorEvents["selectionUpdate"]) => void;
+  /** After every dispatched transaction. */
+  readonly onTransaction?: (context: LexionEditorEvents["transaction"]) => void;
+  /** When a mounted view gains focus. */
+  readonly onFocus?: (context: LexionEditorEvents["focus"]) => void;
+  /** When a mounted view loses focus. */
+  readonly onBlur?: (context: LexionEditorEvents["blur"]) => void;
 }
+
+/** Payloads of the events `editor.on()` emits, by event name. */
+export interface LexionEditorEvents {
+  /** After construction, once every extension's `onCreate` ran. */
+  readonly create: { readonly editor: LexionEditor };
+  /** The document changed (`transaction` is `null` for `setJSON()`). */
+  readonly update: { readonly editor: LexionEditor; readonly transaction: Transaction | null };
+  /** The selection changed (`transaction` is `null` for `setJSON()`). */
+  readonly selectionUpdate: {
+    readonly editor: LexionEditor;
+    readonly transaction: Transaction | null;
+  };
+  /** Any transaction was dispatched. */
+  readonly transaction: { readonly editor: LexionEditor; readonly transaction: Transaction };
+  readonly focus: {
+    readonly editor: LexionEditor;
+    readonly view: EditorView;
+    readonly event: DOMEventMap["focus"];
+  };
+  readonly blur: {
+    readonly editor: LexionEditor;
+    readonly view: EditorView;
+    readonly event: DOMEventMap["blur"];
+  };
+  /** Right before the editor is destroyed. */
+  readonly destroy: { readonly editor: LexionEditor };
+}
+
+export type LexionEditorEventName = keyof LexionEditorEvents;
+export type LexionEditorEventHandler<E extends LexionEditorEventName> = (
+  payload: LexionEditorEvents[E]
+) => void;
+
+/** Where `focus()` puts the cursor: a position, `"start"`, `"end"` or `"all"`. */
+export type FocusPosition = number | "start" | "end" | "all";
 
 /** One attribute added to other node or mark types by `LexionExtension.globalAttributes`. */
 export interface LexionGlobalAttribute {
@@ -254,6 +328,19 @@ export interface LexionEditor {
   can(): CanCommands;
   /** Runs a declared command: `editor.commands.toggleBold()`. Same as `execute()`. */
   readonly commands: SingleCommands;
+  /**
+   * Registers an event handler; returns a function that removes it. Handlers are removed
+   * on `destroy()` (after the `destroy` event).
+   */
+  on: <E extends LexionEditorEventName>(
+    event: E,
+    handler: LexionEditorEventHandler<E>
+  ) => () => void;
+  off: <E extends LexionEditorEventName>(event: E, handler: LexionEditorEventHandler<E>) => void;
+  /** The most recently mounted view showing this editor, or `null` when none is mounted. */
+  readonly view: EditorView | null;
+  /** Whether a mounted view has focus. */
+  readonly isFocused: boolean;
   /** Starts a command chain: `editor.chain().setParagraph().toggleBold().run()`. */
   chain: () => ChainedCommands;
   /**

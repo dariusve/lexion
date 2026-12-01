@@ -6,7 +6,6 @@ import { Mark, type CommandMap } from "@lexion-rte/core";
 import { starterKitCommandNames } from "../command-names.js";
 import {
   getMarkType,
-  shortcutPlugins,
   withHTMLAttributes,
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
@@ -62,8 +61,9 @@ const createToggleMark = (
       [command]: (context) =>
         toggleMark(getMarkType(markName, context.schema))(context.state, context.dispatch)
     }),
-    addEditorPlugins: ({ name: markName, schema }) =>
-      shortcutPlugins({ [shortcut]: toggleMark(getMarkType(markName, schema)) })
+    addKeyboardShortcuts: ({ name: markName, schema }) => ({
+      [shortcut]: toggleMark(getMarkType(markName, schema))
+    })
   });
 
 export const Italic = createToggleMark("em", starterKitCommandNames.toggleItalic, "Mod-i");
