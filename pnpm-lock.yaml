@@ -588,6 +588,12 @@ importers:
       '@lexion-rte/starter-kit':
         specifier: workspace:^
         version: link:../starter-kit
+      prosemirror-state:
+        specifier: ^1.4.3
+        version: 1.4.4
+      prosemirror-view:
+        specifier: ^1.37.2
+        version: 1.41.6
       remixicon:
         specifier: '>=4.0.0'
         version: 4.9.1

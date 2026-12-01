@@ -30,3 +30,15 @@ export {
   lexionSuggestionMenuStyles
 } from "./suggestion-menu.js";
 export type { LexionSuggestionMenuOptions } from "./suggestion-menu.js";
+export {
+  BubbleMenu,
+  FloatingMenu,
+  defaultBubbleMenuShouldShow,
+  defaultFloatingMenuShouldShow,
+  getRangeRect
+} from "./floating-menus.js";
+export type {
+  BubbleMenuOptions,
+  FloatingMenuOptions,
+  MenuShouldShowProps
+} from "./floating-menus.js";
