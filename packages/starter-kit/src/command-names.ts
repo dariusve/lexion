@@ -33,7 +33,7 @@ declare module "@lexion-rte/core" {
     toggleStrike: [];
     toggleUnderline: [];
     toggleBlockquote: [];
-    toggleCodeBlock: [];
+    toggleCodeBlock: [attributes?: { readonly language?: string | null }];
     wrapBulletList: [];
     wrapOrderedList: [];
     liftListItem: [];

@@ -46,6 +46,7 @@
     "@vitest/coverage-v8": "2.1.9",
     "eslint": "^9.19.0",
     "jsdom": "^26.0.0",
+    "lowlight": "^3.3.0",
     "prettier": "^3.3.3",
     "prosemirror-history": "^1.4.1",
     "prosemirror-model": "^1.22.3",
