@@ -42,6 +42,23 @@ export {
 } from "./extensions/behaviors.js";
 export type { DropcursorOptions, HistoryOptions } from "./extensions/behaviors.js";
 export { Placeholder } from "./extensions/placeholder.js";
+export {
+  Color,
+  FontFamily,
+  FontSize,
+  Highlight,
+  Subscript,
+  Superscript,
+  TextAlign,
+  TextStyle,
+  isSafeCssValue
+} from "./extensions/text-formatting.js";
+export type {
+  HighlightOptions,
+  TextAlignOptions,
+  TextStyleOptions,
+  TextAlignment
+} from "./extensions/text-formatting.js";
 export { Mention } from "./extensions/mention.js";
 export type {
   MentionItem,
