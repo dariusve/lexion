@@ -308,6 +308,7 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `LexionToolbar`
 - `createStarterKitToolbarItems(options?)`
 - `createTableToolbarItems(options?)`
+- `DragHandle`, `blockAtCoords`, `injectLexionDragHandleStyles`, `lexionDragHandleStyles`, `lexionDragHandleClassName`
 - `createToolbarSeparatorItem(id, state?)`
 - `lexionToolbarIcons`
 - `injectLexionToolbarStyles(options?)`

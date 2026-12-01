@@ -15,6 +15,8 @@ This document is the canonical API reference for the Lexion extension packages.
 | `starterKitExtension` | `const` | Alias of `StarterKit`. |
 | `isSafeImageSrc`, `imageNodeSpec`, `createImageNodeSpec` | `function` / `const` | Image `src` check (relative / `http(s):`, base64 raster `data:` only with `allowBase64`) and the image node spec. |
 | `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. |
+| `CharacterCount`, `Typography`, `Focus` | `LexionExtensionDefinition` | Character/word counts with an optional limit and status bar item (`editor.storage.characterCount`); typographic input rules; a class on the nodes holding the selection. Not in `StarterKit`. |
+| `CharacterCountOptions`, `CharacterCountStorage`, `CharacterCountMode`, `TypographyOptions`, `FocusOptions` | `type` | Options and storage of those extensions. |
 | `CodeBlockHighlight` | `LexionExtensionDefinition` | Syntax highlighting of code blocks through decorations, with any `CodeHighlighter` (`(code, language) => CodeToken[] \| null`). Not in `StarterKit`. |
 | `createLowlightHighlighter`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec`, `normalizeCodeLanguage` | `function` / `const` | lowlight adapter (`autoDetect` option); code block spec with `language`; language-name check. |
 | `CodeBlockOptions`, `CodeBlockHighlightOptions`, `CodeHighlighter`, `CodeToken`, `LowlightLike` | `type` | `CodeBlock` options (`languageClassPrefix`, `defaultLanguage`, `enableTabIndentation`, `tabSize`, `exitOnTripleEnter`, `exitOnArrowDown`, `HTMLAttributes`) and highlighting types. |
