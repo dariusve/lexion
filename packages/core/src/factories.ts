@@ -68,6 +68,8 @@ export interface ExtensionConfig<Options = EmptyOptions, Storage = undefined> {
   >;
   readonly onCreate?: ExtensionHook<LifecycleHookContext<Options, Storage>, void>;
   readonly onDestroy?: ExtensionHook<LifecycleHookContext<Options, Storage>, void>;
+  /** Child extensions registered with this one (see `LexionExtension.extensions`). */
+  readonly addExtensions?: ExtensionHook<ExtensionHookContext<Options>, readonly LexionExtension[]>;
 }
 
 export interface NodeConfig<Options = EmptyOptions, Storage = undefined> extends ExtensionConfig<
@@ -123,6 +125,7 @@ export class LexionExtensionDefinition<
   public readonly marks?: Readonly<Record<string, MarkSpec>>;
   public readonly globalAttributes?: readonly LexionGlobalAttributes[];
   public readonly storage?: () => unknown;
+  public readonly extensions?: readonly LexionExtension[];
   public readonly commands?: NonNullable<LexionExtension["commands"]>;
   public readonly editorPlugins?: NonNullable<LexionExtension["editorPlugins"]>;
   public readonly statusBarItems?: NonNullable<LexionExtension["statusBarItems"]>;
@@ -161,6 +164,9 @@ export class LexionExtensionDefinition<
         "addGlobalAttributes",
         base
       ) as readonly LexionGlobalAttributes[];
+    }
+    if (this.hasHook("addExtensions")) {
+      this.extensions = this.callHook("addExtensions", base) as readonly LexionExtension[];
     }
     if (this.hasHook("addStorage")) {
       this.storage = () => this.callHook("addStorage", base);

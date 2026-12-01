@@ -55,14 +55,68 @@ The starter kit provides:
 
 It also provides the default ProseMirror history plugin, starter-kit keymap, Markdown input rules, base keymap, list keymap plugin, gap cursor plugin, drop cursor plugin, and trailing node plugin so a new editor instance is usable immediately.
 
+## Configuring and Picking Extensions
+
+The starter kit is a bundle of independent extensions. `StarterKit` (also exported as `starterKitExtension`) registers all of them as one entry; `configure()` turns parts off (`false`) or passes them options:
+
+```ts
+import { LexionEditor } from "@lexion-rte/core";
+import { StarterKit } from "@lexion-rte/starter-kit";
+
+const editor = new LexionEditor({
+  extensions: [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3] },
+      strike: false,
+      bold: { HTMLAttributes: { class: "font-bold" } },
+      link: { protocols: ["https:", "mailto:"] },
+      history: { depth: 50 }
+    })
+  ]
+});
+```
+
+Or use only the parts you need:
+
+```ts
+import { BaseKeymap, Bold, History, Italic, Link } from "@lexion-rte/starter-kit";
+
+const editor = new LexionEditor({ extensions: [History, Bold, Italic, Link, BaseKeymap] });
+```
+
+| `StarterKit` option | Extension (key) | Adds | Options |
+| --- | --- | --- | --- |
+| `history` | `History` (`history`) | `undo`, `redo`, `Mod-z`, `Shift-Mod-z`, `Mod-y` | `depth`, `newGroupDelay` |
+| `listKeymap` | `ListKeymap` (`listKeymap`) | `Enter` / `Tab` / `Shift-Tab` in lists | — |
+| `paragraph` | `Paragraph` (`paragraph`) | `setParagraph`, `Mod-Alt-0` (the node is in core) | — |
+| `blockquote` | `Blockquote` (`blockquote`) | node, `toggleBlockquote`, `Shift-Mod-b`, `> ` | `HTMLAttributes` |
+| `horizontalRule` | `HorizontalRule` (`horizontal_rule`) | node, `insertHorizontalRule`, `---` | `HTMLAttributes` |
+| `heading` | `Heading` (`heading`) | node, `toggleHeading`, `Mod-Alt-1..6`, `# ` | `levels`, `HTMLAttributes` |
+| `codeBlock` | `CodeBlock` (`code_block`) | node, `toggleCodeBlock`, `Mod-Alt-c`, ```` ``` ```` | `HTMLAttributes` |
+| `image` | `Image` (`image`) | node only (kept so existing documents load) | `HTMLAttributes` |
+| `orderedList` | `OrderedList` (`ordered_list`) | node, `wrapOrderedList`, `Shift-Mod-7`, `1. ` | `HTMLAttributes` |
+| `bulletList` | `BulletList` (`bullet_list`) | node, `wrapBulletList`, `Shift-Mod-8`, `- ` | `HTMLAttributes` |
+| `listItem` | `ListItem` (`list_item`) | node, `liftListItem`, `sinkListItem` | `HTMLAttributes` |
+| `link` | `Link` (`link`) | mark, `setLink`, `unsetLink` | `protocols`, `HTMLAttributes` |
+| `italic` / `bold` / `code` / `strike` / `underline` | `Italic` (`em`), `Bold` (`strong`), `Code` (`code`), `Strike` (`strike`), `Underline` (`underline`) | mark, toggle command, shortcut | `HTMLAttributes` |
+| `hardBreak` | `HardBreak` (`hardBreak`) | `insertHardBreak`, `Mod-Enter`, `Shift-Enter` (the node is in core) | — |
+| `baseKeymap` | `BaseKeymap` (`baseKeymap`) | ProseMirror `baseKeymap` | — |
+| `gapcursor` | `Gapcursor` (`gapcursor`) | gap cursor | — |
+| `dropcursor` | `Dropcursor` (`dropcursor`) | drop cursor | `color`, `width`, `class` |
+| `trailingNode` | `TrailingNode` (`trailingNode`) | trailing paragraph | — |
+
+`BaseKeymap`, `Gapcursor`, `Dropcursor` and `TrailingNode` have priority `50` (`STARTER_KIT_FALLBACK_PRIORITY`), so key bindings from your own extensions (default priority `100`) run before `baseKeymap`. Lists need `ListItem`: disabling `listItem` while a list is enabled fails schema creation.
+
+Each extension is built with `Node.create` / `Mark.create` / `Extension.create` from `@lexion-rte/core`, so it can also be changed with `.extend()`.
+
 ## Exports
 
-- `starterKitExtension`
+- `StarterKit` / `starterKitExtension`, and every part listed above
 - `starterKitSchema`
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
-- `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`
+- `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
 - `isMarkActive(state, markType)`: whether a mark is active at the cursor or in the selection
 - `isBlockActive(state, nodeType, attrs?)`: whether the selection is in that block type (e.g. `heading` with `{ level: 2 }`)
 - `findMarkRange($pos, markType)`: the full range of a mark around a position
@@ -275,7 +329,7 @@ editor.execute(starterKitCommandNames.insertHardBreak);
 
 ## Schema and Command Factories
 
-Use the factories if you want direct access to the schema or command map without importing the ready-made extension object:
+Use the factories if you want direct access to the schema or command map of the default starter kit without creating an editor:
 
 ```ts
 import { createStarterKitCommands, createStarterKitSchema } from "@lexion-rte/starter-kit";
@@ -284,7 +338,7 @@ const schema = createStarterKitSchema();
 const commands = createStarterKitCommands();
 ```
 
-In most app code, `starterKitExtension` is the simplest option.
+In most app code, `StarterKit` is the simplest option. Passing `schema: starterKitSchema` together with `StarterKit` still works: specs that are already in the schema are not added twice.
 
 ## Migration
 

@@ -59,7 +59,12 @@ const renderAttributes = (
   return rendered;
 };
 
-const applyToOutput = (
+/**
+ * Merges DOM attributes into a `toDOM` result: into the attributes object of an array spec
+ * (inserting one when missing) or onto a rendered element. `class` and `style` are appended
+ * to existing values; other attributes are replaced.
+ */
+export const mergeDOMOutputAttributes = (
   output: DOMOutputSpec,
   rendered: Readonly<Record<string, string>>
 ): DOMOutputSpec => {
@@ -152,7 +157,7 @@ export const applyGlobalAttributesToNode = (
     ...(toDOM
       ? {
           toDOM: (node: DocNode) =>
-            applyToOutput(toDOM(node), renderAttributes(entries, node.attrs))
+            mergeDOMOutputAttributes(toDOM(node), renderAttributes(entries, node.attrs))
         }
       : {})
   };
@@ -172,7 +177,7 @@ export const applyGlobalAttributesToMark = (
     ...(toDOM
       ? {
           toDOM: (mark: DocMark, inline: boolean) =>
-            applyToOutput(toDOM(mark, inline), renderAttributes(entries, mark.attrs))
+            mergeDOMOutputAttributes(toDOM(mark, inline), renderAttributes(entries, mark.attrs))
         }
       : {})
   };

@@ -24,11 +24,13 @@ export {
   lexionStatusBarStyles,
   splitStatusBarItems
 } from "./status-bar.js";
+export { mergeDOMOutputAttributes } from "./global-attributes.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
 export {
   DEFAULT_EXTENSION_PRIORITY,
   composeSchema,
+  flattenExtensions,
   sortExtensionsByPriority
 } from "./schema-composition.js";
 export type {

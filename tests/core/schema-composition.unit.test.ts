@@ -53,7 +53,19 @@ const mentionExtension: LexionExtension = {
 describe("composeSchema", () => {
   test("returns the base schema instance when no extension contributes specs", () => {
     expect(composeSchema([])).toBe(coreSchema);
-    expect(composeSchema([starterKitExtension])).toBe(starterKitSchema);
+    const legacyProvider: LexionExtension = { key: "legacy", schema: starterKitSchema };
+    expect(composeSchema([legacyProvider])).toBe(starterKitSchema);
+  });
+
+  test("an explicit schema built from the same specs combines with the extensions", () => {
+    const schema = composeSchema([starterKitExtension], starterKitSchema);
+    expect(Object.keys(schema.nodes)).toEqual(Object.keys(starterKitSchema.nodes));
+    const editor = new LexionEditor({
+      schema: starterKitSchema,
+      extensions: [starterKitExtension]
+    });
+    expect(editor.can(starterKitCommandNames.toggleBold)).toBe(true);
+    editor.destroy();
   });
 
   test("adds contributed nodes and marks to the core schema", () => {
@@ -109,13 +121,20 @@ describe("composeSchema", () => {
 
   test("still rejects two full schema providers", () => {
     expect(() =>
-      composeSchema([starterKitExtension, { key: "other", schema: coreSchema }])
+      composeSchema([
+        { key: "first", schema: starterKitSchema },
+        { key: "other", schema: coreSchema }
+      ])
     ).toThrow("Only one schema provider extension is supported per editor instance");
   });
 
   test("an explicit schema is the base and overrides schema providers", () => {
     const schema = composeSchema(
-      [starterKitExtension, { key: "other", schema: coreSchema }, calloutExtension],
+      [
+        { key: "first", schema: starterKitSchema },
+        { key: "other", schema: coreSchema },
+        calloutExtension
+      ],
       coreSchema
     );
     expect(schema.nodes["bullet_list"]).toBeUndefined();
