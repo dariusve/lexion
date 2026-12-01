@@ -1,7 +1,15 @@
 import { toggleMark } from "prosemirror-commands";
-import type { MarkSpec } from "prosemirror-model";
+import type { MarkSpec, MarkType } from "prosemirror-model";
 import { schema as basicSchema } from "prosemirror-schema-basic";
-import { Mark, type CommandMap } from "@lexion-rte/core";
+import { Plugin, PluginKey } from "prosemirror-state";
+import {
+  InputRule,
+  Mark,
+  markInputRule,
+  markPasteRule,
+  type CommandMap,
+  type PasteRule
+} from "@lexion-rte/core";
 
 import { starterKitCommandNames } from "../command-names.js";
 import {
@@ -14,7 +22,10 @@ import {
   createLinkMarkSpec,
   defaultAllowedLinkProtocols,
   isSafeLinkHref,
-  linkMarkSpec
+  linkMarkSpec,
+  matchUrl,
+  urlPattern,
+  urlToHref
 } from "../link.js";
 import type { LinkAttributes } from "../types.js";
 
@@ -47,9 +58,25 @@ export const starterKitMarkSpecs = {
   } satisfies MarkSpec as MarkSpec
 } as const;
 
-/** A mark with a toggle command and a keyboard shortcut. */
+/**
+ * Markdown-like syntax per mark, as typing patterns (ending with `$`). The last capture group
+ * is the marked text; lookbehinds keep the text before the opening delimiter. Paste rules
+ * use the same patterns without `$`.
+ */
+export const markdownMarkPatterns = {
+  strong: [/(?<=^|\s)\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, /(?<=^|\s)__([^_\s](?:[^_]*[^_\s])?)__$/],
+  em: [/(?<=^|\s)\*([^*\s](?:[^*]*[^*\s])?)\*$/, /(?<=^|\s)_([^_\s](?:[^_]*[^_\s])?)_$/],
+  code: [/(?<=^|[^`])`([^`]+)`$/],
+  strike: [/(?<=^|\s)~~([^~\s](?:[^~]*[^~\s])?)~~$/],
+  underline: []
+} as const satisfies Record<string, readonly RegExp[]>;
+
+const withoutEndAnchor = (pattern: RegExp): RegExp =>
+  new RegExp(pattern.source.replace(/\$$/, ""), pattern.flags);
+
+/** A mark with a toggle command, a keyboard shortcut and its Markdown syntax rules. */
 const createToggleMark = (
-  name: keyof typeof starterKitMarkSpecs,
+  name: keyof typeof markdownMarkPatterns,
   command: string,
   shortcut: string
 ) =>
@@ -63,7 +90,13 @@ const createToggleMark = (
     }),
     addKeyboardShortcuts: ({ name: markName, schema }) => ({
       [shortcut]: toggleMark(getMarkType(markName, schema))
-    })
+    }),
+    addInputRules: ({ name: markName }) =>
+      markdownMarkPatterns[name].map((find) => markInputRule({ find, type: markName })),
+    addPasteRules: ({ name: markName }) =>
+      markdownMarkPatterns[name].map((find) =>
+        markPasteRule({ find: withoutEndAnchor(find), type: markName })
+      )
   });
 
 export const Italic = createToggleMark("em", starterKitCommandNames.toggleItalic, "Mod-i");
@@ -101,13 +134,126 @@ const asLinkAttributes = (value: unknown): LinkAttributes | null => {
 };
 
 export interface LinkOptions extends HTMLAttributesOptions {
-  /** Protocols allowed in `href` when parsing, rendering and in `setLink`. */
+  /** Protocols allowed in `href` when parsing, rendering, linking and in `setLink`. */
   readonly protocols: readonly string[];
+  /** Link a URL (`https://…`, `www.…`) when a space is typed after it. Default `true`. */
+  readonly autolink: boolean;
+  /**
+   * Pasting a URL over selected text links the text; URLs inside pasted text become links.
+   * Default `true`.
+   */
+  readonly linkOnPaste: boolean;
+  /**
+   * Open a link (new tab, `noopener`) when it is clicked: always, never, or only when the
+   * view is read-only (default `"whenNotEditable"`).
+   */
+  readonly openOnClick: boolean | "whenNotEditable";
+  /** Protocol for `www.` URLs. Default `"https"`. */
+  readonly defaultProtocol: string;
 }
+
+/** A safe `href` for `url`, or `null`. */
+const safeHref = (url: string, options: LinkOptions): string | null => {
+  const href = urlToHref(url, options.defaultProtocol);
+  return isSafeLinkHref(href, options.protocols) ? href : null;
+};
+
+/** Typing a space after a URL links it. */
+const autolinkRule = (linkType: MarkType, options: LinkOptions): InputRule =>
+  new InputRule(
+    new RegExp(`(?<=^|\\s)(${urlPattern.source})\\s$`),
+    (state, match, start, end, text) => {
+      const url = matchUrl(match[1] ?? "");
+      const href = url ? safeHref(url, options) : null;
+      if (!url || !href) {
+        return null;
+      }
+      const urlEnd = start + url.length;
+      if (state.doc.rangeHasMark(start, urlEnd, linkType)) {
+        return null;
+      }
+      // Returning a transaction keeps the typed space out, so insert it here.
+      return state.tr.addMark(start, urlEnd, linkType.create({ href })).insertText(text, end);
+    },
+    { inCodeMark: false }
+  );
+
+/** URLs in pasted text become links (unless they already are). */
+const urlPasteRule = (linkType: MarkType, options: LinkOptions): PasteRule => ({
+  find: new RegExp(`(?<=^|\\s)${urlPattern.source}`),
+  handler: ({ state, tr, match, range }) => {
+    const url = matchUrl(match[0]);
+    const href = url ? safeHref(url, options) : null;
+    const to = url ? range.from + url.length : range.from;
+    if (!url || !href || state.doc.rangeHasMark(range.from, to, linkType)) {
+      return;
+    }
+    tr.addMark(range.from, to, linkType.create({ href }));
+  }
+});
+
+interface ClickableWindow {
+  open: (url: string, target: string, features: string) => unknown;
+}
+
+/** Pasting a URL over selected text, and opening links on click. */
+const linkBehaviorPlugin = (linkType: MarkType, options: LinkOptions): Plugin =>
+  new Plugin({
+    key: new PluginKey("lexion-link-behavior"),
+    props: {
+      handlePaste: (view, _event, slice) => {
+        const { state } = view;
+        if (!options.linkOnPaste || state.selection.empty) {
+          return false;
+        }
+        const pasted = slice.content.textBetween(0, slice.content.size, " ").trim();
+        const url = matchUrl(pasted);
+        const href = url === pasted ? safeHref(pasted, options) : null;
+        if (!href) {
+          return false;
+        }
+        const { from, to } = state.selection;
+        view.dispatch(
+          state.tr
+            .removeMark(from, to, linkType)
+            .addMark(from, to, linkType.create({ href }))
+            .scrollIntoView()
+        );
+        return true;
+      },
+      handleClick: (view, pos, event) => {
+        const mode = options.openOnClick;
+        const button = (event as unknown as { button?: number }).button ?? 0;
+        if (button !== 0 || mode === false || (mode === "whenNotEditable" && view.editable)) {
+          return false;
+        }
+        const $pos = view.state.doc.resolve(pos);
+        const mark =
+          linkType.isInSet($pos.marks()) ??
+          linkType.isInSet(view.state.doc.nodeAt(pos)?.marks ?? []);
+        const href = mark?.attrs["href"];
+        if (typeof href !== "string" || !isSafeLinkHref(href, options.protocols)) {
+          return false;
+        }
+        const window = (
+          view.dom as unknown as { ownerDocument: { defaultView: ClickableWindow | null } }
+        ).ownerDocument.defaultView;
+        window?.open(href, "_blank", "noopener,noreferrer");
+        return true;
+      }
+    }
+  });
 
 export const Link = Mark.create<LinkOptions>({
   name: "link",
-  addOptions: () => ({ protocols: defaultAllowedLinkProtocols, HTMLAttributes: {} }),
+  addOptions: () => ({
+    protocols: defaultAllowedLinkProtocols,
+    autolink: true,
+    linkOnPaste: true,
+    openOnClick: "whenNotEditable",
+    defaultProtocol: "https",
+    HTMLAttributes: {}
+  }),
   spec: ({ options }) =>
     withHTMLAttributes(
       options.protocols === defaultAllowedLinkProtocols
@@ -152,5 +298,12 @@ export const Link = Mark.create<LinkOptions>({
       context.dispatch?.(context.state.tr.removeMark(range.from, range.to, link).scrollIntoView());
       return true;
     }
-  })
+  }),
+  addInputRules: ({ name, schema, options }) =>
+    options.autolink ? [autolinkRule(getMarkType(name, schema), options)] : [],
+  addPasteRules: ({ name, schema, options }) =>
+    options.linkOnPaste ? [urlPasteRule(getMarkType(name, schema), options)] : [],
+  addEditorPlugins: ({ name, schema, options }) => [
+    linkBehaviorPlugin(getMarkType(name, schema), options)
+  ]
 });

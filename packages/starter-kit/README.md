@@ -143,6 +143,22 @@ isSafeLinkHref("/docs"); // true
 isSafeLinkHref("ftp://files.example.com", ["https:", "ftp:"]); // true
 ```
 
+## Link Behavior
+
+| `link` option | Default | Behavior |
+| --- | --- | --- |
+| `autolink` | `true` | Typing a space after `https://…`, `http://…` or `www.…` links the URL. Trailing punctuation (`.`, `,`, `)`, …) stays out of the link. |
+| `linkOnPaste` | `true` | Pasting a URL over selected text links the text instead of replacing it; URLs inside pasted text become links. |
+| `openOnClick` | `"whenNotEditable"` | Clicking a link opens it in a new tab (`noopener,noreferrer`): `true` always, `false` never, `"whenNotEditable"` only in read-only views. |
+| `defaultProtocol` | `"https"` | Protocol added to `www.` URLs. |
+| `protocols` | `http:`, `https:`, `mailto:`, `tel:` | Allowlist used everywhere (parsing, rendering, `setLink`, autolink, paste). |
+
+```ts
+StarterKit.configure({ link: { openOnClick: false, protocols: ["https:"] } });
+```
+
+None of these apply inside code blocks or code marks.
+
 ## Trailing Paragraph
 
 An empty paragraph is kept at the end of the document. It is added right after construction, `setJSON()` and extension changes, and after edits. It is never an undo step, so the first `Mod-z` undoes the user's last change.
@@ -191,6 +207,17 @@ Typed at the start of an empty or plain paragraph:
 | `1.` then space | Ordered list (starting at that number) |
 | ```` ``` ```` | Code block |
 | `---`, `___` or `***` on an empty line | Horizontal rule |
+
+Typed anywhere in text, at the start of a word (`markdownMarkPatterns`):
+
+| Type | Result |
+| --- | --- |
+| `**text**` or `__text__` | **Bold** |
+| `*text*` or `_text_` | *Italic* |
+| `` `text` `` | `Code` |
+| `~~text~~` | ~~Strike~~ |
+
+The delimiters are removed and the mark does not continue into the next typed text. Rules only fire at a word start (`snake_case_name` and `a**b**` stay text) and never in code. `Backspace` right after a rule restores what was typed. Pasted text with the same syntax is converted too.
 
 ## Command Names
 
