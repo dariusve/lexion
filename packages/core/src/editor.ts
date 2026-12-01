@@ -1,8 +1,20 @@
 import type { Node as DocNode, Schema } from "prosemirror-model";
-import { EditorState, type Plugin, type Transaction } from "prosemirror-state";
+import { inputRules } from "prosemirror-inputrules";
+import { keymap } from "prosemirror-keymap";
+import {
+  AllSelection,
+  EditorState,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+  type Transaction
+} from "prosemirror-state";
+import type { EditorView } from "prosemirror-view";
 
 import { resolveBrandingStatusItem } from "./branding.js";
 import { combineTransactions, type ChainStep } from "./command-chain.js";
+import { createPasteRulesPlugin } from "./paste-rules.js";
 import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 import {
   composeSchema,
@@ -20,6 +32,7 @@ import type {
   CommandHandler,
   CommandMap,
   EditorCommandContext,
+  FocusPosition,
   JSONDocument,
   LexionCommandArgs,
   LexionEditor as LexionEditorContract,
@@ -27,6 +40,9 @@ import type {
   LexionEditorUpdateEvent,
   LexionEditorUpdateListener,
   LexionEditorUpdateSource,
+  LexionEditorEventHandler,
+  LexionEditorEventName,
+  LexionEditorEvents,
   LexionExtension,
   LexionStorage,
   PluginFactoryContext,
@@ -53,6 +69,20 @@ const createCommandProxy = <T extends object>(
     }
   }) as T;
 
+/** The `LexionExtension` hook called for each editor event. */
+const extensionEventHooks: Partial<
+  Record<
+    LexionEditorEventName,
+    "onUpdate" | "onSelectionUpdate" | "onTransaction" | "onFocus" | "onBlur"
+  >
+> = {
+  update: "onUpdate",
+  selectionUpdate: "onSelectionUpdate",
+  transaction: "onTransaction",
+  focus: "onFocus",
+  blur: "onBlur"
+};
+
 export class LexionEditor implements LexionEditorContract {
   private readonly _schema: Schema;
   private _state: EditorState;
@@ -69,6 +99,12 @@ export class LexionEditor implements LexionEditorContract {
   /** Keys of the nested extensions registered with each extension (all descendants). */
   private readonly descendantKeysByKey: Map<string, readonly string[]>;
   private readonly updateListeners: Set<LexionEditorUpdateListener>;
+  private readonly eventHandlers: Map<LexionEditorEventName, Set<(payload: never) => void>>;
+  /** Views currently showing this editor, in mount order (tracked by `corePlugin`). */
+  private readonly mountedViews: EditorView[];
+  private readonly focusedViews: Set<EditorView>;
+  /** Internal plugin, always first: tracks mounted views and focus. Created once. */
+  private readonly corePlugin: Plugin;
   private readonly brandingItem: LexionStatusBarItem | null;
   private destroyed: boolean;
 
@@ -82,9 +118,16 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionStorage = {};
     this.descendantKeysByKey = new Map();
     this.updateListeners = new Set();
+    this.eventHandlers = new Map();
+    this.mountedViews = [];
+    this.focusedViews = new Set();
+    this.corePlugin = this.createCorePlugin();
     this.brandingItem = resolveBrandingStatusItem(options.branding);
     this.destroyed = false;
 
+    this.commandMap.set("focus", (context, position) =>
+      this.runFocus(context, position as FocusPosition | undefined)
+    );
     this.registerCommands(options.commands ?? {});
 
     for (const extension of flattenExtensions(optionsExtensions)) {
@@ -94,6 +137,12 @@ export class LexionEditor implements LexionEditorContract {
     const initialDoc = options.doc ? this.parseDocument(options.doc) : undefined;
     this._state = this.initializeState(this.createState(initialDoc));
     this.runExtensionOnCreate();
+    // Deferred so handlers registered right after construction receive it.
+    void Promise.resolve().then(() => {
+      if (!this.destroyed) {
+        this.emit("create", { editor: this });
+      }
+    });
   }
 
   // `schema` and `isDestroyed` stay readable after `destroy()`; everything that touches
@@ -159,7 +208,9 @@ export class LexionEditor implements LexionEditorContract {
     const nextDocument = this.parseDocument(document);
     const previousState = this._state;
     this._state = this.initializeState(this.createState(nextDocument));
-    this.emitUpdate("setJSON", null, previousState, !previousState.doc.eq(this._state.doc));
+    const docChanged = !previousState.doc.eq(this._state.doc);
+    this.emitUpdate("setJSON", null, previousState, docChanged);
+    this.emitStateEvents(null, previousState, docChanged);
   }
 
   public dispatchTransaction(transaction: Transaction): void {
@@ -167,6 +218,41 @@ export class LexionEditor implements LexionEditorContract {
     const previousState = this._state;
     this._state = this._state.apply(transaction);
     this.emitUpdate("transaction", transaction, previousState, transaction.docChanged);
+    this.emit("transaction", { editor: this, transaction });
+    this.emitStateEvents(transaction, previousState, transaction.docChanged);
+  }
+
+  public on<E extends LexionEditorEventName>(
+    event: E,
+    handler: LexionEditorEventHandler<E>
+  ): () => void {
+    this.assertNotDestroyed();
+    let handlers = this.eventHandlers.get(event);
+    if (!handlers) {
+      handlers = new Set();
+      this.eventHandlers.set(event, handlers);
+    }
+    handlers.add(handler as (payload: never) => void);
+    return () => {
+      this.off(event, handler);
+    };
+  }
+
+  public off<E extends LexionEditorEventName>(
+    event: E,
+    handler: LexionEditorEventHandler<E>
+  ): void {
+    this.eventHandlers.get(event)?.delete(handler as (payload: never) => void);
+  }
+
+  public get view(): EditorView | null {
+    this.assertNotDestroyed();
+    return this.mountedViews[this.mountedViews.length - 1] ?? null;
+  }
+
+  public get isFocused(): boolean {
+    this.assertNotDestroyed();
+    return this.focusedViews.size > 0;
   }
 
   public execute<C extends string>(command: C, ...args: LexionCommandArgs<C>): boolean {
@@ -337,6 +423,7 @@ export class LexionEditor implements LexionEditorContract {
       return;
     }
 
+    this.emit("destroy", { editor: this });
     const lifecycleContext = this.createPluginLifecycleContext();
     for (const extension of [...this.extensionsByKey.values()].reverse()) {
       extension.onDestroy?.(lifecycleContext);
@@ -349,10 +436,131 @@ export class LexionEditor implements LexionEditorContract {
     this.descendantKeysByKey.clear();
     for (const key of Object.keys(this.extensionStorage)) {
       delete this.extensionStorage[key];
-      this.descendantKeysByKey.delete(key);
     }
     this.updateListeners.clear();
+    this.eventHandlers.clear();
+    this.mountedViews.length = 0;
+    this.focusedViews.clear();
     this.destroyed = true;
+  }
+
+  /**
+   * The plugins of one extension, in this order: key bindings, `editorPlugins`, input
+   * rules, paste rules, node views.
+   */
+  private createExtensionPlugins(extension: LexionExtension): Plugin[] {
+    const pluginContext: PluginFactoryContext = { schema: this._schema };
+    const hookContext = this.createPluginLifecycleContext();
+    const plugins: Plugin[] = [];
+
+    const shortcuts = extension.keyboardShortcuts?.(hookContext);
+    if (shortcuts && Object.keys(shortcuts).length > 0) {
+      plugins.push(keymap(shortcuts));
+    }
+    const createPlugins = extension.editorPlugins ?? extension.prosemirrorPlugins;
+    plugins.push(...(createPlugins?.(pluginContext) ?? []));
+    const rules = extension.inputRules?.(hookContext) ?? [];
+    if (rules.length > 0) {
+      plugins.push(inputRules({ rules: [...rules] }));
+    }
+    const pasteRules = extension.pasteRules?.(hookContext) ?? [];
+    if (pasteRules.length > 0) {
+      plugins.push(createPasteRulesPlugin(pasteRules));
+    }
+    const nodeViews = extension.nodeViews?.(hookContext);
+    if (nodeViews && Object.keys(nodeViews).length > 0) {
+      plugins.push(
+        new Plugin({
+          key: new PluginKey(`lexion-node-views-${extension.key}`),
+          props: { nodeViews }
+        })
+      );
+    }
+    return plugins;
+  }
+
+  private createCorePlugin(): Plugin {
+    return new Plugin({
+      key: new PluginKey("lexion-core"),
+      view: (view) => {
+        this.mountedViews.push(view);
+        return {
+          destroy: () => {
+            const index = this.mountedViews.indexOf(view);
+            if (index >= 0) {
+              this.mountedViews.splice(index, 1);
+            }
+            this.focusedViews.delete(view);
+          }
+        };
+      },
+      props: {
+        handleDOMEvents: {
+          focus: (view, event) => {
+            this.focusedViews.add(view);
+            this.emit("focus", { editor: this, view, event });
+            return false;
+          },
+          blur: (view, event) => {
+            this.focusedViews.delete(view);
+            this.emit("blur", { editor: this, view, event });
+            return false;
+          }
+        }
+      }
+    });
+  }
+
+  private runFocus(context: EditorCommandContext, position: FocusPosition | undefined): boolean {
+    const view = this.mountedViews[this.mountedViews.length - 1];
+    if (!view) {
+      return false;
+    }
+    if (!context.dispatch) {
+      return true;
+    }
+
+    if (position !== undefined) {
+      const { doc } = context.state;
+      const selection =
+        position === "start"
+          ? Selection.atStart(doc)
+          : position === "end"
+            ? Selection.atEnd(doc)
+            : position === "all"
+              ? new AllSelection(doc)
+              : TextSelection.near(doc.resolve(Math.max(0, Math.min(position, doc.content.size))));
+      context.dispatch(context.state.tr.setSelection(selection).scrollIntoView());
+    }
+    view.focus();
+    return true;
+  }
+
+  /** `selectionUpdate` and `update` events after a state change. */
+  private emitStateEvents(
+    transaction: Transaction | null,
+    previousState: EditorState,
+    docChanged: boolean
+  ): void {
+    if (!previousState.selection.eq(this._state.selection)) {
+      this.emit("selectionUpdate", { editor: this, transaction });
+    }
+    if (docChanged) {
+      this.emit("update", { editor: this, transaction });
+    }
+  }
+
+  /** Calls the matching extension hooks (by priority), then the `on()` handlers. */
+  private emit<E extends LexionEditorEventName>(event: E, payload: LexionEditorEvents[E]): void {
+    const hookName = extensionEventHooks[event];
+    if (hookName) {
+      for (const extension of sortExtensionsByPriority([...this.extensionsByKey.values()])) {
+        (extension[hookName] as ((payload: LexionEditorEvents[E]) => void) | undefined)?.(payload);
+      }
+    }
+    for (const handler of [...(this.eventHandlers.get(event) ?? [])]) {
+      (handler as LexionEditorEventHandler<E>)(payload);
+    }
   }
 
   private createChain(dryRun: boolean): ChainedCommands {
@@ -460,7 +668,7 @@ export class LexionEditor implements LexionEditorContract {
   }
 
   private collectPlugins(): Plugin[] {
-    const plugins: Plugin[] = [];
+    const plugins: Plugin[] = [this.corePlugin];
     for (const extension of sortExtensionsByPriority([...this.extensionsByKey.values()])) {
       plugins.push(...(this.extensionPluginsByKey.get(extension.key) ?? []));
     }
@@ -511,11 +719,17 @@ export class LexionEditor implements LexionEditorContract {
       }
     }
 
-    const pluginContext: PluginFactoryContext = { schema: this._schema };
-    const createPlugins = extension.editorPlugins ?? extension.prosemirrorPlugins;
-    const plugins = createPlugins?.(pluginContext) ?? [];
-
-    const storage = extension.storage?.();
+    // Storage first, so hooks creating plugins can read it.
+    if (extension.storage) {
+      this.extensionStorage[extension.key] = extension.storage();
+    }
+    let plugins: Plugin[];
+    try {
+      plugins = this.createExtensionPlugins(extension);
+    } catch (error) {
+      delete this.extensionStorage[extension.key];
+      throw error;
+    }
 
     this.extensionsByKey.set(extension.key, extension);
     if (extension.extensions?.length) {
@@ -523,9 +737,6 @@ export class LexionEditor implements LexionEditorContract {
         extension.key,
         flattenExtensions(extension.extensions).map((child) => child.key)
       );
-    }
-    if (extension.storage) {
-      this.extensionStorage[extension.key] = storage;
     }
     this.extensionPluginsByKey.set(extension.key, plugins);
 

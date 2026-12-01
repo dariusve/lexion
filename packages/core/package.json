@@ -37,7 +37,10 @@
     "lint": "eslint src"
   },
   "dependencies": {
+    "prosemirror-inputrules": "^1.4.0",
+    "prosemirror-keymap": "^1.2.2",
     "prosemirror-model": "^1.22.3",
-    "prosemirror-state": "^1.4.3"
+    "prosemirror-state": "^1.4.3",
+    "prosemirror-view": "^1.37.2"
   }
 }

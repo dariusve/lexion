@@ -206,7 +206,9 @@ describe("LexionEditor with composed schema", () => {
       ]
     });
     const order = () =>
-      editor.state.plugins.map((p) => (p as unknown as { key: string }).key.replace(/\$\d*$/, ""));
+      editor.state.plugins
+        .map((p) => (p as unknown as { key: string }).key.replace(/\$\d*$/, ""))
+        .filter((key) => key !== "lexion-core");
     expect(order()).toEqual(["high", "first", "second", "low"]);
 
     editor.use({ key: "top", priority: 1000, editorPlugins: () => [plugin("top")] });

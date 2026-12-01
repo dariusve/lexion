@@ -186,7 +186,8 @@ describe("extension changes keep the editor state", () => {
       }
     };
     const editor = new LexionEditor({ doc: createDoc("a"), extensions: [counter] });
-    const plugin = editor.state.plugins[0];
+    // plugins[0] is core's internal plugin.
+    const plugin = editor.state.plugins[1];
     editor.dispatchTransaction(editor.state.tr.insertText("b", 1));
     expect(plugin?.getState(editor.state)).toBe(1);
 
@@ -194,7 +195,7 @@ describe("extension changes keep the editor state", () => {
     editor.removeExtension("other");
 
     expect(created).toBe(1);
-    expect(editor.state.plugins[0]).toBe(plugin);
+    expect(editor.state.plugins[1]).toBe(plugin);
     expect(plugin?.getState(editor.state)).toBe(1);
     editor.destroy();
   });

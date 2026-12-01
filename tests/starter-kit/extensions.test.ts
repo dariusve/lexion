@@ -79,10 +79,11 @@ describe("StarterKit bundle", () => {
   test("runs baseKeymap after the other key bindings", () => {
     const editor = new LexionEditor({ extensions: [StarterKit] });
     const plugins = editor.state.plugins;
-    const historyIndex = plugins.findIndex((plugin) =>
-      (plugin as unknown as { key: string }).key.startsWith("history$")
+    const keys = plugins.map((plugin) =>
+      (plugin as unknown as { key: string }).key.replace(/\$\d*$/, "")
     );
-    expect(historyIndex).toBe(0);
+    // Core's internal plugin first, then History (its key bindings, then the history plugin).
+    expect(keys.slice(0, 3)).toEqual(["lexion-core", "plugin", "history"]);
     // The gap cursor plugin comes after baseKeymap; both sit at the end.
     const lastKeys = plugins
       .slice(-3)
