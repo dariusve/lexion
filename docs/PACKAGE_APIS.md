@@ -42,6 +42,10 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `chain()`: `editor.chain().setParagraph().toggleBold().run()`. Each step runs on the state the previous one produced; the steps are dispatched as **one** transaction (one update event, one undo step). `run()` returns `true` when every step succeeded; successful steps are applied even when another fails. `command(name, ...args)` adds a command that is not declared in `LexionCommands`. A chain runs once.
 - `isActive(name, attrs?)`: whether the node or mark type is active in the selection (`isActive("strong")`, `isActive("heading", { level: 2 })`, `isActive("link", { href })`).
 - `getAttributes(name)`: attributes of that node or mark at the selection, `{}` when absent (`getAttributes("link").href`).
+- `on(event, handler)` → unsubscribe function, `off(event, handler)`. Events: `create` (deferred one microtask after construction), `transaction`, `selectionUpdate`, `update` (document changed; `transaction` is `null` for `setJSON()`), `focus` / `blur` (`{ editor, view, event }`), `destroy`. Extensions get the same through `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`.
+- `view`: the most recently mounted ProseMirror view, or `null`. Core tracks views through an internal plugin, so every adapter reports them.
+- `isFocused`: whether a mounted view has focus.
+- `focus` command (built in): `editor.commands.focus()`, `focus("start" | "end" | "all" | position)`, `editor.chain().focus("end").toggleBold().run()`. `false` when no view is mounted.
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
 - `use(extension)` (throws if the extension provides a `schema`; pass those to the constructor). Keeps the document, selection, undo history and other plugins' state.

@@ -1,9 +1,13 @@
+import type { InputRule } from "prosemirror-inputrules";
 import type { MarkSpec, NodeSpec, Schema } from "prosemirror-model";
-import type { Plugin } from "prosemirror-state";
+import type { Command, Plugin } from "prosemirror-state";
+import type { NodeViewConstructor } from "prosemirror-view";
 
+import type { PasteRule } from "./paste-rules.js";
 import type {
   CommandMap,
   LexionEditor,
+  LexionEditorEvents,
   LexionExtension,
   LexionGlobalAttributes,
   LexionStatusBarItem,
@@ -70,7 +74,35 @@ export interface ExtensionConfig<Options = EmptyOptions, Storage = undefined> {
   readonly onDestroy?: ExtensionHook<LifecycleHookContext<Options, Storage>, void>;
   /** Child extensions registered with this one (see `LexionExtension.extensions`). */
   readonly addExtensions?: ExtensionHook<ExtensionHookContext<Options>, readonly LexionExtension[]>;
+  /** Key bindings: `({ editor }) => ({ "Mod-b": () => editor.commands.toggleBold() })`. */
+  readonly addKeyboardShortcuts?: ExtensionHook<
+    LifecycleHookContext<Options, Storage>,
+    Readonly<Record<string, Command>>
+  >;
+  readonly addInputRules?: ExtensionHook<
+    LifecycleHookContext<Options, Storage>,
+    readonly InputRule[]
+  >;
+  readonly addPasteRules?: ExtensionHook<
+    LifecycleHookContext<Options, Storage>,
+    readonly PasteRule[]
+  >;
+  readonly onUpdate?: ExtensionHook<EventHookContext<Options, Storage, "update">, void>;
+  readonly onSelectionUpdate?: ExtensionHook<
+    EventHookContext<Options, Storage, "selectionUpdate">,
+    void
+  >;
+  readonly onTransaction?: ExtensionHook<EventHookContext<Options, Storage, "transaction">, void>;
+  readonly onFocus?: ExtensionHook<EventHookContext<Options, Storage, "focus">, void>;
+  readonly onBlur?: ExtensionHook<EventHookContext<Options, Storage, "blur">, void>;
 }
+
+/** Context of the event hooks: the event payload plus name, options and storage. */
+export type EventHookContext<
+  Options,
+  Storage,
+  Event extends keyof LexionEditorEvents
+> = LexionEditorEvents[Event] & ExtensionHookContext<Options> & { readonly storage: Storage };
 
 export interface NodeConfig<Options = EmptyOptions, Storage = undefined> extends ExtensionConfig<
   Options,
@@ -78,6 +110,8 @@ export interface NodeConfig<Options = EmptyOptions, Storage = undefined> extends
 > {
   /** The ProseMirror node spec for the node type called `name`. */
   readonly spec: ExtensionHook<ExtensionHookContext<Options>, NodeSpec>;
+  /** Node view for this node type, used by every mounted view. */
+  readonly addNodeView?: ExtensionHook<LifecycleHookContext<Options, Storage>, NodeViewConstructor>;
 }
 
 export interface MarkConfig<Options = EmptyOptions, Storage = undefined> extends ExtensionConfig<
@@ -131,6 +165,15 @@ export class LexionExtensionDefinition<
   public readonly statusBarItems?: NonNullable<LexionExtension["statusBarItems"]>;
   public readonly onCreate?: NonNullable<LexionExtension["onCreate"]>;
   public readonly onDestroy?: NonNullable<LexionExtension["onDestroy"]>;
+  public readonly keyboardShortcuts?: NonNullable<LexionExtension["keyboardShortcuts"]>;
+  public readonly inputRules?: NonNullable<LexionExtension["inputRules"]>;
+  public readonly pasteRules?: NonNullable<LexionExtension["pasteRules"]>;
+  public readonly nodeViews?: NonNullable<LexionExtension["nodeViews"]>;
+  public readonly onUpdate?: NonNullable<LexionExtension["onUpdate"]>;
+  public readonly onSelectionUpdate?: NonNullable<LexionExtension["onSelectionUpdate"]>;
+  public readonly onTransaction?: NonNullable<LexionExtension["onTransaction"]>;
+  public readonly onFocus?: NonNullable<LexionExtension["onFocus"]>;
+  public readonly onBlur?: NonNullable<LexionExtension["onBlur"]>;
 
   /** @internal Use `Extension.create`, `Node.create` or `Mark.create`. */
   public constructor(
@@ -186,6 +229,45 @@ export class LexionExtensionDefinition<
           ...base,
           storage: this.storageOf(context.editor)
         }) as readonly LexionStatusBarItem[];
+    }
+    const editorContext = (context: PluginLifecycleContext): object => ({
+      ...context,
+      ...base,
+      storage: this.storageOf(context.editor)
+    });
+    if (this.hasHook("addKeyboardShortcuts")) {
+      this.keyboardShortcuts = (context) =>
+        this.callHook("addKeyboardShortcuts", editorContext(context)) as Readonly<
+          Record<string, Command>
+        >;
+    }
+    if (this.hasHook("addInputRules")) {
+      this.inputRules = (context) =>
+        this.callHook("addInputRules", editorContext(context)) as readonly InputRule[];
+    }
+    if (this.hasHook("addPasteRules")) {
+      this.pasteRules = (context) =>
+        this.callHook("addPasteRules", editorContext(context)) as readonly PasteRule[];
+    }
+    if (kind === "node" && this.hasHook("addNodeView")) {
+      this.nodeViews = (context) => ({
+        [name]: this.callHook("addNodeView", editorContext(context)) as NodeViewConstructor
+      });
+    }
+    for (const hook of [
+      "onUpdate",
+      "onSelectionUpdate",
+      "onTransaction",
+      "onFocus",
+      "onBlur"
+    ] as const) {
+      if (this.hasHook(hook)) {
+        (this as unknown as Record<string, unknown>)[hook] = (payload: {
+          editor: LexionEditor;
+        }) => {
+          this.callHook(hook, { ...payload, ...base, storage: this.storageOf(payload.editor) });
+        };
+      }
     }
     if (this.hasHook("onCreate")) {
       this.onCreate = (context) => {

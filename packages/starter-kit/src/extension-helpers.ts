@@ -1,8 +1,6 @@
 import { setBlockType } from "prosemirror-commands";
-import { inputRules, type InputRule } from "prosemirror-inputrules";
-import { keymap } from "prosemirror-keymap";
 import type { Attrs, MarkSpec, MarkType, NodeSpec, NodeType, Schema } from "prosemirror-model";
-import type { Command, Plugin } from "prosemirror-state";
+import type { Command } from "prosemirror-state";
 import {
   mergeDOMOutputAttributes,
   type CommandHandler,
@@ -86,21 +84,6 @@ export const insertNode =
       return false;
     }
   };
-
-/** Builds the editor plugins for an extension's key bindings and input rules. */
-export const shortcutPlugins = (
-  bindings: Readonly<Record<string, Command>>,
-  rules: readonly InputRule[] = []
-): Plugin[] => {
-  const plugins: Plugin[] = [];
-  if (rules.length > 0) {
-    plugins.push(inputRules({ rules: [...rules] }));
-  }
-  if (Object.keys(bindings).length > 0) {
-    plugins.push(keymap(bindings));
-  }
-  return plugins;
-};
 
 export const isMac = (): boolean =>
   typeof navigator !== "undefined" && /Mac|iP(hone|[oa]d)/.test(navigator.platform);

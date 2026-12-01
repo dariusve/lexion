@@ -16,7 +16,6 @@ import {
   asEditorCommand,
   getNodeType,
   insertNode,
-  shortcutPlugins,
   toggleTextblockType,
   withHTMLAttributes,
   type HTMLAttributesOptions
@@ -60,12 +59,10 @@ export const Blockquote = Node.create<HTMLAttributesOptions>({
       return lifted || wrapIn(blockquote)(context.state, context.dispatch);
     }
   }),
-  addEditorPlugins: ({ name, schema }) => {
-    const blockquote = getNodeType(name, schema);
-    return shortcutPlugins({ "Shift-Mod-b": wrapIn(blockquote) }, [
-      wrappingInputRule(/^\s*>\s$/, blockquote)
-    ]);
-  }
+  addKeyboardShortcuts: ({ name, schema }) => ({
+    "Shift-Mod-b": wrapIn(getNodeType(name, schema))
+  }),
+  addInputRules: ({ name, schema }) => [wrappingInputRule(/^\s*>\s$/, getNodeType(name, schema))]
 });
 
 export const HorizontalRule = Node.create<HTMLAttributesOptions>({
@@ -77,9 +74,9 @@ export const HorizontalRule = Node.create<HTMLAttributesOptions>({
     [starterKitCommandNames.insertHorizontalRule]: (context) =>
       insertNode(getNodeType(name, context.schema))(context)
   }),
-  addEditorPlugins: ({ name, schema }) => {
+  addInputRules: ({ name, schema }) => {
     const horizontalRule = getNodeType(name, schema);
-    return shortcutPlugins({}, [
+    return [
       new InputRule(/^(?:---|___|\*\*\*)$/, (state, _match, start, end) => {
         const $start = state.doc.resolve(start);
         if (!$start.parent.isTextblock || $start.parent.content.size !== end - start) {
@@ -90,7 +87,7 @@ export const HorizontalRule = Node.create<HTMLAttributesOptions>({
           .replaceRangeWith($start.before(), $start.after(), horizontalRule.create())
           .scrollIntoView();
       })
-    ]);
+    ];
   }
 });
 
@@ -115,15 +112,19 @@ export const Heading = Node.create<HeadingOptions>({
       });
     }
   }),
-  addEditorPlugins: ({ name, schema, options }) => {
+  addKeyboardShortcuts: ({ name, schema, options }) => {
     const heading = getNodeType(name, schema);
     const bindings: Record<string, Command> = {};
-    const rules: InputRule[] = [];
     for (const level of options.levels) {
       bindings[`Mod-Alt-${level}`] = setBlockType(heading, { level });
-      rules.push(textblockTypeInputRule(new RegExp(`^#{${level}}\\s$`), heading, { level }));
     }
-    return shortcutPlugins(bindings, rules);
+    return bindings;
+  },
+  addInputRules: ({ name, schema, options }) => {
+    const heading = getNodeType(name, schema);
+    return options.levels.map((level) =>
+      textblockTypeInputRule(new RegExp(`^#{${level}}\\s$`), heading, { level })
+    );
   }
 });
 
@@ -135,12 +136,10 @@ export const CodeBlock = Node.create<HTMLAttributesOptions>({
     [starterKitCommandNames.toggleCodeBlock]: (context) =>
       toggleTextblockType(context, getNodeType(name, context.schema))
   }),
-  addEditorPlugins: ({ name, schema }) => {
-    const codeBlock = getNodeType(name, schema);
-    return shortcutPlugins({ "Mod-Alt-c": setBlockType(codeBlock) }, [
-      textblockTypeInputRule(/^```$/, codeBlock)
-    ]);
-  }
+  addKeyboardShortcuts: ({ name, schema }) => ({
+    "Mod-Alt-c": setBlockType(getNodeType(name, schema))
+  }),
+  addInputRules: ({ name, schema }) => [textblockTypeInputRule(/^```$/, getNodeType(name, schema))]
 });
 
 /**
@@ -166,17 +165,17 @@ export const OrderedList = Node.create<HTMLAttributesOptions>({
   addCommands: ({ name }) => ({
     [starterKitCommandNames.wrapOrderedList]: wrapListCommand(name)
   }),
-  addEditorPlugins: ({ name, schema }) => {
-    const orderedList = getNodeType(name, schema);
-    return shortcutPlugins({ "Shift-Mod-7": wrapInList(orderedList) }, [
-      wrappingInputRule(
-        /^(\d+)\.\s$/,
-        orderedList,
-        (match) => ({ order: Number(match[1]) }),
-        (match, node) => node.childCount + Number(node.attrs["order"]) === Number(match[1])
-      )
-    ]);
-  }
+  addKeyboardShortcuts: ({ name, schema }) => ({
+    "Shift-Mod-7": wrapInList(getNodeType(name, schema))
+  }),
+  addInputRules: ({ name, schema }) => [
+    wrappingInputRule(
+      /^(\d+)\.\s$/,
+      getNodeType(name, schema),
+      (match) => ({ order: Number(match[1]) }),
+      (match, node) => node.childCount + Number(node.attrs["order"]) === Number(match[1])
+    )
+  ]
 });
 
 export const BulletList = Node.create<HTMLAttributesOptions>({
@@ -187,12 +186,12 @@ export const BulletList = Node.create<HTMLAttributesOptions>({
   addCommands: ({ name }) => ({
     [starterKitCommandNames.wrapBulletList]: wrapListCommand(name)
   }),
-  addEditorPlugins: ({ name, schema }) => {
-    const bulletList = getNodeType(name, schema);
-    return shortcutPlugins({ "Shift-Mod-8": wrapInList(bulletList) }, [
-      wrappingInputRule(/^\s*([-+*])\s$/, bulletList)
-    ]);
-  }
+  addKeyboardShortcuts: ({ name, schema }) => ({
+    "Shift-Mod-8": wrapInList(getNodeType(name, schema))
+  }),
+  addInputRules: ({ name, schema }) => [
+    wrappingInputRule(/^\s*([-+*])\s$/, getNodeType(name, schema))
+  ]
 });
 
 /** List item node with the `liftListItem` / `sinkListItem` commands. Keys live in `ListKeymap`. */
