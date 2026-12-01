@@ -33,13 +33,13 @@ import {
 import {
   Blockquote,
   BulletList,
-  CodeBlock,
   Heading,
   HorizontalRule,
   ListItem,
   OrderedList,
   type HeadingOptions
 } from "./extensions/nodes.js";
+import { CodeBlock, type CodeBlockOptions } from "./extensions/code-block.js";
 import { Image, type ImageOptions } from "./extensions/image.js";
 import type { HTMLAttributesOptions } from "./extension-helpers.js";
 
@@ -53,7 +53,7 @@ export interface StarterKitOptions {
   readonly blockquote?: Toggle<HTMLAttributesOptions>;
   readonly horizontalRule?: Toggle<HTMLAttributesOptions>;
   readonly heading?: Toggle<HeadingOptions>;
-  readonly codeBlock?: Toggle<HTMLAttributesOptions>;
+  readonly codeBlock?: Toggle<CodeBlockOptions>;
   readonly image?: Toggle<ImageOptions>;
   readonly orderedList?: Toggle<HTMLAttributesOptions>;
   readonly bulletList?: Toggle<HTMLAttributesOptions>;

@@ -93,7 +93,7 @@ const editor = new LexionEditor({ extensions: [History, Bold, Italic, Link, Base
 | `blockquote` | `Blockquote` (`blockquote`) | node, `toggleBlockquote`, `Shift-Mod-b`, `> ` | `HTMLAttributes` |
 | `horizontalRule` | `HorizontalRule` (`horizontal_rule`) | node, `insertHorizontalRule`, `---` | `HTMLAttributes` |
 | `heading` | `Heading` (`heading`) | node, `toggleHeading`, `Mod-Alt-1..6`, `# ` | `levels`, `HTMLAttributes` |
-| `codeBlock` | `CodeBlock` (`code_block`) | node, `toggleCodeBlock`, `Mod-Alt-c`, ```` ``` ```` | `HTMLAttributes` |
+| `codeBlock` | `CodeBlock` (`code_block`) | node with `language`, `toggleCodeBlock`, `setCodeBlockLanguage`, `Mod-Alt-c`, ```` ``` ````, `Tab` indentation (see [Code Blocks](#code-blocks)) | `languageClassPrefix`, `defaultLanguage`, `enableTabIndentation`, `tabSize`, `exitOnTripleEnter`, `exitOnArrowDown`, `HTMLAttributes` |
 | `image` | `Image` (`image`) | node only (kept so existing documents load) | `HTMLAttributes` |
 | `orderedList` | `OrderedList` (`ordered_list`) | node, `wrapOrderedList`, `Shift-Mod-7`, `1. ` | `HTMLAttributes` |
 | `bulletList` | `BulletList` (`bullet_list`) | node, `wrapBulletList`, `Shift-Mod-8`, `- ` | `HTMLAttributes` |
@@ -180,6 +180,32 @@ editor.isActive("textStyle", { color: "#e11d48" });
 | `Subscript` / `Superscript` | `toggleSubscript()` / `toggleSuperscript()` | `<sub>` / `<sup>`, exclude each other; `Mod-,` / `Mod-.`. |
 
 With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
+
+## Code Blocks
+
+`CodeBlock` (in `StarterKit`) renders `<pre><code class="language-ts">` and stores the language in a `language` attribute (`null` by default; JSON: `{ "type": "code_block", "attrs": { "language": "ts" } }`). Highlighting is a separate, opt-in extension:
+
+```ts
+import { common, createLowlight } from "lowlight";
+import { CodeBlockHighlight, StarterKit, createLowlightHighlighter } from "@lexion-rte/starter-kit";
+import "highlight.js/styles/github.css"; // any highlight.js theme
+
+new LexionEditor({
+  extensions: [
+    StarterKit.configure({ codeBlock: { tabSize: 4 } }),
+    CodeBlockHighlight.configure({ highlighter: createLowlightHighlighter(createLowlight(common)) })
+  ]
+});
+
+editor.commands.toggleCodeBlock({ language: "ts" });
+editor.commands.setCodeBlockLanguage("python"); // null clears it
+```
+
+- **Language**: read from a `language-*` class on `<code>` or `<pre>`, or `data-language`. Only names made of letters, digits and `_+#.-` (up to 40 characters) are kept (`normalizeCodeLanguage`); anything else becomes `null` and is never rendered.
+- **Keys**: `Tab` / `Shift-Tab` indent and outdent the selected lines by `tabSize` spaces; with an empty selection `Tab` inserts them. `Enter` on two trailing empty lines leaves the block. `ArrowDown` at the end of a code block that ends the document adds a paragraph after it.
+- **`CodeBlock` options**: `languageClassPrefix` (`"language-"`), `defaultLanguage` (`null`; used by `toggleCodeBlock()`, `Mod-Alt-c` and ```` ``` ````), `enableTabIndentation` (`true`), `tabSize` (`2`), `exitOnTripleEnter` (`true`), `exitOnArrowDown` (`true`), `HTMLAttributes`.
+- **`CodeBlockHighlight`**: highlights through decorations (the document does not change). `highlighter` is any `(code, language) => CodeToken[] | null`, where a token is `{ from, to, className?, style? }` (text offsets); return `null` to leave a block plain. Blocks are only highlighted again when their text or language changes. `createLowlightHighlighter(lowlight, { autoDetect })` adapts [lowlight](https://github.com/wooorm/lowlight) (`lowlight` is not a dependency: bring your own and register the languages you need). `autoDetect` (default `false`) guesses the language of blocks without a registered one. Options: `highlighter`, `nodeName` (`"code_block"`).
+- **Shiki** or another async highlighter: return `null` until it is loaded, then run `editor.commands.refreshCodeHighlighting()`. With Shiki's `codeToTokens`, turn each token into `{ from, to, style: \`color: ${token.color}\` }`.
 
 ## Images
 
@@ -276,6 +302,7 @@ new LexionEditor({
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
+- `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
 - `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`
 - `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
@@ -417,7 +444,7 @@ The delimiters are removed and the mark does not continue into the next typed te
 | `toggleStrike` | none | Toggles strikethrough formatting on the current selection. | Requires a text selection for visible effect. |
 | `toggleUnderline` | none | Toggles underline formatting on the current selection. | Requires a text selection for visible effect. |
 | `toggleBlockquote` | none | Wraps the current block in a blockquote, or lifts it back out. | Use when the cursor is inside a text block. |
-| `toggleCodeBlock` | none | Converts the current block to a code block, or back to paragraph. | Good for fenced-code style editing flows. |
+| `toggleCodeBlock` | `{ language? }` (optional) | Converts the current block to a code block (with that language, or `defaultLanguage`), or back to paragraph. | Good for fenced-code style editing flows. |
 | `wrapBulletList` | none | Wraps the current selection in a bullet list. | Creates list structure from the active block. |
 | `wrapOrderedList` | none | Wraps the current selection in an ordered list. | Creates numbered list structure from the active block. |
 | `liftListItem` | none | Moves the current list item one level out. | Most useful when the cursor is already inside a list item. |

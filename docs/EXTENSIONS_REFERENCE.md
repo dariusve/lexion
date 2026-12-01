@@ -15,6 +15,9 @@ This document is the canonical API reference for the Lexion extension packages.
 | `starterKitExtension` | `const` | Alias of `StarterKit`. |
 | `isSafeImageSrc`, `imageNodeSpec`, `createImageNodeSpec` | `function` / `const` | Image `src` check (relative / `http(s):`, base64 raster `data:` only with `allowBase64`) and the image node spec. |
 | `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. |
+| `CodeBlockHighlight` | `LexionExtensionDefinition` | Syntax highlighting of code blocks through decorations, with any `CodeHighlighter` (`(code, language) => CodeToken[] \| null`). Not in `StarterKit`. |
+| `createLowlightHighlighter`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec`, `normalizeCodeLanguage` | `function` / `const` | lowlight adapter (`autoDetect` option); code block spec with `language`; language-name check. |
+| `CodeBlockOptions`, `CodeBlockHighlightOptions`, `CodeHighlighter`, `CodeToken`, `LowlightLike` | `type` | `CodeBlock` options (`languageClassPrefix`, `defaultLanguage`, `enableTabIndentation`, `tabSize`, `exitOnTripleEnter`, `exitOnArrowDown`, `HTMLAttributes`) and highlighting types. |
 | `Table`, `TableRow`, `TableHeader`, `TableCell` | `LexionExtensionDefinition` | Table nodes (`table`, `table_row`, `table_header`, `table_cell`) on `prosemirror-tables`, with column resizing and cell selection. Not in `StarterKit`. |
 | `createTable`, `tableNodeSpecs`, `CellSelection` | `function` / `const` / `class` | Build a table node; the table node specs; the cell selection class. |
 | `TableOptions`, `InsertTableOptions` | `type` | `Table` options (`resizable`, `handleWidth`, `cellMinWidth`, `lastColumnResizable`, `allowTableNodeSelection`, `HTMLAttributes`) and `insertTable` arguments (`rows`, `cols`, `withHeaderRow`). |
@@ -42,7 +45,9 @@ This document is the canonical API reference for the Lexion extension packages.
 | `toggleStrike` | `"toggleStrike"` | none | Toggles `strike` mark in selection. |
 | `toggleUnderline` | `"toggleUnderline"` | none | Toggles `underline` mark in selection. |
 | `toggleBlockquote` | `"toggleBlockquote"` | none | Wraps current block in blockquote, or lifts it out. |
-| `toggleCodeBlock` | `"toggleCodeBlock"` | none | Sets the selected textblocks to `code_block`, or back to paragraphs when they all already are. |
+| `toggleCodeBlock` | `"toggleCodeBlock"` | `{ language?: string \| null }` (optional) | Sets the selected textblocks to `code_block` (with that language, else `defaultLanguage`), or back to paragraphs when they all already are. |
+| — (`CodeBlock`) | `"setCodeBlockLanguage"` | `language: string \| null` | Sets or clears the language of the selected code blocks. `false` for an invalid name or no code block. |
+| — (`CodeBlockHighlight`) | `"refreshCodeHighlighting"` | none | Highlights every code block again (e.g. once an async highlighter is ready). |
 | `wrapBulletList` | `"wrapBulletList"` | none | Wraps selection in bullet list. |
 | `wrapOrderedList` | `"wrapOrderedList"` | none | Wraps selection in ordered list. |
 | `liftListItem` | `"liftListItem"` | none | Lifts current list item one level. |

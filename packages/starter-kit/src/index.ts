@@ -10,7 +10,6 @@ export type { StarterKitOptions } from "./starter-kit.js";
 export {
   Blockquote,
   BulletList,
-  CodeBlock,
   Heading,
   HorizontalRule,
   ListItem,
@@ -58,6 +57,21 @@ export type {
   TextStyleOptions,
   TextAlignment
 } from "./extensions/text-formatting.js";
+export {
+  CodeBlock,
+  codeBlockNodeSpec,
+  createCodeBlockNodeSpec,
+  normalizeCodeLanguage
+} from "./extensions/code-block.js";
+export type { CodeBlockOptions } from "./extensions/code-block.js";
+export { CodeBlockHighlight, createLowlightHighlighter } from "./extensions/code-highlight.js";
+export type {
+  CodeBlockHighlightOptions,
+  CodeHighlighter,
+  CodeToken,
+  LowlightHighlighterOptions,
+  LowlightLike
+} from "./extensions/code-highlight.js";
 export { Image, createImageNodeSpec, imageNodeSpec, isSafeImageSrc } from "./extensions/image.js";
 export type { ImageAttributes, ImageOptions } from "./extensions/image.js";
 export {
