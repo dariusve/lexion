@@ -1,5 +1,20 @@
 # @lexion-rte/web-sample
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [4ecf830]
+- Updated dependencies [52e08ff]
+- Updated dependencies [4ecf830]
+- Updated dependencies [4ecf830]
+- Updated dependencies [584ab35]
+- Updated dependencies [4ecf830]
+- Updated dependencies [350bf23]
+  - @lexion-rte/core@0.3.0
+  - @lexion-rte/starter-kit@0.4.0
+  - @lexion-rte/web@0.3.0
+
 ## 0.1.6
 
 ### Patch Changes
