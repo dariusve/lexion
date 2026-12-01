@@ -128,6 +128,21 @@ export class LexionEditor implements LexionEditorContract {
     this.commandMap.set("focus", (context, position) =>
       this.runFocus(context, position as FocusPosition | undefined)
     );
+    this.commandMap.set("deleteRange", (context, range) => {
+      const { from, to } = (range ?? {}) as { from?: unknown; to?: unknown };
+      const size = context.state.doc.content.size;
+      if (
+        typeof from !== "number" ||
+        typeof to !== "number" ||
+        from < 0 ||
+        to > size ||
+        from > to
+      ) {
+        return false;
+      }
+      context.dispatch?.(context.state.tr.delete(from, to));
+      return true;
+    });
     this.registerCommands(options.commands ?? {});
 
     for (const extension of flattenExtensions(optionsExtensions)) {

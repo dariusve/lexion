@@ -42,6 +42,26 @@ export {
 } from "./extensions/behaviors.js";
 export type { DropcursorOptions, HistoryOptions } from "./extensions/behaviors.js";
 export { Placeholder } from "./extensions/placeholder.js";
+export { Mention } from "./extensions/mention.js";
+export type {
+  MentionItem,
+  MentionOptions,
+  SuggestionBehaviorOptions
+} from "./extensions/mention.js";
+export {
+  SlashCommands,
+  defaultSlashCommandItems,
+  filterSlashCommandItems
+} from "./extensions/slash-commands.js";
+export type { SlashCommandItem, SlashCommandsOptions } from "./extensions/slash-commands.js";
+export { createSuggestionPlugin, findSuggestionMatch } from "./suggestion.js";
+export type {
+  SuggestionKeyDownProps,
+  SuggestionOptions,
+  SuggestionProps,
+  SuggestionRange,
+  SuggestionRenderer
+} from "./suggestion.js";
 export type { PlaceholderContext, PlaceholderOptions } from "./extensions/placeholder.js";
 export type { HTMLAttributes, HTMLAttributesOptions } from "./extension-helpers.js";
 export { findMarkRange, isBlockActive, isMarkActive } from "./helpers.js";
