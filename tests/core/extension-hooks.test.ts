@@ -164,9 +164,14 @@ describe("pasteRules / markPasteRule", () => {
   });
 
   test("ignores typed text and matches outside the pasted range", () => {
+    // Without the starter kit's Markdown input rules, so typed `**` stays text.
     const editor = new LexionEditor({
       doc: textDoc("**old** "),
-      extensions: [StarterKit, BoldPaste]
+      extensions: [
+        StarterKit.configure({ bold: false }),
+        Bold.extend({ addInputRules: () => [] }),
+        BoldPaste
+      ]
     });
     const view = mount(editor);
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 9)));

@@ -89,3 +89,25 @@ export const createLinkMarkSpec = (
 
 /** The link mark spec with the default protocol allowlist. */
 export const linkMarkSpec: MarkSpec = createLinkMarkSpec();
+
+/** URLs recognized in typed and pasted text: `http(s)://…` and `www.…`. */
+export const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"]+/;
+
+const trailingPunctuation = /[.,;:!?'")\]}>]+$/;
+
+/**
+ * The URL at the start of `text`, without trailing punctuation (`"https://a.dev)."` gives
+ * `https://a.dev`). `null` when `text` does not start with one.
+ */
+export const matchUrl = (text: string): string | null => {
+  const match = new RegExp(`^(?:${urlPattern.source})`).exec(text);
+  if (!match) {
+    return null;
+  }
+  const url = match[0].replace(trailingPunctuation, "");
+  return url.length > 0 && url !== "www." ? url : null;
+};
+
+/** The link target for a recognized URL: `www.` URLs get `defaultProtocol`. */
+export const urlToHref = (url: string, defaultProtocol = "https"): string =>
+  /^www\./i.test(url) ? `${defaultProtocol}://${url}` : url;

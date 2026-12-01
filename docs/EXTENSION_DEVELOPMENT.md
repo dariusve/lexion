@@ -143,6 +143,7 @@ export const Counter = Node.create({
 
 - Within an extension, plugins are ordered: key bindings, `editorPlugins`, input rules, paste rules, node views. Across extensions, priority decides (higher first).
 - Paste rules run on text the user pasted (transactions with the `uiEvent: "paste"` meta), skip code blocks, and become part of the paste's undo step. With capture groups, `markPasteRule` keeps only the last group and marks it.
+- `markInputRule({ find, type, getAttributes? })` applies a mark when its syntax is typed: the last capture group is marked and the rest of the match removed; use a lookbehind such as `(?<=^|\s)` for context to keep. It never fires in code.
 - `BaseKeymap` (starter kit) binds `Backspace` to undo the last input rule first.
 
 ## Global Attributes
