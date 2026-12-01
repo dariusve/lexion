@@ -14,6 +14,10 @@
     "./markdown": {
       "types": "./dist/markdown.d.ts",
       "import": "./dist/markdown.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
     }
   },
   "license": "MIT",
@@ -42,6 +46,7 @@
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
+    "linkedom": "~0.18.15",
     "markdown-it": "^14.1.0",
     "prosemirror-markdown": "~1.13.9",
     "prosemirror-model": "^1.22.3"
