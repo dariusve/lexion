@@ -44,7 +44,21 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          token="${WIKI_TOKEN:-$FALLBACK_GITHUB_TOKEN}"
+          token="$FALLBACK_GITHUB_TOKEN"
+          if [ -n "${WIKI_TOKEN:-}" ]; then
+            # On a public repo git only sends credentials when the server asks for them, which
+            # happens on push, not clone. Check the token here so an expired WIKI_TOKEN does not
+            # surface as "Invalid username or token" at the very end of the job.
+            status="$(curl -s -o /dev/null -w '%{http_code}' \
+              -H "Authorization: Bearer ${WIKI_TOKEN}" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}")"
+            if [ "$status" = "200" ]; then
+              token="$WIKI_TOKEN"
+            else
+              echo "::warning::WIKI_TOKEN was rejected by GitHub (HTTP ${status}); it is probably expired or revoked. Falling back to GITHUB_TOKEN. Renew or delete the WIKI_TOKEN secret."
+            fi
+          fi
+          # The clone URL carries the token, so the push step uses the same one.
           wiki_url="https://x-access-token:${token}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.wiki.git"
 
           if ! git ls-remote "$wiki_url" >/dev/null 2>&1; then
@@ -68,6 +82,7 @@ jobs:
       - name: Commit and Push
         working-directory: wiki
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
@@ -76,4 +91,7 @@ jobs:
             exit 0
           fi
           git commit -m "docs: sync wiki from main"
-          git push
+          if ! git push; then
+            echo "::error::Pushing to the wiki failed. The token needs write access to ${GITHUB_REPOSITORY}.wiki.git: renew the WIKI_TOKEN secret (PAT with Contents: write), or remove it so the workflow uses GITHUB_TOKEN."
+            exit 1
+          fi

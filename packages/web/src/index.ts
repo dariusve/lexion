@@ -7,6 +7,14 @@ export {
   lexionWebEditorStyles
 } from "./styles.js";
 export type { LexionWebEditorStyleInjectionOptions } from "./styles.js";
+export {
+  getStatusBarGroupClassName,
+  getStatusBarItemClassName,
+  lexionStatusBarAppearance,
+  lexionStatusBarStyles,
+  splitStatusBarItems
+} from "./status-bar.js";
+export type { LexionStatusBarAppearance, LexionStatusBarGroups } from "./status-bar.js";
 export { LexionViewController } from "./view-controller.js";
 export type {
   LexionAccessibilityOptions,

@@ -61,7 +61,9 @@ describe("starter-kit commands", () => {
     expect(editor.state.doc.firstChild?.type.name).toBe("heading");
     expect(editor.state.doc.firstChild?.attrs["level"]).toBe(3);
 
-    expect(editor.execute(cmd.toggleHeading, 9)).toBe(false);
+    // Typed calls reject 9 at compile time; an untyped name still reaches the runtime check.
+    const untypedToggleHeading: string = cmd.toggleHeading;
+    expect(editor.execute(untypedToggleHeading, 9)).toBe(false);
 
     expect(editor.execute(cmd.setParagraph)).toBe(true);
     expect(editor.state.doc.firstChild?.type.name).toBe("paragraph");
@@ -102,7 +104,8 @@ describe("starter-kit commands", () => {
     const editor = createEditor();
     select(editor, 0, 5);
 
-    expect(editor.execute(cmd.setLink, {})).toBe(false);
+    const untypedSetLink: string = cmd.setLink;
+    expect(editor.execute(untypedSetLink, {})).toBe(false);
     expect(editor.execute(cmd.setLink, { href: "https://example.com", title: "Example" })).toBe(
       true
     );

@@ -62,6 +62,36 @@ It also provides the default ProseMirror history plugin, starter-kit keymap, Mar
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
+- `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`
+- `isMarkActive(state, markType)`: whether a mark is active at the cursor or in the selection
+- `isBlockActive(state, nodeType, attrs?)`: whether the selection is in that block type (e.g. `heading` with `{ level: 2 }`)
+- `findMarkRange($pos, markType)`: the full range of a mark around a position
+
+## Command Notes
+
+- `toggleHeading(level)` and `toggleCodeBlock()` really toggle: when every selected textblock already has that type (and level), they turn back into paragraphs; otherwise they all get it.
+- `unsetLink()` with the cursor inside a link removes the whole link. It returns `false` when there is no link to remove.
+- All commands work with `editor.can()` and are typed (`LexionCommands`), so `editor.execute("toggleHeading", "2")` is a type error.
+
+## Link Safety
+
+The link mark only accepts `http:`, `https:`, `mailto:` and `tel:` URLs, relative URLs and `#fragment` links. The check ignores case, whitespace and control characters, so `" JaVaScRiPt:alert(1)"` is rejected.
+
+- `setLink({ href })` returns `false` for an unsafe `href`.
+- Parsed and pasted HTML drops unsafe links but keeps their text.
+- Rendering never writes an unsafe `href`, even for documents loaded through `setJSON()`.
+
+```ts
+import { isSafeLinkHref } from "@lexion-rte/starter-kit";
+
+isSafeLinkHref("javascript:alert(1)"); // false
+isSafeLinkHref("/docs"); // true
+isSafeLinkHref("ftp://files.example.com", ["https:", "ftp:"]); // true
+```
+
+## Trailing Paragraph
+
+An empty paragraph is kept at the end of the document. It is added right after construction, `setJSON()` and extension changes, and after edits. It is never an undo step, so the first `Mod-z` undoes the user's last change.
 
 ## Default Plugins
 

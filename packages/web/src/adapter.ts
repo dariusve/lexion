@@ -1,14 +1,16 @@
+import type {
+  JSONDocument,
+  LexionEditor,
+  LexionStatusBarAlignment,
+  LexionStatusBarItem
+} from "@lexion-rte/core";
+
 import {
   getStatusBarGroupClassName,
   getStatusBarItemClassName,
   lexionStatusBarAppearance,
-  splitStatusBarItems,
-  type JSONDocument,
-  type LexionEditor,
-  type LexionStatusBarAlignment,
-  type LexionStatusBarItem
-} from "@lexion-rte/core";
-
+  splitStatusBarItems
+} from "./status-bar.js";
 import type { LexionWebEditorStyleInjectionOptions } from "./styles.js";
 import {
   LexionViewController,
@@ -110,6 +112,12 @@ export class LexionWebEditor {
   public focus(): void {
     this.assertNotDestroyed();
     this.controller.focus();
+  }
+
+  /** Returns whether a command could run now, without changing anything. */
+  public can(command: string, ...args: readonly unknown[]): boolean {
+    this.assertNotDestroyed();
+    return this.controller.can(command, ...args);
   }
 
   /** Runs an editor command; `onChange` fires only if the command changed the document. */

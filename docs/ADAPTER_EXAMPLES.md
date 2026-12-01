@@ -78,7 +78,7 @@ The toolbar is keyboard accessible out of the box: `role="toolbar"` (label it wi
 
 ### Reflecting the Selection (`active`)
 
-Toggle items can show a pressed state (`aria-pressed` plus the `lexion-toolbar-ui__button--active` class). Keep it in sync from the editor's change events:
+Toggle items show a pressed state (`aria-pressed` plus the `lexion-toolbar-ui__button--active` class), and items whose command cannot run are disabled. With a `LexionEditor` (or a `LexionWebEditor`) the toolbar does this by itself, using `editor.can()` and the starter-kit `isMarkActive` / `isBlockActive` helpers:
 
 ```ts
 import { LexionEditor } from "@lexion-rte/core";
@@ -89,24 +89,15 @@ import { createLexionWebEditor } from "@lexion-rte/web";
 const core = new LexionEditor({ extensions: [starterKitExtension] });
 createLexionWebEditor({ element: document.getElementById("editor")!, editor: core });
 
-const toolbar = createLexionToolbar({
+createLexionToolbar({
   element: document.getElementById("toolbar")!,
   editor: core,
   ariaLabel: "Formatting",
   items: createStarterKitToolbarItems()
 });
-
-core.subscribe(({ state }) => {
-  const { from, $from, to, empty } = state.selection;
-  const isActive = (markName: string): boolean => {
-    const type = state.schema.marks[markName];
-    return empty
-      ? Boolean(type.isInSet(state.storedMarks ?? $from.marks()))
-      : state.doc.rangeHasMark(from, to, type);
-  };
-  toolbar.setItemsActive({ bold: isActive("strong"), italic: isActive("em") });
-});
 ```
+
+For custom commands, pass `activeChecks: { myCommand: (state, args) => boolean }`, or set `autoUpdate: false` and call `toolbar.setItemsActive()` from `core.subscribe()` yourself.
 
 ## Sample Adapter Class
 

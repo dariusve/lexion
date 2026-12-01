@@ -30,20 +30,20 @@ This document is the canonical API reference for the Lexion extension packages.
 | Name (`starterKitCommandNames.*`) | Command ID | Args | Behavior |
 | --- | --- | --- | --- |
 | `setParagraph` | `"setParagraph"` | none | Sets block type to paragraph. |
-| `toggleHeading` | `"toggleHeading"` | `level: number` (`1..6`) | Sets block type to heading with provided level. |
+| `toggleHeading` | `"toggleHeading"` | `level: number` (`1..6`) | Sets the selected textblocks to a heading of that level, or back to paragraphs when they all already are. |
 | `toggleBold` | `"toggleBold"` | none | Toggles `strong` mark in selection. |
 | `toggleItalic` | `"toggleItalic"` | none | Toggles `em` mark in selection. |
 | `toggleCode` | `"toggleCode"` | none | Toggles inline `code` mark in selection. |
 | `toggleStrike` | `"toggleStrike"` | none | Toggles `strike` mark in selection. |
 | `toggleUnderline` | `"toggleUnderline"` | none | Toggles `underline` mark in selection. |
 | `toggleBlockquote` | `"toggleBlockquote"` | none | Wraps current block in blockquote, or lifts it out. |
-| `toggleCodeBlock` | `"toggleCodeBlock"` | none | Sets block type to `code_block`, or back to paragraph. |
+| `toggleCodeBlock` | `"toggleCodeBlock"` | none | Sets the selected textblocks to `code_block`, or back to paragraphs when they all already are. |
 | `wrapBulletList` | `"wrapBulletList"` | none | Wraps selection in bullet list. |
 | `wrapOrderedList` | `"wrapOrderedList"` | none | Wraps selection in ordered list. |
 | `liftListItem` | `"liftListItem"` | none | Lifts current list item one level. |
 | `sinkListItem` | `"sinkListItem"` | none | Sinks current list item one level. |
-| `setLink` | `"setLink"` | `LinkAttributes` | Applies link mark to non-empty selection. |
-| `unsetLink` | `"unsetLink"` | none | Removes link mark in selection range. |
+| `setLink` | `"setLink"` | `LinkAttributes` | Applies link mark to non-empty selection. Returns `false` for an unsafe `href` (see `isSafeLinkHref`). |
+| `unsetLink` | `"unsetLink"` | none | Removes the link around the cursor (empty selection) or the links in the selection. Returns `false` when there is none. |
 | `insertHorizontalRule` | `"insertHorizontalRule"` | none | Inserts `horizontal_rule` node at selection. |
 | `insertHardBreak` | `"insertHardBreak"` | none | Inserts `hard_break` node at selection. |
 | `undo` | `"undo"` | none | Executes history undo. |

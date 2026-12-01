@@ -1,4 +1,4 @@
-import { lexionStatusBarStyles } from "@lexion-rte/core";
+import { lexionStatusBarStyles } from "./status-bar.js";
 
 export interface LexionWebEditorStyleInjectionOptions {
   readonly document?: Document;
