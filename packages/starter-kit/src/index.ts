@@ -13,7 +13,6 @@ export {
   CodeBlock,
   Heading,
   HorizontalRule,
-  Image,
   ListItem,
   OrderedList,
   starterKitNodeSpecs
@@ -59,6 +58,8 @@ export type {
   TextStyleOptions,
   TextAlignment
 } from "./extensions/text-formatting.js";
+export { Image, createImageNodeSpec, imageNodeSpec, isSafeImageSrc } from "./extensions/image.js";
+export type { ImageAttributes, ImageOptions } from "./extensions/image.js";
 export { TaskItem, TaskList } from "./extensions/task-list.js";
 export type { TaskItemOptions, TaskListOptions } from "./extensions/task-list.js";
 export { Mention } from "./extensions/mention.js";

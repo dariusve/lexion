@@ -1,0 +1,367 @@
+import type { Node as DocNode, NodeSpec, NodeType } from "prosemirror-model";
+import { Plugin, PluginKey, type EditorState } from "prosemirror-state";
+import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
+import { Node } from "@lexion-rte/core";
+
+import {
+  getNodeType,
+  withHTMLAttributes,
+  type HTMLAttributesOptions
+} from "../extension-helpers.js";
+
+/** Attributes of the image node. */
+export interface ImageAttributes {
+  readonly src: string;
+  readonly alt?: string | null;
+  readonly title?: string | null;
+}
+
+export interface ImageOptions extends HTMLAttributesOptions {
+  /** Inline image (inside paragraphs) or a block of its own. Default `true` (inline). */
+  readonly inline: boolean;
+  /** Accept `data:image/…;base64` sources. Default `false`. */
+  readonly allowBase64: boolean;
+  /**
+   * Uploads a pasted, dropped or `uploadImage`-inserted file and resolves to its URL. A
+   * placeholder is shown at the insert position meanwhile. Default `null`: files are not
+   * handled.
+   */
+  readonly upload: ((file: File) => Promise<string>) | null;
+  /** MIME types `upload` accepts; `type/*` wildcards work. Default `["image/*"]`. */
+  readonly allowedMimeTypes: readonly string[];
+  /** Called when `upload` rejects or resolves to an unsafe URL. The placeholder is removed. */
+  readonly onUploadError: ((error: unknown, file: File) => void) | null;
+}
+
+// C0 controls, space, DEL and C1 controls; see `isSafeLinkHref`.
+const ignoredUrlCharacters = /[\u0000- \u007f-\u009f]/g;
+const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
+// Raster formats only: an SVG data URL is left out on purpose.
+const base64ImagePattern = /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp);base64,[a-z0-9+/=]+$/i;
+
+/**
+ * Returns `true` when `src` is safe as an image source: a relative URL, an `http:` /
+ * `https:` URL, or (with `allowBase64`) a base64 `data:image/png|jpeg|gif|webp|avif|bmp`
+ * URL. Case, whitespace and control characters do not get around the check.
+ */
+export const isSafeImageSrc = (src: unknown, { allowBase64 = false } = {}): boolean => {
+  if (typeof src !== "string") {
+    return false;
+  }
+  const normalized = src.replace(ignoredUrlCharacters, "");
+  if (normalized.length === 0) {
+    return false;
+  }
+  const scheme = schemePattern.exec(normalized)?.[1]?.toLowerCase();
+  if (scheme === undefined) {
+    return true;
+  }
+  if (scheme === "http" || scheme === "https") {
+    return true;
+  }
+  return scheme === "data" && allowBase64 && base64ImagePattern.test(normalized);
+};
+
+const stringOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
+/**
+ * The image node spec: `img[src]` with `src`, `alt`, `title`. Images with an unsafe `src`
+ * are dropped when parsed, and an unsafe `src` is never written to the DOM.
+ */
+export const createImageNodeSpec = ({
+  inline = true,
+  allowBase64 = false
+}: { readonly inline?: boolean; readonly allowBase64?: boolean } = {}): NodeSpec => ({
+  inline,
+  group: inline ? "inline" : "block",
+  draggable: true,
+  attrs: {
+    src: { validate: "string" },
+    alt: { default: null, validate: "string|null" },
+    title: { default: null, validate: "string|null" }
+  },
+  parseDOM: [
+    {
+      tag: "img[src]",
+      getAttrs: (dom) => {
+        const src = dom.getAttribute("src");
+        if (!isSafeImageSrc(src, { allowBase64 })) {
+          return false;
+        }
+        return { src, alt: dom.getAttribute("alt"), title: dom.getAttribute("title") };
+      }
+    }
+  ],
+  toDOM: (node) => {
+    const attributes: Record<string, string> = {};
+    const src = node.attrs["src"] as unknown;
+    if (typeof src === "string" && isSafeImageSrc(src, { allowBase64 })) {
+      attributes["src"] = src;
+    }
+    const alt = stringOrNull(node.attrs["alt"]);
+    const title = stringOrNull(node.attrs["title"]);
+    if (alt !== null) {
+      attributes["alt"] = alt;
+    }
+    if (title !== null) {
+      attributes["title"] = title;
+    }
+    return ["img", attributes];
+  }
+});
+
+/** The default (inline, no base64) image spec, shared so default schemas stay compatible. */
+export const imageNodeSpec: NodeSpec = createImageNodeSpec();
+
+const isAllowedFile = (file: File, allowedMimeTypes: readonly string[]): boolean =>
+  allowedMimeTypes.some((allowed) => {
+    const pattern = allowed.toLowerCase();
+    const type = file.type.toLowerCase();
+    return pattern.endsWith("/*") ? type.startsWith(pattern.slice(0, -1)) : type === pattern;
+  });
+
+const filesOf = (list: FileList | null | undefined, options: ImageOptions): File[] =>
+  Array.from(list ?? []).filter((file) => isAllowedFile(file, options.allowedMimeTypes));
+
+interface Upload {
+  readonly id: object;
+  readonly file: File;
+  /** Files uploaded together share a batch; `index` keeps their order. */
+  readonly batch: object;
+  readonly index: number;
+}
+
+interface UploadMeta {
+  readonly add?: { readonly upload: Upload; readonly pos: number };
+  /** Removes a placeholder; `inserted` is the range its image went to, if any. */
+  readonly remove?: {
+    readonly upload: Upload;
+    readonly inserted?: { readonly from: number; readonly to: number };
+  };
+}
+
+const uploadKey = new PluginKey<DecorationSet>("lexion-image-upload");
+
+const placeholder = (pos: number, upload: Upload): Decoration =>
+  Decoration.widget(
+    pos,
+    (view) => {
+      const element = view.dom.ownerDocument.createElement("span");
+      element.className = "lexion-image-uploading";
+      element.setAttribute("data-uploading", upload.file.name);
+      element.setAttribute("role", "status");
+      element.setAttribute("aria-label", `Uploading ${upload.file.name}`);
+      return element;
+    },
+    // Text typed at the placeholder goes after it.
+    { upload, side: -1 }
+  );
+
+const uploadOf = (decoration: Decoration): Upload => (decoration.spec as { upload: Upload }).upload;
+
+const findPlaceholder = (state: EditorState, id: object): number | null => {
+  const found = uploadKey
+    .getState(state)
+    ?.find(undefined, undefined, (spec) => (spec as { upload?: Upload }).upload?.id === id);
+  return found?.[0]?.from ?? null;
+};
+
+const applyUploadMeta = (set: DecorationSet, meta: UploadMeta, doc: DocNode): DecorationSet => {
+  if (meta.add) {
+    return set.add(doc, [placeholder(meta.add.pos, meta.add.upload)]);
+  }
+  if (!meta.remove) {
+    return set;
+  }
+  const { upload, inserted } = meta.remove;
+  let next = set.remove(set.find(undefined, undefined, (spec) => spec["upload"] === upload));
+  if (inserted) {
+    // Later files of the same batch waiting at the same spot stay after this image.
+    const later = next.find(inserted.from, inserted.from, (spec) => {
+      const other = spec["upload"] as Upload | undefined;
+      return other?.batch === upload.batch && other.index > upload.index;
+    });
+    // Built before `remove()`, which clears the array it is given.
+    const moved = later.map((decoration) => placeholder(inserted.to, uploadOf(decoration)));
+    next = next.remove(later).add(doc, moved);
+  }
+  return next;
+};
+
+const createUploadPlugin = (
+  handlers: Pick<NonNullable<Plugin["props"]>, "handlePaste" | "handleDrop">
+): Plugin<DecorationSet> =>
+  new Plugin<DecorationSet>({
+    key: uploadKey,
+    state: {
+      init: () => DecorationSet.empty,
+      apply: (tr, set) => {
+        const next = set.map(tr.mapping, tr.doc);
+        const meta = tr.getMeta(uploadKey) as UploadMeta | undefined;
+        return meta ? applyUploadMeta(next, meta, tr.doc) : next;
+      }
+    },
+    props: {
+      ...handlers,
+      decorations: (state) => uploadKey.getState(state)
+    }
+  });
+
+/** Uploads `files` with a placeholder at `pos` each, inserting the images as they resolve. */
+const uploadFiles = (
+  view: EditorView,
+  files: readonly File[],
+  pos: number,
+  imageType: NodeType,
+  options: ImageOptions
+): void => {
+  const uploadFile = options.upload;
+  if (!uploadFile) {
+    return;
+  }
+  const batch = {};
+  files.forEach((file, index) => {
+    const upload: Upload = { id: {}, file, batch, index };
+    view.dispatch(
+      view.state.tr.setMeta(uploadKey, { add: { upload, pos } }).setMeta("addToHistory", false)
+    );
+    const finish = (src: string | null, error?: unknown): void => {
+      if (view.isDestroyed) {
+        return;
+      }
+      const at = findPlaceholder(view.state, upload.id);
+      if (at === null) {
+        // The placeholder's content was deleted: drop the image.
+        return;
+      }
+      const tr = view.state.tr;
+      if (src !== null && isSafeImageSrc(src, options)) {
+        tr.replaceRangeWith(at, at, imageType.create({ src }));
+        const inserted = { from: tr.mapping.map(at, -1), to: tr.mapping.map(at, 1) };
+        view.dispatch(tr.setMeta(uploadKey, { remove: { upload, inserted } }));
+        return;
+      }
+      view.dispatch(tr.setMeta(uploadKey, { remove: { upload } }).setMeta("addToHistory", false));
+      options.onUploadError?.(error ?? new Error(`Unsafe image URL: ${String(src)}`), file);
+    };
+    uploadFile(file).then(
+      (src) => {
+        finish(typeof src === "string" ? src : null);
+      },
+      (error: unknown) => {
+        finish(null, error ?? new Error("Image upload failed"));
+      }
+    );
+  });
+};
+
+const toFileArray = (input: unknown): File[] =>
+  (Array.isArray(input) ? input : [input]).filter(
+    (item): item is File => typeof File !== "undefined" && item instanceof File
+  );
+
+/**
+ * Image node (`src`, `alt`, `title`), inline by default. `setImage({ src, alt, title })`
+ * inserts one when `src` is safe (see `isSafeImageSrc`). With an `upload` option, pasted
+ * and dropped image files (and `uploadImage(file)`) are uploaded and inserted:
+ *
+ * ```ts
+ * Image.configure({ upload: async (file) => (await api.upload(file)).url })
+ * ```
+ */
+export const Image = Node.create<ImageOptions>({
+  name: "image",
+  addOptions: () => ({
+    inline: true,
+    allowBase64: false,
+    upload: null,
+    allowedMimeTypes: ["image/*"],
+    onUploadError: null,
+    HTMLAttributes: {}
+  }),
+  spec: ({ options }) =>
+    withHTMLAttributes(
+      options.inline && !options.allowBase64 ? imageNodeSpec : createImageNodeSpec(options),
+      options.HTMLAttributes
+    ),
+  addCommands: ({ name, options }) => ({
+    setImage: (context, attributes) => {
+      const attrs = (attributes ?? {}) as Partial<ImageAttributes>;
+      if (!isSafeImageSrc(attrs.src, options)) {
+        return false;
+      }
+      const image = getNodeType(name, context.schema).create({
+        src: attrs.src,
+        alt: stringOrNull(attrs.alt),
+        title: stringOrNull(attrs.title)
+      });
+      try {
+        const tr = context.state.tr.replaceSelectionWith(image).scrollIntoView();
+        context.dispatch?.(tr);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    uploadImage: (context, input) => {
+      const view = context.editor.view;
+      const files = toFileArray(input).filter((file) =>
+        isAllowedFile(file, options.allowedMimeTypes)
+      );
+      if (!options.upload || !view || files.length === 0) {
+        return false;
+      }
+      if (context.dispatch) {
+        let tr = context.state.tr;
+        if (!tr.selection.empty) {
+          tr = tr.deleteSelection();
+          context.dispatch(tr);
+        }
+        uploadFiles(view, files, tr.selection.from, getNodeType(name, context.schema), options);
+      }
+      return true;
+    }
+  }),
+  addEditorPlugins: ({ name, schema, options }) => {
+    if (!options.upload) {
+      return [];
+    }
+    const imageType = getNodeType(name, schema);
+    return [
+      createUploadPlugin({
+        handlePaste: (view, event) => {
+          const files = filesOf(event.clipboardData?.files, options);
+          if (files.length === 0) {
+            return false;
+          }
+          event.preventDefault();
+          if (!view.state.selection.empty) {
+            view.dispatch(view.state.tr.deleteSelection());
+          }
+          uploadFiles(view, files, view.state.selection.from, imageType, options);
+          return true;
+        },
+        handleDrop: (view, event, _slice, moved) => {
+          const files = moved ? [] : filesOf(event.dataTransfer?.files, options);
+          if (files.length === 0) {
+            return false;
+          }
+          event.preventDefault();
+          const pos =
+            view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ??
+            view.state.selection.from;
+          uploadFiles(view, files, pos, imageType, options);
+          return true;
+        }
+      })
+    ];
+  }
+});
+
+// Typed `editor.execute()` / `editor.commands` for the image commands.
+declare module "@lexion-rte/core" {
+  interface LexionCommands {
+    setImage: [attributes: ImageAttributes];
+    uploadImage: [files: File | readonly File[]];
+  }
+}
