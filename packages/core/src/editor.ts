@@ -2,6 +2,7 @@ import type { Node as DocNode, Schema } from "prosemirror-model";
 import { EditorState, type Plugin, type Transaction } from "prosemirror-state";
 
 import { resolveBrandingStatusItem } from "./branding.js";
+import { combineTransactions, type ChainStep } from "./command-chain.js";
 import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 import {
   composeSchema,
@@ -9,7 +10,13 @@ import {
   flattenExtensions,
   sortExtensionsByPriority
 } from "./schema-composition.js";
+import {
+  getAttributes as getAttributesInState,
+  isActive as isActiveInState
+} from "./state-helpers.js";
 import type {
+  CanCommands,
+  ChainedCommands,
   CommandHandler,
   CommandMap,
   EditorCommandContext,
@@ -24,9 +31,27 @@ import type {
   LexionStorage,
   PluginFactoryContext,
   PluginLifecycleContext,
+  SingleCommands,
   StatusBarContext,
   LexionStatusBarItem
 } from "./types.js";
+
+/**
+ * An object whose properties are command functions made by `forCommand(name)`, plus
+ * `fixed` members. `then` and symbol keys stay undefined so it is not mistaken for a promise.
+ */
+const createCommandProxy = <T extends object>(
+  forCommand: (name: string) => (...args: readonly unknown[]) => unknown,
+  fixed: Readonly<Record<string, unknown>> = {}
+): T =>
+  new Proxy(fixed, {
+    get: (target, property) => {
+      if (typeof property !== "string" || property === "then") {
+        return undefined;
+      }
+      return property in target ? target[property] : forCommand(property);
+    }
+  }) as T;
 
 export class LexionEditor implements LexionEditorContract {
   private readonly _schema: Schema;
@@ -166,9 +191,22 @@ export class LexionEditor implements LexionEditorContract {
   /**
    * Returns whether `command` could run in the current state. The handler runs without
    * `dispatch`, so nothing changes. Returns `false` for unknown commands instead of throwing.
+   * Without arguments, returns dry-run versions of the commands (`can().toggleBold()`,
+   * `can().chain()…run()`).
    */
-  public can<C extends string>(command: C, ...args: LexionCommandArgs<C>): boolean {
+  public can<C extends string>(command: C, ...args: LexionCommandArgs<C>): boolean;
+  public can(): CanCommands;
+  public can(command?: string, ...args: readonly unknown[]): boolean | CanCommands {
     this.assertNotDestroyed();
+    if (command === undefined) {
+      return createCommandProxy<CanCommands>(
+        (name) =>
+          (...commandArgs: readonly unknown[]) =>
+            this.can(name, ...(commandArgs as LexionCommandArgs<string>)),
+        { chain: () => this.createChain(true) }
+      );
+    }
+
     const handler = this.commandMap.get(command);
     if (!handler) {
       return false;
@@ -180,7 +218,31 @@ export class LexionEditor implements LexionEditorContract {
       state: this._state
     };
 
-    return handler(context, ...(args as readonly unknown[]));
+    return handler(context, ...args);
+  }
+
+  public get commands(): SingleCommands {
+    this.assertNotDestroyed();
+    return createCommandProxy<SingleCommands>(
+      (name) =>
+        (...args: readonly unknown[]) =>
+          this.execute(name, ...(args as LexionCommandArgs<string>))
+    );
+  }
+
+  public chain(): ChainedCommands {
+    this.assertNotDestroyed();
+    return this.createChain(false);
+  }
+
+  public isActive(name: string, attributes?: Readonly<Record<string, unknown>>): boolean {
+    this.assertNotDestroyed();
+    return isActiveInState(this._state, name, attributes);
+  }
+
+  public getAttributes(name: string): Record<string, unknown> {
+    this.assertNotDestroyed();
+    return getAttributesInState(this._state, name);
   }
 
   public registerCommand(name: string, command: CommandHandler): void {
@@ -291,6 +353,75 @@ export class LexionEditor implements LexionEditorContract {
     }
     this.updateListeners.clear();
     this.destroyed = true;
+  }
+
+  private createChain(dryRun: boolean): ChainedCommands {
+    const queue: Array<{ readonly name: string; readonly args: readonly unknown[] }> = [];
+    let ran = false;
+    const chain: ChainedCommands = createCommandProxy<ChainedCommands>(
+      (name) =>
+        (...args: readonly unknown[]) => {
+          queue.push({ name, args });
+          return chain;
+        },
+      {
+        command: (name: string, ...args: readonly unknown[]) => {
+          queue.push({ name, args });
+          return chain;
+        },
+        run: () => {
+          if (ran) {
+            throw new Error("A command chain can only run once");
+          }
+          ran = true;
+          return this.runChain(queue, dryRun);
+        }
+      }
+    );
+    return chain;
+  }
+
+  /**
+   * Runs `queue` in order, each command on the state the previous ones produced. Unless
+   * `dryRun`, the resulting transactions are dispatched as one (see `combineTransactions`).
+   */
+  private runChain(
+    queue: ReadonlyArray<{ readonly name: string; readonly args: readonly unknown[] }>,
+    dryRun: boolean
+  ): boolean {
+    this.assertNotDestroyed();
+    const startState = this._state;
+    let state = startState;
+    const steps: ChainStep[] = [];
+    let succeeded = true;
+
+    for (const { name, args } of queue) {
+      const handler = this.commandMap.get(name);
+      if (!handler) {
+        if (dryRun) {
+          succeeded = false;
+          continue;
+        }
+        throw new Error(`Unknown command: ${name}`);
+      }
+
+      const context: EditorCommandContext = {
+        editor: this,
+        schema: this._schema,
+        state,
+        dispatch: (transaction: Transaction): void => {
+          const result = state.applyTransaction(transaction);
+          steps.push({ transaction, appended: result.transactions.slice(1) });
+          state = result.state;
+        }
+      };
+      succeeded = handler(context, ...args) && succeeded;
+    }
+
+    if (!dryRun && steps.length > 0) {
+      this.dispatchTransaction(combineTransactions(startState, steps, state));
+    }
+    return succeeded;
   }
 
   private assertNotDestroyed(): void {
