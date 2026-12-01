@@ -1,5 +1,29 @@
 # @lexion-rte/tools
 
+## 0.1.7
+
+### Patch Changes
+
+- 52e08ff: Relicense the community packages from GPL-3.0-or-later to MIT, so they can be used in proprietary applications. Each package now ships its own `LICENSE` file. Earlier releases keep their GPL license. Premium packages and services remain available under separate commercial terms.
+- 4ecf830: Security: inert HTML parsing and a link URL allowlist.
+
+  **`@lexion-rte/tools`**
+
+  - `fromHTML` now parses into an inert document (`document.implementation.createHTMLDocument()`) instead of setting `innerHTML` on an element of the live document. In browsers the old code ran `<img src=x onerror=...>` handlers even on a detached element. `toHTML` also serializes through an inert document.
+
+  **`@lexion-rte/starter-kit`**
+
+  - New `isSafeLinkHref(href, allowedProtocols?)` (plus `defaultAllowedLinkProtocols` and `linkMarkSpec`). Allowed by default: `http:`, `https:`, `mailto:`, `tel:`, relative URLs and `#fragment` links. The protocol check ignores case, whitespace and control characters.
+  - **Behavior change:** the `link` mark uses the allowlist. Parsed/pasted links with an unsafe `href` (`javascript:`, `data:`, `vbscript:`, ...) are dropped and their text is kept, and `toDOM` never writes an unsafe `href` (the `<a>` is rendered without it), including for documents loaded with `setJSON()`.
+  - **Behavior change:** `setLink` returns `false` and does not dispatch for an unsafe `href`.
+
+- 350bf23: Internal dependencies are published as compatible ranges (`workspace:^` → `^x.y.z`) instead of exact versions, so e.g. `@lexion-rte/vue2` no longer pins an older `@lexion-rte/web` than the latest compatible release.
+- Updated dependencies [4ecf830]
+- Updated dependencies [52e08ff]
+- Updated dependencies [584ab35]
+- Updated dependencies [350bf23]
+  - @lexion-rte/core@0.3.0
+
 ## 0.1.6
 
 ### Patch Changes
