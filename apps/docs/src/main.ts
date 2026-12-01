@@ -1,48 +1,100 @@
+import "remixicon/fonts/remixicon.css";
 import { categoryOrder, pages } from "./content.js";
+import type { Demo } from "./examples/demo.js";
+import { examples } from "./examples/index.js";
 import { renderMarkdown } from "./markdown.js";
 import logo from "../../../assets/images/logo.png";
 import "./styles.css";
 
-const app = document.getElementById("app");
+const appElement = document.getElementById("app");
 
-if (!app) {
+if (!appElement) {
   throw new Error("Missing #app root element");
 }
 
+const app: HTMLElement = appElement;
+
 const pagesById = new Map(pages.map((page) => [page.id, page]));
+const examplesById = new Map(examples.map((example) => [example.id, example]));
+let activeDemo: Demo | null = null;
+let mountToken = 0;
+
+const escapeHTML = (value: string): string =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const defaultPageId = pages[0]?.id ?? "";
 
 function getActivePageId(): string {
   const hash = window.location.hash.slice(1);
-  return pagesById.has(hash) ? hash : defaultPageId;
+  return pagesById.has(hash) || examplesById.has(hash) ? hash : defaultPageId;
+}
+
+function renderExamplesNav(activePageId: string): string {
+  const links = examples
+    .map((example) => {
+      const activeClass = example.id === activePageId ? "is-active" : "";
+      return `<a href="#${example.id}" class="nav-link ${activeClass}">${example.title}</a>`;
+    })
+    .join("");
+  return `
+    <section class="nav-group">
+      <h2>Live Examples</h2>
+      <div class="nav-links">${links}</div>
+    </section>
+  `;
 }
 
 function renderNav(activePageId: string): string {
-  return categoryOrder
-    .map((category) => {
-      const categoryPages = pages.filter((page) => page.category === category);
-      if (categoryPages.length === 0) {
-        return "";
-      }
+  return (
+    renderExamplesNav(activePageId) +
+    categoryOrder
+      .map((category) => {
+        const categoryPages = pages.filter((page) => page.category === category);
+        if (categoryPages.length === 0) {
+          return "";
+        }
 
-      const links = categoryPages
-        .map((page) => {
-          const activeClass = page.id === activePageId ? "is-active" : "";
-          return `<a href="#${page.id}" class="nav-link ${activeClass}">${page.title}</a>`;
-        })
-        .join("");
+        const links = categoryPages
+          .map((page) => {
+            const activeClass = page.id === activePageId ? "is-active" : "";
+            return `<a href="#${page.id}" class="nav-link ${activeClass}">${page.title}</a>`;
+          })
+          .join("");
 
-      return `
+        return `
         <section class="nav-group">
           <h2>${category}</h2>
           <div class="nav-links">${links}</div>
         </section>
       `;
-    })
-    .join("");
+      })
+      .join("")
+  );
+}
+
+function renderExample(activePageId: string): string | null {
+  const example = examplesById.get(activePageId);
+  if (!example) {
+    return null;
+  }
+  return `
+    <header class="doc-header">
+      <h1>${example.title}</h1>
+      <p>${example.summary}</p>
+      <p class="doc-source">Source: <code>apps/docs/src/examples/${example.id.replace(/^example-/, "")}.ts</code></p>
+    </header>
+    <section class="demo" id="demo-host"></section>
+    <section class="doc-content">
+      <h2>Code</h2>
+      <pre><code>${escapeHTML(example.source)}</code></pre>
+    </section>
+  `;
 }
 
 function renderPage(activePageId: string): string {
+  const exampleHTML = renderExample(activePageId);
+  if (exampleHTML !== null) {
+    return exampleHTML;
+  }
   const page = pagesById.get(activePageId);
   if (!page) {
     return "<p>Document not found.</p>";
@@ -59,6 +111,8 @@ function renderPage(activePageId: string): string {
 }
 
 function mount(): void {
+  activeDemo?.destroy();
+  activeDemo = null;
   const activePageId = getActivePageId();
   app.innerHTML = `
     <main class="page">
@@ -75,6 +129,19 @@ function mount(): void {
       </div>
     </main>
   `;
+  const demoHost = document.getElementById("demo-host");
+  const example = examplesById.get(activePageId);
+  if (demoHost && example) {
+    const token = (mountToken += 1);
+    demoHost.textContent = "Loading example…";
+    void example.load().then((module) => {
+      // Ignore a load that finished after the user moved to another page.
+      if (token === mountToken && demoHost.isConnected) {
+        demoHost.textContent = "";
+        activeDemo = module.mount(demoHost);
+      }
+    });
+  }
 }
 
 if (defaultPageId && !window.location.hash) {

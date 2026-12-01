@@ -12,5 +12,15 @@
   "devDependencies": {
     "typescript": "^5.7.3",
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@lexion-rte/core": "workspace:*",
+    "@lexion-rte/starter-kit": "workspace:*",
+    "@lexion-rte/tools": "workspace:*",
+    "@lexion-rte/ui": "workspace:*",
+    "@lexion-rte/web": "workspace:*",
+    "highlight.js": "^11.11.1",
+    "lowlight": "^3.3.0",
+    "remixicon": "^4.6.0"
   }
 }

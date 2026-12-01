@@ -231,3 +231,130 @@ body {
     position: static;
   }
 }
+
+/* Live examples */
+.demo {
+  margin: 1rem 0 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.demo-controls:empty {
+  display: none;
+}
+
+.demo-button,
+.demo-output-tab {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.demo-button:hover,
+.demo-output-tab:hover {
+  background: #f1f5f9;
+}
+
+.demo-output-tab.is-active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+
+.demo-textarea {
+  width: 100%;
+  min-height: 10rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.demo-editor .ProseMirror {
+  min-height: 10rem;
+  padding: 0.75rem 1rem 0.75rem 2.25rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.demo-editor .ProseMirror:focus-within {
+  border-color: #6366f1;
+}
+
+.demo-editor .ProseMirror mark {
+  background: #fef08a;
+}
+
+.demo-editor .ProseMirror .mention {
+  color: #4338ca;
+  background: #eef2ff;
+  border-radius: 4px;
+  padding: 0 0.15em;
+}
+
+.demo-editor .ProseMirror pre {
+  background: #f6f8fa;
+  padding: 0.75rem;
+  border-radius: 6px;
+}
+
+.demo-editor .ProseMirror.focus-mode > :not(.has-focus) {
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+
+.demo-status {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.demo-output {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.demo-output-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  background: #1e293b;
+}
+
+.demo-output-tabs .demo-output-tab {
+  background: transparent;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+.demo-output-tabs .demo-output-tab.is-active {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.demo-output-body {
+  margin: 0;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
