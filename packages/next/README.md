@@ -42,7 +42,10 @@ import type { JSONDocument } from "@lexion-rte/core";
 import { LexionNextEditorView } from "@lexion-rte/next";
 
 export default function EditorPage() {
-  const [value, setValue] = useState<JSONDocument | undefined>(undefined);
+  const [value, setValue] = useState<JSONDocument>({
+    type: "doc",
+    content: [{ type: "paragraph" }]
+  });
 
   return (
     <LexionNextEditorView
@@ -53,7 +56,11 @@ export default function EditorPage() {
 }
 ```
 
+## Node Views
+
+`ReactNodeViewRenderer`, `NodeViewWrapper` and `NodeViewContent` are re-exported from `@lexion-rte/react`, so node views can be written without a second import. See the [React README](../react/README.md#node-views-with-react-components).
+
 ## Notes
 
 - Keep `"use client"` at the top of files that render the component.
-- Component props are the same as `@lexion-rte/react` `LexionEditorViewProps`.
+- Component props are the same as `@lexion-rte/react` `LexionEditorViewProps`, including `editor` for an editor you create with your own extensions.

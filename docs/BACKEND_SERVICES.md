@@ -6,8 +6,11 @@ Fastify service for editor-related server operations.
 
 This app is currently a neutral developer service. If commercial APIs are added later, entitlement checks should be enforced at the route or service layer rather than in editor core packages.
 
+Every route uses an editor with the starter kit (`starterKitExtension`), so documents must fit the starter-kit schema.
+
 ### Endpoints
 - `GET /health`
+  - response: `{ "status": "ok", "service": "api" }`
 - `POST /documents/from-text`
   - body: `{ "text": string }`
   - response: `{ "document": JSONDocument }`
@@ -26,11 +29,18 @@ This app is currently a neutral developer service. If commercial APIs are added 
 
 HTML conversion uses `@lexion-rte/tools` without a browser DOM (no jsdom).
 
+### Errors
+A malformed body, a document the schema does not allow (`Invalid document: …`) or an unknown command returns `400` with `{ "error": string }`.
+
 ### Run
 ```bash
+pnpm dev:api
+# or
 pnpm --filter @lexion-rte/api build
 pnpm --filter @lexion-rte/api start
 ```
+
+The server listens on `0.0.0.0:3001`; set `PORT` and `HOST` to change it.
 
 ## Commercial Services
 

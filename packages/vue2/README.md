@@ -33,7 +33,7 @@ pnpm add @lexion-rte/vue2 vue@^2.7.0
 - `destroy()`
 - `editor` getter
 
-Options also accept `ariaLabel` / `ariaLabelledBy` (set at creation) for the accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`. `onChange` fires only when the document changes; values set through `value` / `update()` are not echoed back.
+Creation options: `editor?` (a `LexionEditor` you created, e.g. with extra extensions; without it an internal editor with the starter kit is created, and a passed editor is never destroyed by the adapter), `value?` (controlled), `defaultValue?`, `readOnly?`, `onChange?(value, editor)`, `onReady?(editor)`, and `ariaLabel` / `ariaLabelledBy` (set at creation) for the accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"` (default "Rich text editor"). `onChange` fires only when the document changes; values set through `value` / `update()` are not echoed back.
 
 ## Vue 2 Options API Example
 

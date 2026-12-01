@@ -11,11 +11,10 @@ If you do not want your contribution used this way, do not submit it.
 
 ```sh
 pnpm install
-pnpm build:packages   # needed before running sample apps, not before tests
 pnpm test             # Vitest resolves @lexion-rte/* to package sources, no build needed
 ```
 
-Run a sample app with `pnpm dev:<name>-sample` (for example `pnpm dev:react-sample`).
+Run a sample app with `pnpm dev:<name>-sample` (for example `pnpm dev:react-sample`). Samples also load package sources, so no build is needed first.
 
 ## Checks
 

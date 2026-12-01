@@ -55,6 +55,10 @@ const value = ref<JSONDocument | undefined>(undefined);
 - `change`
 - `ready`
 
+## Node Views
+
+`VueNodeViewRenderer`, `NodeViewWrapper` and `NodeViewContent` are re-exported from `@lexion-rte/vue`. See the [Vue README](../vue/README.md#node-views-with-vue-components).
+
 ## Notes
 
 - Wrap with `<ClientOnly>` to avoid SSR DOM constraints.

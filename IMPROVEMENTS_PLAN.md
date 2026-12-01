@@ -1,5 +1,7 @@
 # Improvements Plan
 
+> **Status: complete (2026-11-23).** This is a historical record of that review. Later changes are described in each package's `CHANGELOG.md` and in `.changeset/`; some file names below have since moved.
+
 Source: project review on 2026-11-23. Baseline at review time: `pnpm lint`, `pnpm build:packages` and `pnpm test` (22 tests) all passed. Two bugs were confirmed by reproduction (P0 below).
 
 Tasks are grouped into phases in the order they should be done. Each task lists the files involved and what "done" means.
@@ -135,7 +137,7 @@ File: `.github/workflows/release.yml`
 - [x] Stop committing `wiki/` (it is generated from `docs/` by `wiki-sync.yml`); add it to `.gitignore`
 - [x] Remove or move root strays: `playground-test.html`, `playground-test.extensions-shim.js` → `apps/playground` or delete — deleted; they imported the nonexistent `packages/extensions` and were broken
 - [x] Delete the local `.pnpm-store/` in the repo root (use the global store)
-- [x] Finish `TASK_LIST.md` verification items: manual sample-app test, final comparison against the reference StarterKit feature list — the comparison found no keyboard shortcuts (not even `Mod-z`) and no Markdown input rules; both were added (`packages/starter-kit/src/shortcuts.ts`). Remaining gaps are listed in `TASK_LIST.md`
+- [x] Finish `TASK_LIST.md` verification items: manual sample-app test, final comparison against the reference StarterKit feature list — the comparison found no keyboard shortcuts (not even `Mod-z`) and no Markdown input rules; both were added (now declared by each starter-kit extension in `packages/starter-kit/src/extensions/`). The remaining gaps were tracked in a local task list and have since been closed by the starter-kit split and the opt-in extensions
 - [x] Add a short "Contributing / dev setup" section: Node version (add `.nvmrc` / `engines`), pnpm version
 
 ---
@@ -167,7 +169,7 @@ File: `packages/ui/src/index.ts` (1,317 lines)
 
 ## Status
 
-All phases are complete as of 2026-11-23. Follow-ups found along the way are in `TASK_LIST.md` (starter-kit gaps).
+All phases are complete as of 2026-11-23.
 
 ## Suggested execution order
 
