@@ -26,7 +26,18 @@ export interface TaskItemOptions extends HTMLAttributesOptions {
    * the change. Default: not toggleable.
    */
   readonly onReadOnlyChecked: ((node: DocNode, checked: boolean) => boolean) | null;
+  /**
+   * Accessible name of an item's checkbox (`aria-label`); the checked state is announced
+   * separately. Default: `Task: <first line of the item>`, or `Task` when it is empty.
+   */
+  readonly checkboxLabel: (node: DocNode) => string;
 }
+
+/** Default `TaskItemOptions.checkboxLabel`. */
+export const taskCheckboxLabel = (node: DocNode): string => {
+  const text = (node.firstChild?.textContent ?? "").trim();
+  return text ? `Task: ${text}` : "Task";
+};
 
 /**
  * Checklist (`<ul data-type="taskList">`). Typing `[ ] ` or `[x] ` at the start of a line
@@ -136,6 +147,10 @@ class TaskItemView implements NodeView {
   private sync(): void {
     const checked = Boolean(this.node.attrs["checked"]);
     this.checkbox.checked = checked;
+    const label = this.options.checkboxLabel(this.node);
+    if (this.checkbox.getAttribute("aria-label") !== label) {
+      this.checkbox.setAttribute("aria-label", label);
+    }
     this.dom.dataset["checked"] = String(checked);
   }
 
@@ -167,7 +182,12 @@ const itemType = (name: string, schema: Parameters<typeof getNodeType>[1]): Node
 /** Task list item (`checked`). Enter splits, Tab / Shift-Tab indent and outdent. */
 export const TaskItem = Node.create<TaskItemOptions>({
   name: "task_item",
-  addOptions: () => ({ nested: true, onReadOnlyChecked: null, HTMLAttributes: {} }),
+  addOptions: () => ({
+    nested: true,
+    onReadOnlyChecked: null,
+    checkboxLabel: taskCheckboxLabel,
+    HTMLAttributes: {}
+  }),
   spec: ({ options }) =>
     withHTMLAttributes(
       {
@@ -189,9 +209,12 @@ export const TaskItem = Node.create<TaskItemOptions>({
             { contenteditable: "false" },
             [
               "input",
-              node.attrs["checked"]
-                ? { type: "checkbox", checked: "checked", disabled: "disabled" }
-                : { type: "checkbox", disabled: "disabled" }
+              {
+                type: "checkbox",
+                ...(node.attrs["checked"] ? { checked: "checked" } : {}),
+                disabled: "disabled",
+                "aria-label": options.checkboxLabel(node)
+              }
             ]
           ],
           ["div", 0]

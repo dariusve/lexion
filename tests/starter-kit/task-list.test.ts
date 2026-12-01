@@ -100,6 +100,7 @@ describe("TaskList / TaskItem schema", () => {
     expect(ul?.className).toBe("task-list");
     expect([...items].map((item) => item.getAttribute("data-checked"))).toEqual(["true", "false"]);
     expect(items[0]?.querySelector("input")?.hasAttribute("checked")).toBe(true);
+    expect(items[0]?.querySelector("input")?.getAttribute("aria-label")).toBe("Task: Buy milk");
 
     const parsed = SchemaDOMParser.fromSchema(editor.schema).parse(container);
     expect(parsed.toJSON()).toEqual(editor.getJSON());
@@ -118,6 +119,41 @@ describe("TaskList / TaskItem schema", () => {
 });
 
 describe("TaskItem node view", () => {
+  test("checkboxes are labelled with their task and follow edits", () => {
+    const { view } = mount({
+      type: "doc",
+      content: [
+        {
+          type: "task_list",
+          content: [
+            {
+              type: "task_item",
+              attrs: { checked: false },
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Buy milk" }] }]
+            },
+            { type: "task_item", attrs: { checked: true }, content: [{ type: "paragraph" }] }
+          ]
+        }
+      ]
+    });
+    expect(checkboxes(view).map((box) => box.getAttribute("aria-label"))).toEqual([
+      "Task: Buy milk",
+      "Task"
+    ]);
+    const end = view.state.doc.resolve(1 + 1 + 1 + "Buy milk".length);
+    view.dispatch(view.state.tr.insertText(" now", end.pos));
+    expect(checkboxes(view)[0]?.getAttribute("aria-label")).toBe("Task: Buy milk now");
+
+    const custom = mount(tasks(["x", false]), {
+      extensions: [
+        StarterKit,
+        TaskList,
+        TaskItem.configure({ checkboxLabel: (node) => `Erledigt: ${node.textContent}` })
+      ]
+    });
+    expect(checkboxes(custom.view)[0]?.getAttribute("aria-label")).toBe("Erledigt: x");
+  });
+
   test("clicking a checkbox toggles the item", () => {
     const { editor, view } = mount(tasks(["a", false], ["b", true]));
     const boxes = checkboxes(view);
