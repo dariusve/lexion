@@ -36,11 +36,11 @@ import {
   CodeBlock,
   Heading,
   HorizontalRule,
-  Image,
   ListItem,
   OrderedList,
   type HeadingOptions
 } from "./extensions/nodes.js";
+import { Image, type ImageOptions } from "./extensions/image.js";
 import type { HTMLAttributesOptions } from "./extension-helpers.js";
 
 /** `false` leaves the extension out; an object configures it. */
@@ -54,7 +54,7 @@ export interface StarterKitOptions {
   readonly horizontalRule?: Toggle<HTMLAttributesOptions>;
   readonly heading?: Toggle<HeadingOptions>;
   readonly codeBlock?: Toggle<HTMLAttributesOptions>;
-  readonly image?: Toggle<HTMLAttributesOptions>;
+  readonly image?: Toggle<ImageOptions>;
   readonly orderedList?: Toggle<HTMLAttributesOptions>;
   readonly bulletList?: Toggle<HTMLAttributesOptions>;
   readonly listItem?: Toggle<HTMLAttributesOptions>;

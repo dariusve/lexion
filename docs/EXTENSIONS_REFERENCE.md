@@ -13,6 +13,8 @@ This document is the canonical API reference for the Lexion extension packages.
 | `createStarterKitSchema` | `function` | Builds the starter-kit ProseMirror schema. |
 | `starterKitSchema` | `const` | Ready-to-use starter-kit schema instance. |
 | `starterKitExtension` | `const` | Alias of `StarterKit`. |
+| `isSafeImageSrc`, `imageNodeSpec`, `createImageNodeSpec` | `function` / `const` | Image `src` check (relative / `http(s):`, base64 raster `data:` only with `allowBase64`) and the image node spec. |
+| `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. |
 | `HeadingAttributes` | `type` | Heading command attribute type (`level: 1..6`). |
 | `LinkAttributes` | `type` | Link command attribute type (`href`, `title?`). |
 
@@ -46,6 +48,8 @@ This document is the canonical API reference for the Lexion extension packages.
 | `unsetLink` | `"unsetLink"` | none | Removes the link around the cursor (empty selection) or the links in the selection. Returns `false` when there is none. |
 | `insertHorizontalRule` | `"insertHorizontalRule"` | none | Inserts `horizontal_rule` node at selection. |
 | `insertHardBreak` | `"insertHardBreak"` | none | Inserts `hard_break` node at selection. |
+| — (`Image`) | `"setImage"` | `ImageAttributes` | Inserts an image at the selection. Returns `false` for an unsafe `src` (see `isSafeImageSrc`). |
+| — (`Image`) | `"uploadImage"` | `File \| File[]` | Uploads the files through the `upload` option with a placeholder at the selection, inserting each image when its upload resolves. `false` without `upload`, a mounted view or an allowed file. |
 | `undo` | `"undo"` | none | Executes history undo. |
 | `redo` | `"redo"` | none | Executes history redo. |
 
@@ -55,6 +59,7 @@ This document is the canonical API reference for the Lexion extension packages.
 | --- | --- |
 | `HeadingAttributes` | `{ level: 1 \| 2 \| 3 \| 4 \| 5 \| 6 }` |
 | `LinkAttributes` | `{ href: string; title?: string \| null }` |
+| `ImageAttributes` | `{ src: string; alt?: string \| null; title?: string \| null }` |
 
 ### Starter-Kit Example
 
