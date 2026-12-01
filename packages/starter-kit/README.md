@@ -149,6 +149,33 @@ The text is set as `data-placeholder` on the node (the document is not changed) 
 }
 ```
 
+## Mentions and Slash Commands
+
+`Mention` and `SlashCommands` are built on `createSuggestionPlugin`: while a trigger and query are typed (`@ad`, `/head`), they fetch items and hand them to a renderer. They are not part of `StarterKit`. `@lexion-rte/ui` has a ready-made popup (`createSuggestionMenu`); any framework component can be a renderer instead.
+
+```ts
+import { Mention, SlashCommands, StarterKit } from "@lexion-rte/starter-kit";
+import { createSuggestionMenu } from "@lexion-rte/ui";
+
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    Mention.configure({
+      items: async ({ query }) => searchUsers(query), // [{ id, label }]
+      render: createSuggestionMenu({ itemLabel: (user) => user.label })
+    }),
+    SlashCommands.configure({
+      render: createSuggestionMenu({ itemLabel: (item) => item.title, itemDescription: (item) => item.description })
+    })
+  ]
+});
+```
+
+- **`Mention`**: inline atom node `{ id, label }`, rendered as `<span class="mention" data-mention data-id data-label>@label</span>` (parsed back from that HTML). Options: `char` (`"@"`), `items`, `render`, `HTMLAttributes`, `suggestion` (behavior below). Picking inserts the node and a space.
+- **`SlashCommands`**: options `char` (`"/"`), `items` (default `defaultSlashCommandItems`: Text, Heading 1–3, Bullet list, Numbered list, Quote, Code block, Divider), `filter` (default: title contains the query or a keyword starts with it), `render`, `suggestion`. Each item is `{ title, description?, keywords?, icon?, command({ editor, range }) }`; the defaults replace the `/query` in the same undo step (`editor.chain().focus().deleteRange(range)…`).
+- **Behavior** (`suggestion` option, or `createSuggestionPlugin` directly): `allowSpaces` (`false`), `allowedPrefixes` (`[" "]`, so `name@example.com` does not trigger; `null` allows any), `startOfLine` (`false`), `decorationClass` (`"suggestion"`), `allow({ editor, state, range })`.
+- **Renderer** (`SuggestionRenderer`): `onStart` / `onUpdate` / `onExit` receive `{ editor, range, query, text, items, command(item), decorationNode, clientRect() }`; `onKeyDown({ view, event, range })` returns `true` to consume a key. Escape is handled by the plugin: it closes the suggestion until the trigger moves. Async `items` are supported; results of outdated queries are dropped.
+
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
