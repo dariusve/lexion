@@ -16,6 +16,7 @@ import { resolveBrandingStatusItem } from "./branding.js";
 import { combineTransactions, type ChainStep } from "./command-chain.js";
 import { createPasteRulesPlugin } from "./paste-rules.js";
 import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
+import { repairJSONDocument } from "./repair.js";
 import {
   composeSchema,
   contributesSchemaSpecs,
@@ -36,6 +37,7 @@ import type {
   JSONDocument,
   LexionCommandArgs,
   LexionEditor as LexionEditorContract,
+  LexionContentErrorEvent,
   LexionEditorOptions,
   LexionEditorUpdateEvent,
   LexionEditorUpdateListener,
@@ -107,6 +109,10 @@ export class LexionEditor implements LexionEditorContract {
   private readonly corePlugin: Plugin;
   private readonly brandingItem: LexionStatusBarItem | null;
   private destroyed: boolean;
+  private readonly invalidContent: "throw" | "recover";
+  private readonly onContentError: LexionEditorOptions["onContentError"];
+  /** Content errors found during construction, emitted once handlers can be registered. */
+  private pendingContentErrors: LexionContentErrorEvent[] | null = [];
 
   public constructor(options: LexionEditorOptions = {}) {
     const optionsExtensions = options.extensions ?? options.plugins ?? [];
@@ -124,6 +130,8 @@ export class LexionEditor implements LexionEditorContract {
     this.corePlugin = this.createCorePlugin();
     this.brandingItem = resolveBrandingStatusItem(options.branding);
     this.destroyed = false;
+    this.invalidContent = options.invalidContent ?? "throw";
+    this.onContentError = options.onContentError;
 
     this.commandMap.set("focus", (context, position) =>
       this.runFocus(context, position as FocusPosition | undefined)
@@ -156,7 +164,11 @@ export class LexionEditor implements LexionEditorContract {
     void Promise.resolve().then(() => {
       if (!this.destroyed) {
         this.emit("create", { editor: this });
+        for (const event of this.pendingContentErrors ?? []) {
+          this.emit("contentError", event);
+        }
       }
+      this.pendingContentErrors = null;
     });
   }
 
@@ -682,7 +694,29 @@ export class LexionEditor implements LexionEditorContract {
   }
 
   private parseDocument(document: JSONDocument): DocNode {
-    return parseJSONDocument(this._schema, document);
+    try {
+      return parseJSONDocument(this._schema, document);
+    } catch (error) {
+      const recover = this.invalidContent === "recover";
+      const repaired = recover ? repairJSONDocument(this._schema, document) : null;
+      const event: LexionContentErrorEvent = {
+        editor: this,
+        error: error instanceof Error ? error : new Error(String(error)),
+        content: document,
+        problems: repaired?.problems ?? [],
+        recovered: recover
+      };
+      this.onContentError?.(event);
+      if (this.pendingContentErrors) {
+        this.pendingContentErrors.push(event);
+      } else {
+        this.emit("contentError", event);
+      }
+      if (!repaired) {
+        throw error;
+      }
+      return repaired.doc;
+    }
   }
 
   private collectPlugins(): Plugin[] {

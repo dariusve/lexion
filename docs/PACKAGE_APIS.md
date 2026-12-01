@@ -10,6 +10,8 @@ For concrete payload samples, see `docs/DATA_EXAMPLES.md`.
 
 ### Document Helpers
 - `parseJSONDocument(schema, json)`: parses and validates (`Node.check()`) a JSON document; throws `Invalid document: <reason>`. Used by the constructor, `setJSON()` and `LexionViewController`.
+- `repairJSONDocument(schema, json)` → `{ doc, problems }`: turns any input into a valid document (unwraps unknown nodes, drops unknown marks/attributes, wraps stray text, fills required content) and lists each change; never throws. `isValidJSONDocument(schema, json)`.
+- Editor options `invalidContent: "throw" | "recover"` (default `"throw"`) and `onContentError(event)`; event `contentError` (`{ editor, error, content, problems, recovered }`).
 - `LEXION_INIT_META` (`"lexion:init"`): meta key of the transaction core applies after every internal state rebuild (construction, `setJSON()`, extension add/remove). Plugins can react to it in `appendTransaction` to normalize the document. It is tagged `addToHistory: false`.
 
 ### Status Bar Data
@@ -42,7 +44,7 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `chain()`: `editor.chain().setParagraph().toggleBold().run()`. Each step runs on the state the previous one produced; the steps are dispatched as **one** transaction (one update event, one undo step). `run()` returns `true` when every step succeeded; successful steps are applied even when another fails. `command(name, ...args)` adds a command that is not declared in `LexionCommands`. A chain runs once.
 - `isActive(name, attrs?)`: whether the node or mark type is active in the selection (`isActive("strong")`, `isActive("heading", { level: 2 })`, `isActive("link", { href })`).
 - `getAttributes(name)`: attributes of that node or mark at the selection, `{}` when absent (`getAttributes("link").href`).
-- `on(event, handler)` → unsubscribe function, `off(event, handler)`. Events: `create` (deferred one microtask after construction), `transaction`, `selectionUpdate`, `update` (document changed; `transaction` is `null` for `setJSON()`), `focus` / `blur` (`{ editor, view, event }`), `destroy`. Extensions get the same through `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`.
+- `on(event, handler)` → unsubscribe function, `off(event, handler)`. Events: `create` (deferred one microtask after construction), `contentError` (invalid `doc` / `setJSON()` content), `transaction`, `selectionUpdate`, `update` (document changed; `transaction` is `null` for `setJSON()`), `focus` / `blur` (`{ editor, view, event }`), `destroy`. Extensions get the same through `onUpdate`, `onSelectionUpdate`, `onTransaction`, `onFocus`, `onBlur`.
 - `view`: the most recently mounted ProseMirror view, or `null`. Core tracks views through an internal plugin, so every adapter reports them.
 - `isFocused`: whether a mounted view has focus.
 - `deleteRange` command (built in): `editor.commands.deleteRange({ from, to })`, mostly for chains such as `editor.chain().deleteRange(range).toggleHeading(1).run()`.

@@ -7,7 +7,7 @@ This document is the canonical API reference for the Lexion extension packages.
 | Export | Kind | Description |
 | --- | --- | --- |
 | `StarterKit` | `LexionExtensionDefinition` | The starter-kit bundle (same object as `starterKitExtension`); `configure()` disables or configures parts. |
-| `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode` | `LexionExtensionDefinition` | Individual starter-kit extensions, usable on their own. |
+| `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode`, `PasteCleanup` | `LexionExtensionDefinition` | Individual starter-kit extensions, usable on their own. |
 | `starterKitCommandNames` | `const` | Command name map for starter-kit feature commands. |
 | `createStarterKitCommands` | `function` | Builds the starter-kit command map. |
 | `createStarterKitSchema` | `function` | Builds the starter-kit ProseMirror schema. |
@@ -15,6 +15,7 @@ This document is the canonical API reference for the Lexion extension packages.
 | `starterKitExtension` | `const` | Alias of `StarterKit`. |
 | `isSafeImageSrc`, `imageNodeSpec`, `createImageNodeSpec` | `function` / `const` | Image `src` check (relative / `http(s):`, base64 raster `data:` only with `allowBase64`) and the image node spec. |
 | `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. |
+| `cleanPastedHTML`, `defaultPasteCleanupOptions`, `PasteCleanupOptions` | `function` / `const` / `type` | Word / Google Docs paste cleanup used by `PasteCleanup`. |
 | `CharacterCount`, `Typography`, `Focus` | `LexionExtensionDefinition` | Character/word counts with an optional limit and status bar item (`editor.storage.characterCount`); typographic input rules; a class on the nodes holding the selection. Not in `StarterKit`. |
 | `CharacterCountOptions`, `CharacterCountStorage`, `CharacterCountMode`, `TypographyOptions`, `FocusOptions` | `type` | Options and storage of those extensions. |
 | `CodeBlockHighlight` | `LexionExtensionDefinition` | Syntax highlighting of code blocks through decorations, with any `CodeHighlighter` (`(code, language) => CodeToken[] \| null`). Not in `StarterKit`. |
@@ -33,7 +34,7 @@ This document is the canonical API reference for the Lexion extension packages.
 | Property | Type | Value/Behavior |
 | --- | --- | --- |
 | `key` | `string` | `"starter-kit"` |
-| `extensions` | `LexionExtension[]` | The enabled parts, in this order: history, list keymap, paragraph, blockquote, horizontal rule, heading, code block, image, ordered list, bullet list, list item, link, italic, bold, code, strike, underline, hard break, base keymap, gap cursor, drop cursor, trailing node. Each contributes its own nodes/marks, commands, shortcuts and input rules. |
+| `extensions` | `LexionExtension[]` | The enabled parts, in this order: history, list keymap, paragraph, blockquote, horizontal rule, heading, code block, image, ordered list, bullet list, list item, link, italic, bold, code, strike, underline, hard break, base keymap, gap cursor, drop cursor, trailing node, paste cleanup. Each contributes its own nodes/marks, commands, shortcuts and input rules. |
 
 ### Starter-Kit Commands
 
