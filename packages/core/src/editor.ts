@@ -457,8 +457,11 @@ export class LexionEditor implements LexionEditorContract {
     if (shortcuts && Object.keys(shortcuts).length > 0) {
       plugins.push(keymap(shortcuts));
     }
-    const createPlugins = extension.editorPlugins ?? extension.prosemirrorPlugins;
-    plugins.push(...(createPlugins?.(pluginContext) ?? []));
+    if (extension.editorPlugins) {
+      plugins.push(...extension.editorPlugins(hookContext));
+    } else {
+      plugins.push(...(extension.prosemirrorPlugins?.(pluginContext) ?? []));
+    }
     const rules = extension.inputRules?.(hookContext) ?? [];
     if (rules.length > 0) {
       plugins.push(inputRules({ rules: [...rules] }));
