@@ -2,13 +2,22 @@ import Fastify, { type FastifyInstance } from "fastify";
 
 import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
 import { starterKitExtension } from "@lexion-rte/starter-kit";
-import { fromText, toText } from "@lexion-rte/tools";
+import { fromText, toHTML, toText } from "@lexion-rte/tools";
+import { setHTML } from "@lexion-rte/tools/server";
 
 interface FromTextBody {
   readonly text: string;
 }
 
 interface ToTextBody {
+  readonly document: JSONDocument;
+}
+
+interface FromHTMLBody {
+  readonly html: string;
+}
+
+interface ToHTMLBody {
   readonly document: JSONDocument;
 }
 
@@ -81,6 +90,38 @@ export const buildApiServer = (): FastifyInstance => {
     editor.destroy();
 
     return { text };
+  });
+
+  // HTML conversion runs without a browser DOM: `setHTML` parses with a server document,
+  // and `toHTML` falls back to the DOM-free renderer.
+  app.post<{ Body: FromHTMLBody }>("/documents/from-html", async (request, reply) => {
+    if (!isRecord(request.body) || !isString(request.body.html)) {
+      return reply.code(400).send({ error: "Invalid request body" });
+    }
+
+    const editor = createEditor();
+    setHTML(editor, request.body.html);
+    const document = editor.getJSON();
+    editor.destroy();
+
+    return { document };
+  });
+
+  app.post<{ Body: ToHTMLBody }>("/documents/to-html", async (request, reply) => {
+    if (!isRecord(request.body) || !isJSONDocument(request.body.document)) {
+      return reply.code(400).send({ error: "Invalid request body" });
+    }
+
+    const result = tryCreateEditor(request.body.document);
+    if ("error" in result) {
+      return reply.code(400).send({ error: result.error });
+    }
+
+    const { editor } = result;
+    const html = toHTML(editor);
+    editor.destroy();
+
+    return { html };
   });
 
   app.post<{ Body: ExecuteCommandBody }>("/commands/execute", async (request, reply) => {

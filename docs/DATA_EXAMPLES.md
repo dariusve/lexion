@@ -96,6 +96,32 @@ Section title
 }
 ```
 
+### `POST /documents/from-html`
+
+Request `{ "html": "<p><strong>Hi</strong><script>x</script></p>" }`:
+
+```json
+{
+  "document": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [{ "type": "text", "text": "Hi", "marks": [{ "type": "strong" }] }]
+      }
+    ]
+  }
+}
+```
+
+### `POST /documents/to-html`
+
+```json
+{
+  "html": "<p><strong>Hi</strong></p>"
+}
+```
+
 ### `POST /commands/execute`
 
 ```json

@@ -6,6 +6,10 @@ import {
   type Schema
 } from "prosemirror-model";
 
+import { renderHTML } from "./static-html.js";
+
+export { generateHTML, renderHTML } from "./static-html.js";
+
 export interface ToolsDOMContext {
   readonly document?: Document;
 }
@@ -30,14 +34,29 @@ const getDocument = (context?: ToolsDOMContext): Document => {
  * Setting `innerHTML` on an element of the live document is NOT safe, even when the element
  * is detached, because `<img src=x onerror=...>` still loads and runs its handler.
  */
-const createInertDocument = (context?: ToolsDOMContext): Document =>
-  getDocument(context).implementation.createHTMLDocument("");
+const createInertDocument = (context?: ToolsDOMContext): Document => {
+  const source = getDocument(context);
+  // Server DOMs such as linkedom have no `implementation`; they never run scripts or load
+  // resources, so a fresh element of the given document is just as inert there.
+  return (source.implementation as DOMImplementation | undefined)?.createHTMLDocument("") ?? source;
+};
+
+/** A detached container to parse markup in (see `createInertDocument`). */
+const createInertContainer = (context?: ToolsDOMContext): HTMLElement =>
+  createInertDocument(context).createElement("div");
 
 const setEditorDocument = (editor: LexionEditor, documentNode: DocNode): void => {
   editor.setJSON(documentNode.toJSON() as JSONDocument);
 };
 
+/**
+ * The editor's document as HTML. Uses the DOM serializer when a `Document` is available (the
+ * browser, or `{ document }`), and the DOM-free `renderHTML` otherwise (servers).
+ */
 export const toHTML = (editor: LexionEditor, context?: ToolsDOMContext): string => {
+  if (!context?.document && typeof document === "undefined") {
+    return renderHTML(editor.doc);
+  }
   const schema = editor.schema;
   const doc = createInertDocument(context);
   const serializer = DOMSerializer.fromSchema(schema);
@@ -52,10 +71,10 @@ export const toText = (editor: LexionEditor): string =>
 
 export const fromHTML = (editor: LexionEditor, html: string, context?: ToolsDOMContext): void => {
   const schema = editor.schema;
-  const inertDocument = createInertDocument(context);
-  inertDocument.body.innerHTML = html;
+  const container = createInertContainer(context);
+  container.innerHTML = html;
   const parser = SchemaDOMParser.fromSchema(schema);
-  const parsedDocument = parser.parse(inertDocument.body);
+  const parsedDocument = parser.parse(container);
   setEditorDocument(editor, parsedDocument);
 };
 

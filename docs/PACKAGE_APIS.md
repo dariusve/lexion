@@ -708,11 +708,12 @@ const value = ref<JSONDocument>(doc);
 - `toText(editor)`
 - `fromHTML(editor, html, context?)`
 - `fromText(editor, text)`
+- `renderHTML(node | fragment)`, `generateHTML(json, extensions | schema)`: HTML without a DOM (`toHTML` falls back to it when there is no `document`)
+- From `@lexion-rte/tools/server`: `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)`, `setHTML(editor, html)`, `createServerDocument()` (linkedom-based, no jsdom)
 - From `@lexion-rte/tools/markdown`: `toMarkdown(editor, options?)`, `fromMarkdown(editor, markdown, options?)`, `serializeMarkdown(node, options?)`, `parseMarkdown(schema, markdown, options?)`, types `MarkdownOptions`, `MarkdownNodeSpec`, `MarkdownMarkSpec` (see the [tools README](../packages/tools/README.md#markdown))
 
 ### Notes
-- `toHTML` and `fromHTML` require a DOM `Document`.
-- In non-browser environments, pass `{ document }`.
+- `toHTML` works everywhere (DOM-free fallback). `fromHTML` needs a `Document`: in the browser the global one, on servers `{ document: createServerDocument() }` or `setHTML` from `@lexion-rte/tools/server`.
 - `fromHTML` parses into an inert document (`document.implementation.createHTMLDocument()`), so scripts and inline handlers such as `<img onerror>` never run during parsing. The schema decides what is kept: with the starter kit, `<script>` is dropped and links with an unsafe `href` (`javascript:`, `data:`, ...) lose the link but keep their text.
 
 ### Example: Convert Current Document
