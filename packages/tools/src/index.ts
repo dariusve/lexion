@@ -9,6 +9,16 @@ import {
 import { renderHTML } from "./static-html.js";
 
 export { generateHTML, renderHTML } from "./static-html.js";
+export {
+  fromTiptapJSON,
+  getTiptapJSON,
+  setTiptapJSON,
+  tiptapAttributeNames,
+  tiptapMarkNames,
+  tiptapNodeNames,
+  toTiptapJSON,
+  type TiptapJSONOptions
+} from "./tiptap.js";
 
 export interface ToolsDOMContext {
   readonly document?: Document;
