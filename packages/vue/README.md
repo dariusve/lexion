@@ -72,6 +72,42 @@ export default defineComponent({
 });
 ```
 
+## Node Views With Vue Components
+
+Render a node with a Vue component through `VueNodeViewRenderer` in a node extension's `addNodeView`:
+
+```ts
+import { Node } from "@lexion-rte/core";
+import { VueNodeViewRenderer } from "@lexion-rte/vue";
+import CounterView from "./CounterView.vue";
+
+export const Counter = Node.create({
+  name: "counter",
+  spec: () => ({ group: "block", atom: true, attrs: { count: { default: 0 } }, toDOM: () => ["div"] }),
+  addNodeView: VueNodeViewRenderer(CounterView)
+});
+```
+
+```vue
+<!-- CounterView.vue -->
+<script setup lang="ts">
+import { NodeViewWrapper, type VueNodeViewProps } from "@lexion-rte/vue";
+const props = defineProps<{ node: VueNodeViewProps["node"]; updateAttributes: VueNodeViewProps["updateAttributes"] }>();
+</script>
+
+<template>
+  <NodeViewWrapper>
+    <button @click="props.updateAttributes({ count: props.node.attrs.count + 1 })">
+      {{ props.node.attrs.count }}
+    </button>
+  </NodeViewWrapper>
+</template>
+```
+
+- The component receives `VueNodeViewProps` as props: `node`, `selected`, `updateAttributes`, `deleteNode`, `getPos`, `editor`, `view`, `decorations`, `innerDecorations`.
+- Inside `LexionEditorView` it renders with your app's context (global components, app-level `provide`).
+- Use `<NodeViewContent />` where the node's editable content goes. Options match the React renderer (`as`, `className`, `contentAs`, `stopEvent`, `ignoreMutation`).
+
 ## Notes
 
 - In controlled mode, update `modelValue` from `update:modelValue`.

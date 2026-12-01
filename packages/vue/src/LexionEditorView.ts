@@ -8,6 +8,7 @@ import {
 } from "@lexion-rte/web";
 import {
   defineComponent,
+  getCurrentInstance,
   h,
   onBeforeUnmount,
   onMounted,
@@ -18,6 +19,8 @@ import {
   type PropType,
   type StyleValue
 } from "vue";
+
+import { registerNodeViewAppContext } from "./node-views.js";
 
 export interface LexionEditorViewProps {
   readonly editor?: LexionEditor;
@@ -97,6 +100,8 @@ export const LexionEditorView = defineComponent({
   },
   setup(props, { emit }) {
     const containerRef = ref<HTMLDivElement | null>(null);
+    // Node views from `VueNodeViewRenderer` render with this app's context.
+    const appContext = getCurrentInstance()?.appContext;
     const controllerRef = shallowRef<LexionViewController | null>(null);
     const statusBarItemsRef = shallowRef<readonly LexionStatusBarItem[]>([]);
 
@@ -116,6 +121,9 @@ export const LexionEditorView = defineComponent({
         return;
       }
 
+      if (appContext) {
+        registerNodeViewAppContext(element, appContext);
+      }
       const modelValue = rawModelValue();
       const controller = new LexionViewController({
         element,
