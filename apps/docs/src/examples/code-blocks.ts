@@ -1,4 +1,5 @@
-import "highlight.js/styles/github.css";
+// a11y-light: highlight colors with WCAG AA contrast.
+import "highlight.js/styles/a11y-light.css";
 import { common, createLowlight } from "lowlight";
 import { CodeBlockHighlight, StarterKit, createLowlightHighlighter } from "@lexion-rte/starter-kit";
 

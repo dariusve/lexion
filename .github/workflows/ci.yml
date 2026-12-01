@@ -41,6 +41,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Bundle size
+        run: pnpm size
+
       - name: Test with coverage
         run: pnpm test:coverage
 
@@ -51,3 +54,72 @@ jobs:
           name: coverage
           path: coverage/
           if-no-files-found: ignore
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Build packages
+        run: pnpm build:packages
+
+      - name: Browser tests (desktop, mobile emulation, IME, accessibility)
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Reported, not enforced: shared CI runners are too noisy for time limits.
+      - name: Large-document benchmark
+        run: |
+          pnpm bench 2>&1 | tee bench.txt
+          # Strip ANSI colors (vitest colors its output in CI) before picking the result rows.
+          sed -E 's/\x1b\[[0-9;]*m//g' bench.txt | grep -E '^\s+(·|name)' > bench-table.txt || true
+          {
+            echo "## Large-document benchmark"
+            echo
+            echo '```'
+            if [ -s bench-table.txt ]; then cat bench-table.txt; else echo "No results parsed; see the job log."; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

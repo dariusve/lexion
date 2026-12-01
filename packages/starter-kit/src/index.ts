@@ -100,7 +100,7 @@ export {
   tableNodeSpecs
 } from "./extensions/table.js";
 export type { InsertTableOptions, TableOptions } from "./extensions/table.js";
-export { TaskItem, TaskList } from "./extensions/task-list.js";
+export { TaskItem, TaskList, taskCheckboxLabel } from "./extensions/task-list.js";
 export type { TaskItemOptions, TaskListOptions } from "./extensions/task-list.js";
 export { Mention } from "./extensions/mention.js";
 export type {

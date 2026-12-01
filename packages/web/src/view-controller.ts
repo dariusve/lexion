@@ -18,8 +18,14 @@ type DocNode = LexionEditor["doc"];
 
 export type LexionChangeHandler = (value: JSONDocument, editor: LexionEditor) => void;
 
+/** Accessible name of the editable area when neither `ariaLabel` nor `ariaLabelledBy` is set. */
+export const DEFAULT_EDITOR_ARIA_LABEL = "Rich text editor";
+
 export interface LexionAccessibilityOptions {
-  /** Accessible name for the editable area (`aria-label`). */
+  /**
+   * Accessible name for the editable area (`aria-label`). Default `"Rich text editor"` unless
+   * `ariaLabelledBy` is set; prefer a name that says what is edited ("Comment", "Description").
+   */
   readonly ariaLabel?: string;
   /** Id(s) of the element(s) labelling the editable area (`aria-labelledby`). */
   readonly ariaLabelledBy?: string;
@@ -218,6 +224,9 @@ export class LexionViewController {
     };
     if (this.accessibility.ariaLabel !== undefined) {
       attributes["aria-label"] = this.accessibility.ariaLabel;
+    } else if (this.accessibility.ariaLabelledBy === undefined) {
+      // A textbox needs an accessible name (WCAG 4.1.2).
+      attributes["aria-label"] = DEFAULT_EDITOR_ARIA_LABEL;
     }
     if (this.accessibility.ariaLabelledBy !== undefined) {
       attributes["aria-labelledby"] = this.accessibility.ariaLabelledBy;

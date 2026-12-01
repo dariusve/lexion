@@ -55,7 +55,7 @@ const editor = createLexionWebEditor({
 - `styleInjectionOptions?: { document?: Document; id?: string; target?: HTMLElement }`
 - `onChange?: (value, editor) => void` (only when the document changes; values passed through `value` / `setValue()` are not echoed back)
 - `onReady?: (editor) => void`
-- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`)
+- `ariaLabel?: string` / `ariaLabelledBy?: string` (accessible name of the editable area, which has `role="textbox"` and `aria-multiline="true"`; without either it is named "Rich text editor", `DEFAULT_EDITOR_ARIA_LABEL`)
 
 ## Instance API
 
