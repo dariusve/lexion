@@ -39,7 +39,8 @@ export const pages: readonly DocPage[] = [
     id: "licensing-model",
     title: "Licensing Model",
     category: "Foundations",
-    summary: "Open-core package boundaries and the dual-license distribution model.",
+    summary:
+      "Open-core package boundaries: MIT community packages and commercial premium offerings.",
     sourcePath: "/docs/LICENSING_MODEL.md",
     markdown: licensingModel
   },

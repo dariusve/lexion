@@ -12,7 +12,7 @@
       "import": "./dist/index.js"
     }
   },
-  "license": "GPL-3.0-or-later",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/dariusve/lexion.git",
@@ -37,7 +37,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@lexion-rte/core": "workspace:*",
+    "@lexion-rte/core": "workspace:^",
     "prosemirror-model": "^1.22.3"
   }
 }

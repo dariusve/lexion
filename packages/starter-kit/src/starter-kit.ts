@@ -3,7 +3,7 @@ import { dropCursor } from "prosemirror-dropcursor";
 import { gapCursor } from "prosemirror-gapcursor";
 import { history, redo, undo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
-import { Schema, type MarkSpec, type MarkType, type NodeType } from "prosemirror-model";
+import { Schema, type Attrs, type MarkSpec, type MarkType, type NodeType } from "prosemirror-model";
 import { schema as basicSchema } from "prosemirror-schema-basic";
 import {
   addListNodes,
@@ -12,12 +12,19 @@ import {
   wrapInList
 } from "prosemirror-schema-list";
 import type { Command } from "prosemirror-state";
-import type { CommandHandler, CommandMap, LexionExtension } from "@lexion-rte/core";
+import type {
+  CommandHandler,
+  CommandMap,
+  EditorCommandContext,
+  LexionExtension
+} from "@lexion-rte/core";
 
 import { starterKitCommandNames } from "./command-names.js";
 import { createListKeymapPlugin } from "./list-keymap.js";
 import { createStarterKitInputRulesPlugin, createStarterKitKeymapPlugin } from "./shortcuts.js";
-import { createTrailingNodePlugin, createTrailingParagraphTransaction } from "./trailing-node.js";
+import { findMarkRange, isBlockActive } from "./helpers.js";
+import { isSafeLinkHref, linkMarkSpec } from "./link.js";
+import { createTrailingNodePlugin } from "./trailing-node.js";
 import type { HeadingAttributes, LinkAttributes } from "./types.js";
 
 const starterKitNodes = addListNodes(basicSchema.spec.nodes, "paragraph block*", "block");
@@ -39,6 +46,7 @@ const underlineMarkSpec: MarkSpec = {
   }
 };
 const starterKitMarks = basicSchema.spec.marks
+  .update("link", linkMarkSpec)
   .addToEnd("strike", strikeMarkSpec)
   .addToEnd("underline", underlineMarkSpec);
 
@@ -73,22 +81,31 @@ const getMarkType = (name: string, schema: Schema): MarkType => {
 
 const isSelectionInNodeType =
   (nodeType: NodeType, command: CommandHandler): CommandHandler =>
-  (context, ...args) => {
-    const { $from } = context.state.selection;
-    for (let depth = $from.depth; depth > 0; depth -= 1) {
-      if ($from.node(depth).type === nodeType) {
-        return command(context, ...args);
-      }
-    }
-    return false;
-  };
+  (context, ...args) =>
+    isBlockActive(context.state, nodeType) ? command(context, ...args) : false;
+
+/**
+ * Sets every selected textblock to `nodeType`, or back to a paragraph when they all already
+ * are `nodeType` (with `attributes`).
+ */
+const toggleTextblockType = (
+  context: EditorCommandContext,
+  nodeType: NodeType,
+  attributes?: Attrs
+): boolean => {
+  const paragraph = getNodeType("paragraph", context.schema);
+  if (isBlockActive(context.state, nodeType, attributes)) {
+    return setBlockType(paragraph)(context.state, context.dispatch);
+  }
+  return setBlockType(nodeType, attributes)(context.state, context.dispatch);
+};
 
 const insertNode =
   (nodeType: NodeType): CommandHandler =>
   (context) => {
     try {
       const transaction = context.state.tr.replaceSelectionWith(nodeType.create()).scrollIntoView();
-      context.dispatch(transaction);
+      context.dispatch?.(transaction);
       return true;
     } catch {
       return false;
@@ -138,10 +155,7 @@ export const createStarterKitCommands = (): CommandMap => ({
       return false;
     }
 
-    return setBlockType(heading, { level: headingAttributes.level })(
-      context.state,
-      context.dispatch
-    );
+    return toggleTextblockType(context, heading, { level: headingAttributes.level });
   },
 
   [starterKitCommandNames.toggleBold]: (context) => {
@@ -176,12 +190,8 @@ export const createStarterKitCommands = (): CommandMap => ({
   },
 
   [starterKitCommandNames.toggleCodeBlock]: (context) => {
-    const paragraph = getNodeType("paragraph", context.schema);
     const codeBlock = getNodeType("code_block", context.schema);
-    const unsetCodeBlock = isSelectionInNodeType(codeBlock, (commandContext) =>
-      setBlockType(paragraph)(commandContext.state, commandContext.dispatch)
-    );
-    return unsetCodeBlock(context) || setBlockType(codeBlock)(context.state, context.dispatch);
+    return toggleTextblockType(context, codeBlock);
   },
 
   [starterKitCommandNames.wrapBulletList]: (context) => {
@@ -207,23 +217,33 @@ export const createStarterKitCommands = (): CommandMap => ({
   [starterKitCommandNames.setLink]: (context, linkValue) => {
     const link = getMarkType("link", context.schema);
     const attributes = asLinkAttributes(linkValue);
-    if (!attributes || context.state.selection.empty) {
+    if (!attributes || !isSafeLinkHref(attributes.href) || context.state.selection.empty) {
       return false;
     }
 
-    const { from, to } = context.state.selection;
-    const transaction = context.state.tr
-      .removeMark(from, to, link)
-      .addMark(from, to, link.create(attributes));
-    context.dispatch(transaction.scrollIntoView());
+    if (context.dispatch) {
+      const { from, to } = context.state.selection;
+      const transaction = context.state.tr
+        .removeMark(from, to, link)
+        .addMark(from, to, link.create(attributes));
+      context.dispatch(transaction.scrollIntoView());
+    }
     return true;
   },
 
   [starterKitCommandNames.unsetLink]: (context) => {
     const link = getMarkType("link", context.schema);
-    const { from, to } = context.state.selection;
-    const transaction = context.state.tr.removeMark(from, to, link);
-    context.dispatch(transaction.scrollIntoView());
+    const { empty, from, to, $from } = context.state.selection;
+    const range = empty
+      ? findMarkRange($from, link)
+      : context.state.doc.rangeHasMark(from, to, link)
+        ? { from, to }
+        : null;
+    if (!range) {
+      return false;
+    }
+
+    context.dispatch?.(context.state.tr.removeMark(range.from, range.to, link).scrollIntoView());
     return true;
   },
 
@@ -254,11 +274,5 @@ export const starterKitExtension: LexionExtension = {
     gapCursor(),
     dropCursor(),
     createTrailingNodePlugin()
-  ],
-  onCreate: ({ editor }) => {
-    const transaction = createTrailingParagraphTransaction(editor.state);
-    if (transaction) {
-      editor.dispatchTransaction(transaction);
-    }
-  }
+  ]
 };

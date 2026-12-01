@@ -38,6 +38,12 @@ importers:
       prettier:
         specifier: ^3.3.3
         version: 3.10.1
+      prosemirror-history:
+        specifier: ^1.4.1
+        version: 1.5.0
+      prosemirror-model:
+        specifier: ^1.22.3
+        version: 1.25.4
       prosemirror-state:
         specifier: ^1.4.3
         version: 1.4.4
@@ -411,19 +417,19 @@ importers:
         specifier: ^17.0.0 || ^18.0.0 || ^19.0.0
         version: 19.2.18(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@19.2.18(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
 
   packages/astro:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       astro:
         specifier: ^4.0.0 || ^5.0.0
@@ -441,7 +447,7 @@ importers:
   packages/next:
     dependencies:
       '@lexion-rte/react':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../react
       next:
         specifier: ^14.0.0 || ^15.0.0
@@ -456,10 +462,10 @@ importers:
   packages/nuxt:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/vue':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../vue
       nuxt:
         specifier: ^3.0.0 || ^4.0.0
@@ -471,10 +477,10 @@ importers:
   packages/react:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       react:
         specifier: ^18.2.0 || ^19.0.0
@@ -493,10 +499,10 @@ importers:
   packages/solid:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       solid-js:
         specifier: ^1.8.0
@@ -505,7 +511,7 @@ importers:
   packages/starter-kit:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       prosemirror-commands:
         specifier: ^1.6.2
@@ -541,10 +547,10 @@ importers:
   packages/svelte:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       svelte:
         specifier: ^4.0.0 || ^5.0.0
@@ -553,7 +559,7 @@ importers:
   packages/tools:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       prosemirror-model:
         specifier: ^1.22.3
@@ -562,10 +568,10 @@ importers:
   packages/ui:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/starter-kit':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../starter-kit
       remixicon:
         specifier: '>=4.0.0'
@@ -574,10 +580,10 @@ importers:
   packages/vue:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       vue:
         specifier: ^3.4.0
@@ -586,10 +592,10 @@ importers:
   packages/vue2:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       vue:
         specifier: ^2.7.0
@@ -598,10 +604,10 @@ importers:
   packages/web:
     dependencies:
       '@lexion-rte/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@lexion-rte/starter-kit':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../starter-kit
       prosemirror-view:
         specifier: ^1.37.2

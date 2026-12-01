@@ -159,7 +159,7 @@ describe("LexionEditor", () => {
       key: "insert-extension",
       commands: () => ({
         insertBang: ({ state, dispatch }) => {
-          dispatch(state.tr.insertText("!", state.selection.from));
+          dispatch?.(state.tr.insertText("!", state.selection.from));
           return true;
         }
       })

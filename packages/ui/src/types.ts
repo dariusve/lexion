@@ -9,9 +9,33 @@ export type LexionToolbarIconValue = string & {};
 export type LexionToolbarIconKey = keyof typeof lexionToolbarIcons;
 export type LexionToolbarIconClass = (typeof lexionToolbarIcons)[LexionToolbarIconKey];
 
+/**
+ * What the toolbar needs from an editor to update itself: a `LexionEditor` satisfies it.
+ * `state` is read only while `isDestroyed` is not `true`.
+ */
+export interface LexionToolbarStateSource {
+  readonly state: LexionEditor["state"];
+  readonly isDestroyed?: boolean;
+  readonly can: (command: string, ...args: readonly unknown[]) => boolean;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
 export type LexionToolbarEditor = Pick<LexionEditor, "execute"> & {
   readonly focus?: () => void;
+  /** With `state`, `can` and `subscribe` (a `LexionEditor`), the toolbar updates itself. */
+  readonly state?: LexionEditor["state"];
+  readonly isDestroyed?: boolean;
+  readonly can?: (command: string, ...args: readonly unknown[]) => boolean;
+  readonly subscribe?: (listener: () => void) => () => void;
+  /** Wrapped core editor (e.g. `LexionWebEditor.editor`), used for automatic updates. */
+  readonly editor?: LexionToolbarStateSource;
 };
+
+/** Returns whether a toolbar item running a command with `args` should show as pressed. */
+export type LexionToolbarActiveCheck = (
+  state: LexionEditor["state"],
+  args: readonly unknown[]
+) => boolean;
 
 export interface LexionToolbarExecuteEvent {
   readonly item: LexionToolbarItem;
@@ -112,6 +136,16 @@ export interface LexionToolbarOptions {
   /** Accessible name of the toolbar (default "Editor toolbar"). */
   readonly ariaLabel?: string;
   readonly onItemExecute?: (event: LexionToolbarExecuteEvent) => void;
+  /**
+   * Update items from the editor after every change (default `true`). Needs an editor with
+   * `state`, `can` and `subscribe` (a `LexionEditor`, or an adapter exposing one as `editor`).
+   * - An `enabled` item whose command cannot run (`editor.can()` is `false`) is shown disabled.
+   *   Items you set to `disabled` or `hidden` stay that way.
+   * - Items whose command has an active check get their `active` (pressed) state.
+   */
+  readonly autoUpdate?: boolean;
+  /** Extra or replacement active checks, keyed by command name (merged over the starter-kit ones). */
+  readonly activeChecks?: Readonly<Record<string, LexionToolbarActiveCheck>>;
 }
 
 export interface LexionToolbarStyleInjectionOptions {

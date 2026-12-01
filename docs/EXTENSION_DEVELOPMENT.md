@@ -15,10 +15,10 @@ Keep neutral contracts in `@lexion-rte/core` only when they are reusable across 
 A `LexionExtension` can provide:
 - `key`: unique id.
 - `schema`: schema instance or factory. Only allowed for extensions passed to the `LexionEditor` constructor; the schema is fixed at construction, so `editor.use()` throws for an extension that sets `schema`.
-- `commands(context)`: command map.
-- `editorPlugins(context)`: editor plugins (ProseMirror `Plugin` instances).
+- `commands(context)`: command map. A handler receives `{ editor, schema, state, dispatch? }`. `dispatch` is `undefined` when the command is only checked with `editor.can()`: return whether it could run and change nothing (the same contract as a ProseMirror command).
+- `editorPlugins(context)`: editor plugins (ProseMirror `Plugin` instances). Called once per extension; the same instances are reused when other extensions are added or removed, so plugin state survives. To normalize the document after construction, `setJSON()` and extension changes, react to the `LEXION_INIT_META` transaction meta in `appendTransaction`.
 - `statusBarItems(context)`: status bar entries.
-- `onCreate` / `onDestroy`: lifecycle hooks.
+- `onCreate` / `onDestroy`: lifecycle hooks. If `onCreate` throws during `editor.use()`, `onDestroy` is called and the editor rolls back.
 
 Extensions added later with `editor.use(extension)` can be removed with `editor.removeExtension(key)` (`removePlugin` is a deprecated alias).
 
@@ -30,12 +30,23 @@ export const myExtension: LexionExtension = {
   key: "my-extension",
   commands: () => ({
     myCommand: ({ state, dispatch }) => {
-      dispatch(state.tr);
+      dispatch?.(state.tr.insertText("Hi"));
       return true;
     }
   }),
   editorPlugins: () => []
 };
+```
+
+## Typing Your Commands
+Declare argument tuples so `editor.execute()` and `editor.can()` are type-checked:
+
+```ts
+declare module "@lexion-rte/core" {
+  interface LexionCommands {
+    myCommand: [];
+  }
+}
 ```
 
 ## Registering an Extension
