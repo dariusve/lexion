@@ -3,6 +3,8 @@ import { starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { lexionToolbarIcons } from "./icons.js";
 import type {
   LexionStarterKitToolbarPresetOptions,
+  LexionTableToolbarPresetOptions,
+  LexionToolbarDropdownOptionInput,
   LexionToolbarItemInput,
   LexionToolbarItemState
 } from "./types.js";
@@ -187,6 +189,79 @@ export const createStarterKitToolbarItems = (
       command: starterKitCommandNames.redo,
       state,
       ...withStarterKitLabel("Redo", withLabels)
+    }
+  ];
+};
+
+/**
+ * A "Table" dropdown for the `Table` extensions of `@lexion-rte/starter-kit` (insert a table,
+ * add or delete rows and columns, merge or split cells, toggle headers, delete the table).
+ * Kept out of `createStarterKitToolbarItems` because the commands only exist when the table
+ * extensions are registered. Options the selection does not allow are disabled automatically.
+ */
+export const createTableToolbarItems = (
+  options: LexionTableToolbarPresetOptions = {}
+): readonly LexionToolbarItemInput[] => {
+  const state = options.state ?? "enabled";
+  const withLabels = options.withLabels ?? true;
+  const insertOptions = options.insertTable ?? { rows: 3, cols: 3, withHeaderRow: true };
+  const option = (
+    id: string,
+    iconClass: (typeof lexionToolbarIcons)[keyof typeof lexionToolbarIcons],
+    command: string,
+    label: string,
+    args?: readonly unknown[]
+  ): LexionToolbarDropdownOptionInput => ({
+    id,
+    iconClass,
+    command,
+    label,
+    title: label,
+    state,
+    ...(args ? { args } : {})
+  });
+  return [
+    {
+      id: "table",
+      iconClass: lexionToolbarIcons.table,
+      state,
+      ...withStarterKitLabel("Table", withLabels),
+      items: [
+        option("insert-table", lexionToolbarIcons.insertTable, "insertTable", "Insert table", [
+          insertOptions
+        ]),
+        option("add-row-before", lexionToolbarIcons.addRowBefore, "addRowBefore", "Row above"),
+        option("add-row-after", lexionToolbarIcons.addRowAfter, "addRowAfter", "Row below"),
+        option("delete-row", lexionToolbarIcons.deleteRow, "deleteRow", "Delete row"),
+        option(
+          "add-column-before",
+          lexionToolbarIcons.addColumnBefore,
+          "addColumnBefore",
+          "Column left"
+        ),
+        option(
+          "add-column-after",
+          lexionToolbarIcons.addColumnAfter,
+          "addColumnAfter",
+          "Column right"
+        ),
+        option("delete-column", lexionToolbarIcons.deleteColumn, "deleteColumn", "Delete column"),
+        option("merge-cells", lexionToolbarIcons.mergeCells, "mergeCells", "Merge cells"),
+        option("split-cell", lexionToolbarIcons.splitCell, "splitCell", "Split cell"),
+        option(
+          "toggle-header-row",
+          lexionToolbarIcons.toggleHeaderRow,
+          "toggleHeaderRow",
+          "Header row"
+        ),
+        option(
+          "toggle-header-column",
+          lexionToolbarIcons.toggleHeaderColumn,
+          "toggleHeaderColumn",
+          "Header column"
+        ),
+        option("delete-table", lexionToolbarIcons.deleteTable, "deleteTable", "Delete table")
+      ]
     }
   ];
 };

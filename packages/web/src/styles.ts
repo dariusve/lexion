@@ -60,6 +60,72 @@ export const lexionWebEditorStyles = `
   }
 }
 
+/* Table extension (prosemirror-tables). */
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+}
+
+.ProseMirror table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  overflow: hidden;
+}
+
+.ProseMirror td,
+.ProseMirror th {
+  position: relative;
+  box-sizing: border-box;
+  vertical-align: top;
+  padding: 0.25em 0.5em;
+  border: 1px solid var(--lexion-table-border-color, #d1d5db);
+}
+
+.ProseMirror td:not([data-colwidth]):not(.column-resize-dragging),
+.ProseMirror th:not([data-colwidth]):not(.column-resize-dragging) {
+  min-width: var(--default-cell-min-width);
+}
+
+.ProseMirror th {
+  font-weight: 600;
+  text-align: left;
+  background: var(--lexion-table-header-background, #f3f4f6);
+}
+
+.ProseMirror td > :first-child,
+.ProseMirror th > :first-child {
+  margin-top: 0;
+}
+
+.ProseMirror td > :last-child,
+.ProseMirror th > :last-child {
+  margin-bottom: 0;
+}
+
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  z-index: 20;
+  pointer-events: none;
+  background: var(--lexion-table-resize-handle-color, #3b82f6);
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+.ProseMirror .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--lexion-table-selected-cell-background, rgba(59, 130, 246, 0.15));
+}
+
 /* Task list extension. */
 .ProseMirror ul[data-type="taskList"] {
   list-style: none;
