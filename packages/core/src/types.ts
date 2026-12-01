@@ -1,4 +1,4 @@
-import type { Node as DocNode, Schema } from "prosemirror-model";
+import type { Node as DocNode, MarkSpec, NodeSpec, Schema } from "prosemirror-model";
 import type { Plugin, EditorState, Transaction } from "prosemirror-state";
 
 export type JSONPrimitive = string | number | boolean | null;
@@ -97,7 +97,25 @@ export type LexionCommandArgs<C extends string> = C extends keyof LexionCommands
 
 export interface LexionExtension {
   readonly key: string;
+  /**
+   * Ordering weight, default `100`. Higher priorities come first: their nodes and marks are
+   * added to the schema first (so their `parseDOM` rules win) and their editor plugins run
+   * first (so their key bindings win). Equal priorities keep registration order.
+   */
+  readonly priority?: number;
+  /**
+   * A complete schema. At most one extension per editor may provide one; it becomes the base
+   * that the `nodes` and `marks` of other extensions are added to. Prefer `nodes` / `marks`
+   * for new extensions.
+   */
   readonly schema?: Schema | (() => Schema);
+  /**
+   * Node specs this extension adds to the editor schema, by node name. A name that is
+   * already defined (by the base schema or another extension) is an error.
+   */
+  readonly nodes?: Readonly<Record<string, NodeSpec>>;
+  /** Mark specs this extension adds to the editor schema, by mark name. */
+  readonly marks?: Readonly<Record<string, MarkSpec>>;
   readonly editorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
   /** @deprecated Use `editorPlugins` instead. */
   readonly prosemirrorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
