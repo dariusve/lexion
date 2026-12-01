@@ -24,3 +24,9 @@ export type {
   LexionToolbarStateSource,
   LexionToolbarStyleInjectionOptions
 } from "./types.js";
+export {
+  createSuggestionMenu,
+  lexionSuggestionMenuClassName,
+  lexionSuggestionMenuStyles
+} from "./suggestion-menu.js";
+export type { LexionSuggestionMenuOptions } from "./suggestion-menu.js";
