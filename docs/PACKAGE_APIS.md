@@ -708,6 +708,7 @@ const value = ref<JSONDocument>(doc);
 - `toText(editor)`
 - `fromHTML(editor, html, context?)`
 - `fromText(editor, text)`
+- From `@lexion-rte/tools/markdown`: `toMarkdown(editor, options?)`, `fromMarkdown(editor, markdown, options?)`, `serializeMarkdown(node, options?)`, `parseMarkdown(schema, markdown, options?)`, types `MarkdownOptions`, `MarkdownNodeSpec`, `MarkdownMarkSpec` (see the [tools README](../packages/tools/README.md#markdown))
 
 ### Notes
 - `toHTML` and `fromHTML` require a DOM `Document`.
