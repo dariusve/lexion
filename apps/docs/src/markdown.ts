@@ -187,7 +187,7 @@ export function renderMarkdown(markdown: string): string {
 
     const heading = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
-      const level = heading[1].length;
+      const level = heading[1]?.length ?? 1;
       const text = heading[2] ?? "";
       html.push(`<h${level}>${renderInline(text)}</h${level}>`);
       cursor += 1;
