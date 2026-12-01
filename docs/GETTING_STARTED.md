@@ -73,7 +73,7 @@ pnpm dev:api
 - `apps/next-sample`: runnable Next.js framework adapter sample.
 - `apps/nuxt-sample`: runnable Nuxt framework adapter sample.
 - `apps/api`: Fastify API service.
-- `apps/docs`: runnable documentation site.
+- `apps/docs`: runnable documentation site with **live examples** (one page per extension: an editable demo, its source and the live JSON / HTML / Markdown output). Run it with `pnpm --filter @lexion-rte/docs dev`; each example is a small module in `apps/docs/src/examples/`, and the page shows that file's source. Add one by writing a module that exports `mount(host)` (see `demo.ts`) and listing it in `examples/index.ts`; `tests/apps/docs.examples.test.ts` mounts every example.
 
 ## Contribution Workflow
 1. Implement or modify community behavior in `packages/starter-kit`.
