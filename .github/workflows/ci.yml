@@ -114,10 +114,12 @@ jobs:
       - name: Large-document benchmark
         run: |
           pnpm bench 2>&1 | tee bench.txt
+          # Strip ANSI colors (vitest colors its output in CI) before picking the result rows.
+          sed -E 's/\x1b\[[0-9;]*m//g' bench.txt | grep -E '^\s+(·|name)' > bench-table.txt || true
           {
             echo "## Large-document benchmark"
             echo
             echo '```'
-            grep -E '^\s+(·|name)' bench.txt
+            if [ -s bench-table.txt ]; then cat bench-table.txt; else echo "No results parsed; see the job log."; fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
