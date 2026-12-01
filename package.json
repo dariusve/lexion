@@ -17,8 +17,11 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc -p tests/tsconfig.json",
+    "typecheck": "tsc -p tests/tsconfig.json && tsc -p e2e/tsconfig.json",
     "test:watch": "vitest",
+    "bench": "vitest bench --run",
+    "size": "node scripts/size-report.mjs",
+    "test:e2e": "pnpm --filter @lexion-rte/docs build && playwright test",
     "ci": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test:coverage",
     "changeset": "changeset",
     "version-packages": "changeset version",
@@ -37,16 +40,20 @@
     "dev:nuxt-sample": "pnpm --filter @lexion-rte/nuxt-sample dev"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@changesets/cli": "^2.27.12",
+    "@playwright/test": "1.65.1",
     "@types/node": "^22",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",
     "@typescript-eslint/eslint-plugin": "^8.22.0",
     "@typescript-eslint/parser": "^8.22.0",
     "@vitest/coverage-v8": "2.1.9",
+    "esbuild": "~0.28.2",
     "eslint": "^9.19.0",
     "jsdom": "^26.0.0",
     "lowlight": "^3.3.0",
+    "playwright-core": "1.65.1",
     "prettier": "^3.3.3",
     "prosemirror-history": "^1.4.1",
     "prosemirror-model": "^1.22.3",
@@ -58,5 +65,11 @@
     "typescript": "^5.7.3",
     "vitest": "^2.1.9",
     "vue": "^3.4.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@playwright/test": "1.65.1",
+      "playwright-core": "1.65.1"
+    }
   }
 }

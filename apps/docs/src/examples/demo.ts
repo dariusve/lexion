@@ -52,6 +52,9 @@ export const createDemo = (host: HTMLElement, options: DemoOptions): Demo => {
   const outputPanel = create("div", "demo-output", host);
   const tabs = create("div", "demo-output-tabs", outputPanel);
   const pre = create("pre", "demo-output-body", outputPanel);
+  // Scrollable, so it must be reachable with the keyboard.
+  pre.tabIndex = 0;
+  pre.setAttribute("aria-label", "Editor output");
   let activeOutput = outputs[0] ?? "json";
 
   const editor = new LexionEditor({

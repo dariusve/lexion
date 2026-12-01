@@ -1,0 +1,18 @@
+{
+  "@lexion-rte/angular": 1300,
+  "@lexion-rte/astro": 1200,
+  "@lexion-rte/core": 10600,
+  "@lexion-rte/next": 700,
+  "@lexion-rte/nuxt": 1100,
+  "@lexion-rte/react": 2100,
+  "@lexion-rte/solid": 1200,
+  "@lexion-rte/starter-kit": 18700,
+  "@lexion-rte/svelte": 1000,
+  "@lexion-rte/tools": 3300,
+  "@lexion-rte/tools/markdown": 2900,
+  "@lexion-rte/tools/server": 2200,
+  "@lexion-rte/ui": 11700,
+  "@lexion-rte/vue": 2000,
+  "@lexion-rte/vue2": 1200,
+  "@lexion-rte/web": 4700
+}

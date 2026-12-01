@@ -4,7 +4,11 @@ import { TextSelection } from "prosemirror-state";
 
 import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
 import { starterKitCommandNames as cmd, starterKitExtension } from "@lexion-rte/starter-kit";
-import { LexionViewController, createLexionWebEditor } from "@lexion-rte/web";
+import {
+  DEFAULT_EDITOR_ARIA_LABEL,
+  LexionViewController,
+  createLexionWebEditor
+} from "@lexion-rte/web";
 
 import { createDoc } from "../helpers/documents.js";
 
@@ -19,6 +23,18 @@ const invalidDoc: JSONDocument = {
 };
 
 describe("LexionViewController", () => {
+  test("the editable area has an accessible name by default", () => {
+    const element = document.createElement("div");
+    const controller = new LexionViewController({ element });
+    expect(controller.view.dom.getAttribute("aria-label")).toBe(DEFAULT_EDITOR_ARIA_LABEL);
+    controller.destroy();
+
+    const labelled = new LexionViewController({ element, ariaLabelledBy: "title" });
+    expect(labelled.view.dom.hasAttribute("aria-label")).toBe(false);
+    expect(labelled.view.dom.getAttribute("aria-labelledby")).toBe("title");
+    labelled.destroy();
+  });
+
   test("setValue validates like setJSON and keeps the current document", () => {
     const element = document.createElement("div");
     const onChange = vi.fn();

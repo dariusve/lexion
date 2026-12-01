@@ -8,7 +8,7 @@ import {
   type MarkdownSerializerState,
   type ParseSpec
 } from "prosemirror-markdown";
-import type { Node as DocNode, Schema } from "prosemirror-model";
+import { Fragment, type Node as DocNode, type Schema } from "prosemirror-model";
 
 export type { MarkdownSerializerState, ParseSpec } from "prosemirror-markdown";
 
@@ -47,6 +47,11 @@ export interface MarkdownOptions {
   readonly marks?: Readonly<Record<string, MarkdownMarkSpec>>;
   /** Write lists without blank lines between items. Default `true`. */
   readonly tightLists?: boolean;
+  /**
+   * Large documents are serialized this many top-level blocks at a time, which keeps the time
+   * linear in the document size; the output is the same. Default `200`; `Infinity` disables it.
+   */
+  readonly chunkSize?: number;
 }
 
 declare module "prosemirror-model" {
@@ -449,11 +454,48 @@ const createParser = (schema: Schema, options: MarkdownOptions): MarkdownParser 
   return parser;
 };
 
+/** Default `MarkdownOptions.chunkSize`. */
+const MARKDOWN_CHUNK_SIZE = 200;
+
+/**
+ * Whether the serializer output may be cut between `before` and `after`: where it writes
+ * exactly one blank line. Not between adjacent blocks of one type that are not textblocks
+ * (lists get an extra separator so that they do not merge), and not next to an empty textblock
+ * (it writes nothing but a line break).
+ */
+const isEmptyTextblock = (node: DocNode): boolean => node.isTextblock && node.childCount === 0;
+const isChunkBoundary = (before: DocNode, after: DocNode): boolean =>
+  (before.type !== after.type || after.isTextblock) &&
+  !isEmptyTextblock(before) &&
+  !isEmptyTextblock(after);
+
 /** Serializes a document (or any node) of `schema` to Markdown. */
-export const serializeMarkdown = (node: DocNode, options: MarkdownOptions = noOptions): string =>
-  createSerializer(node.type.schema, options).serialize(node, {
-    tightLists: options.tightLists ?? true
+export const serializeMarkdown = (node: DocNode, options: MarkdownOptions = noOptions): string => {
+  const serializer = createSerializer(node.type.schema, options);
+  const serializerOptions = { tightLists: options.tightLists ?? true };
+  const chunkSize = Math.max(1, options.chunkSize ?? MARKDOWN_CHUNK_SIZE);
+  if (node.childCount <= chunkSize || node.isTextblock) {
+    return serializer.serialize(node, serializerOptions);
+  }
+  // prosemirror-markdown appends to one string and reads its last characters after every
+  // block, which makes V8 flatten the whole string each time: quadratic in the output size
+  // (~0.5 s for 9,000 blocks). Serializing chunks of top-level blocks keeps it linear.
+  const chunks: string[] = [];
+  let blocks: DocNode[] = [];
+  const flush = () => {
+    chunks.push(serializer.serialize(node.copy(Fragment.fromArray(blocks)), serializerOptions));
+    blocks = [];
+  };
+  node.forEach((child) => {
+    const previous = blocks[blocks.length - 1];
+    if (previous && blocks.length >= chunkSize && isChunkBoundary(previous, child)) {
+      flush();
+    }
+    blocks.push(child);
   });
+  flush();
+  return chunks.join("\n\n");
+};
 
 /** Parses Markdown into a document of `schema`. Raw HTML is kept as text. */
 export const parseMarkdown = (

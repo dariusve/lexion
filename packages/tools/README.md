@@ -98,7 +98,7 @@ const markdown: MarkdownNodeSpec = {
 Node.create({ name: "callout", spec: () => ({ group: "block", content: "paragraph+", markdown, toDOM: … }) });
 ```
 
-- Options: `nodes`, `marks`, `tightLists` (default `true`).
+- Options: `nodes`, `marks`, `tightLists` (default `true`), `chunkSize` (large documents are serialized 200 top-level blocks at a time so the time stays linear; the output is the same).
 
 ## Tiptap JSON
 

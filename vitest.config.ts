@@ -28,6 +28,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
+    benchmark: { include: ["tests/bench/**/*.bench.ts"] },
     setupFiles: ["tests/setup.ts"],
     coverage: {
       provider: "v8",
