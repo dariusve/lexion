@@ -109,6 +109,46 @@ const editor = new LexionEditor({ extensions: [History, Bold, Italic, Link, Base
 
 Each extension is built with `Node.create` / `Mark.create` / `Extension.create` from `@lexion-rte/core`, so it can also be changed with `.extend()`.
 
+## Placeholder
+
+`Placeholder` shows hint text in empty nodes. It is not part of `StarterKit`; add it next to it:
+
+```ts
+import { Placeholder, StarterKit } from "@lexion-rte/starter-kit";
+
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    Placeholder.configure({
+      placeholder: ({ node }) => (node.type.name === "heading" ? "Title" : "Write something…")
+    })
+  ]
+});
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `placeholder` | `"Write something…"` | Text, or `({ editor, node, pos, hasAnchor }) => string` (return `""` for none). |
+| `showOnlyCurrent` | `true` | Only the empty node holding the cursor. |
+| `showOnlyWhenEditable` | `true` | Hidden while the view is read-only. |
+| `includeChildren` | `false` | Also empty nodes inside lists, quotes… |
+| `emptyNodeClass` / `emptyEditorClass` | `"is-empty"` / `"is-editor-empty"` | Classes on the decorated node; the second only when the whole document is empty. |
+
+The text is set as `data-placeholder` on the node (the document is not changed) and rendered by the default `@lexion-rte/web` stylesheet with `::before`. Change its color with the `--lexion-placeholder-color` CSS variable. Without the default stylesheet, add a rule such as:
+
+```css
+.ProseMirror [data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: #9ca3af;
+}
+.ProseMirror[contenteditable="false"] [data-placeholder-editable-only]::before {
+  content: none;
+}
+```
+
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above

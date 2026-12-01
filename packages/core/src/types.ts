@@ -143,7 +143,8 @@ export interface LexionExtension {
    * `removeExtension()` also removes its children.
    */
   readonly extensions?: readonly LexionExtension[];
-  readonly editorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
+  /** Editor plugins. Receives the editor too, for plugins that call back into it. */
+  readonly editorPlugins?: (context: PluginLifecycleContext) => readonly Plugin[];
   /** @deprecated Use `editorPlugins` instead. */
   readonly prosemirrorPlugins?: (context: PluginFactoryContext) => readonly Plugin[];
   readonly commands?: (context: PluginFactoryContext) => CommandMap;

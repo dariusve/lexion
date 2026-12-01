@@ -41,6 +41,8 @@ export {
   TrailingNode
 } from "./extensions/behaviors.js";
 export type { DropcursorOptions, HistoryOptions } from "./extensions/behaviors.js";
+export { Placeholder } from "./extensions/placeholder.js";
+export type { PlaceholderContext, PlaceholderOptions } from "./extensions/placeholder.js";
 export type { HTMLAttributes, HTMLAttributesOptions } from "./extension-helpers.js";
 export { findMarkRange, isBlockActive, isMarkActive } from "./helpers.js";
 export {
