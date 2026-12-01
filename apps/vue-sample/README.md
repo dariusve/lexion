@@ -10,7 +10,6 @@ From repository root:
 
 ```bash
 pnpm install
-pnpm build:packages   # this sample loads @lexion-rte/web from its build
 pnpm dev:vue-sample
 ```
 

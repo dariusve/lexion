@@ -10,8 +10,7 @@
       "@lexion-rte/solid": ["../../packages/solid/src/index.ts"]
     },
     "types": ["vite/client"],
-    "rootDir": "src",
-    "outDir": "dist"
+    "noEmit": true
   },
   "include": ["src/**/*.ts"]
 }

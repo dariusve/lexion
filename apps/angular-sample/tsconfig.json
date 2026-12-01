@@ -12,8 +12,7 @@
       "@lexion-rte/angular": ["../../packages/angular/src/index.ts"]
     },
     "types": ["vite/client"],
-    "rootDir": "src",
-    "outDir": "dist"
+    "noEmit": true
   },
   "include": ["src/**/*.ts"]
 }

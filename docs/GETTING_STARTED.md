@@ -83,7 +83,7 @@ pnpm test
 
 These root commands verify the full public workspace in this repository. `pnpm run ci` runs the same checks CI runs, in order, with coverage thresholds (`pnpm test:coverage`).
 
-Tests and `pnpm typecheck` resolve `@lexion-rte/*` imports to package sources, so they do not need a prior build. Sample apps alias most `@lexion-rte/*` imports to package sources too, but the React, Vue, Next and Nuxt samples load `@lexion-rte/web` from its build, so run `pnpm build:packages` once before starting those (and again after changing `packages/web` or `packages/core`).
+Tests, `pnpm typecheck` and the sample apps resolve `@lexion-rte/*` imports to package sources, so they do not need a prior build, and changes to `packages/*/src` show up in a running sample right away.
 
 ### Run Local Adapter Samples (No Registry Publish Needed)
 ```bash
