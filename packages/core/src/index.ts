@@ -14,6 +14,11 @@ export {
 } from "./status-bar.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
+export {
+  DEFAULT_EXTENSION_PRIORITY,
+  composeSchema,
+  sortExtensionsByPriority
+} from "./schema-composition.js";
 export type {
   CommandHandler,
   CommandMap,
