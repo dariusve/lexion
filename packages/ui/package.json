@@ -38,7 +38,9 @@
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
-    "@lexion-rte/starter-kit": "workspace:^"
+    "@lexion-rte/starter-kit": "workspace:^",
+    "prosemirror-state": "^1.4.3",
+    "prosemirror-view": "^1.37.2"
   },
   "peerDependencies": {
     "remixicon": ">=4.0.0"

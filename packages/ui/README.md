@@ -230,6 +230,47 @@ Mention.configure({
 
 Options: `itemLabel` (required), `itemDescription`, `emptyLabel` (without it the menu hides when there are no items), `className`, `ariaLabel` (`"Suggestions"`), `container` (default `document.body`), `injectStyles` (default `true`). The menu is a `role="listbox"` with `aria-activedescendant`; colors come from `--lexion-menu-bg`, `--lexion-menu-text`, `--lexion-menu-border` and `--lexion-menu-active-bg`.
 
+## Bubble Menu and Floating Menu
+
+`BubbleMenu` shows an element over selected text; `FloatingMenu` shows one next to an empty line. Both take any element (a `LexionToolbar`, your own buttons, a framework component's root) and position it with `position: fixed`.
+
+```ts
+import { BubbleMenu, FloatingMenu, createLexionToolbar, createStarterKitToolbarItems } from "@lexion-rte/ui";
+
+const bubble = document.createElement("div");
+createLexionToolbar({ element: bubble, editor, items: createStarterKitToolbarItems() });
+editor.use(BubbleMenu.configure({ element: bubble }));
+
+const floating = document.createElement("div");
+floating.textContent = "Type / for commands";
+editor.use(FloatingMenu.configure({ element: floating }));
+```
+
+| Option | `BubbleMenu` default | `FloatingMenu` default |
+| --- | --- | --- |
+| `element` | — (required) | — (required) |
+| `shouldShow({ editor, view, state, from, to })` | focused, editable, non-empty text selection | focused, editable, cursor in an empty top-level textblock (not code) |
+| `placement` | `"top"` (flips to `"bottom"` without room) | `"right"` of the cursor, or `"left"` of the line |
+| `offset` | `8` px | `8` px |
+
+- Focus moving into the menu (or a press on it) keeps it open; other blurs hide it.
+- A detached element is appended to `document.body` and removed again when the extension goes away; an element you placed yourself stays where it is (only hidden).
+- They have no schema, so they can be added after construction and removed with `editor.removeExtension("bubbleMenu")`. That fits framework components. In React:
+
+```tsx
+const BubbleMenuView = ({ editor, children }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    editor.use(BubbleMenu.configure({ element: ref.current }));
+    return () => editor.removeExtension("bubbleMenu");
+  }, [editor]);
+  return <div ref={ref}>{children}</div>;
+};
+```
+
+- Several bubble menus need distinct names: `BubbleMenu.extend({ name: "linkMenu" })`.
+- Helpers: `defaultBubbleMenuShouldShow`, `defaultFloatingMenuShouldShow`, `getRangeRect(view, from, to)`.
+
 ## API
 
 ### `LexionToolbarOptions`
