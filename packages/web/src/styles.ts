@@ -33,6 +33,19 @@ export const lexionWebEditorStyles = `
 .ProseMirror pre {
   white-space: pre-wrap;
 }
+
+/* Placeholder extension: empty nodes carry their text in data-placeholder. */
+.ProseMirror [data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--lexion-placeholder-color, #9ca3af);
+}
+
+.ProseMirror[contenteditable="false"] [data-placeholder-editable-only]::before {
+  content: none;
+}
 ${lexionStatusBarStyles}`;
 
 const getDefaultDocument = (): Document => {

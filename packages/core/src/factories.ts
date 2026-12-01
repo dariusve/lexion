@@ -65,7 +65,10 @@ export interface ExtensionConfig<Options = EmptyOptions, Storage = undefined> {
     readonly LexionGlobalAttributes[]
   >;
   readonly addCommands?: ExtensionHook<SchemaHookContext<Options>, CommandMap>;
-  readonly addEditorPlugins?: ExtensionHook<SchemaHookContext<Options>, readonly Plugin[]>;
+  readonly addEditorPlugins?: ExtensionHook<
+    LifecycleHookContext<Options, Storage>,
+    readonly Plugin[]
+  >;
   readonly addStatusBarItems?: ExtensionHook<
     ExtensionHookContext<Options> & StatusBarContext & { readonly storage: Storage },
     readonly LexionStatusBarItem[]
@@ -219,8 +222,12 @@ export class LexionExtensionDefinition<
         this.callHook("addCommands", { ...base, schema }) as CommandMap;
     }
     if (this.hasHook("addEditorPlugins")) {
-      this.editorPlugins = ({ schema }) =>
-        this.callHook("addEditorPlugins", { ...base, schema }) as readonly Plugin[];
+      this.editorPlugins = (context) =>
+        this.callHook("addEditorPlugins", {
+          ...context,
+          ...base,
+          storage: this.storageOf(context.editor)
+        }) as readonly Plugin[];
     }
     if (this.hasHook("addStatusBarItems")) {
       this.statusBarItems = (context) =>
