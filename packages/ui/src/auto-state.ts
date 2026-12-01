@@ -1,9 +1,5 @@
-import type { LexionEditor } from "@lexion-rte/core";
-import {
-  isBlockActive,
-  isMarkActive,
-  starterKitCommandNames as commandNames
-} from "@lexion-rte/starter-kit";
+import { isActive, type LexionEditor } from "@lexion-rte/core";
+import { starterKitCommandNames as commandNames } from "@lexion-rte/starter-kit";
 
 import type {
   LexionToolbarActiveCheck,
@@ -13,43 +9,32 @@ import type {
 
 type EditorState = LexionEditor["state"];
 
-const markActive =
-  (markName: string): LexionToolbarActiveCheck =>
-  (state: EditorState): boolean => {
-    const markType = state.schema.marks[markName];
-    return markType !== undefined && isMarkActive(state, markType);
-  };
-
-const blockActive =
-  (nodeName: string): LexionToolbarActiveCheck =>
-  (state: EditorState): boolean => {
-    const nodeType = state.schema.nodes[nodeName];
-    return nodeType !== undefined && isBlockActive(state, nodeType);
-  };
+/** Pressed when the node or mark type `name` is active (see `isActive` in core). */
+const active =
+  (name: string): LexionToolbarActiveCheck =>
+  (state: EditorState): boolean =>
+    isActive(state, name);
 
 /**
  * How the toolbar decides whether a starter-kit command's button is pressed, keyed by
  * command name. Pass `activeChecks` to the toolbar to add or replace entries.
  */
 export const starterKitToolbarActiveChecks: Readonly<Record<string, LexionToolbarActiveCheck>> = {
-  [commandNames.toggleBold]: markActive("strong"),
-  [commandNames.toggleItalic]: markActive("em"),
-  [commandNames.toggleCode]: markActive("code"),
-  [commandNames.toggleStrike]: markActive("strike"),
-  [commandNames.toggleUnderline]: markActive("underline"),
-  [commandNames.setLink]: markActive("link"),
-  [commandNames.setParagraph]: blockActive("paragraph"),
+  [commandNames.toggleBold]: active("strong"),
+  [commandNames.toggleItalic]: active("em"),
+  [commandNames.toggleCode]: active("code"),
+  [commandNames.toggleStrike]: active("strike"),
+  [commandNames.toggleUnderline]: active("underline"),
+  [commandNames.setLink]: active("link"),
+  [commandNames.setParagraph]: active("paragraph"),
   [commandNames.toggleHeading]: (state, args) => {
-    const heading = state.schema.nodes["heading"];
     const level = args[0];
-    return heading !== undefined && typeof level === "number"
-      ? isBlockActive(state, heading, { level })
-      : false;
+    return typeof level === "number" ? isActive(state, "heading", { level }) : false;
   },
-  [commandNames.toggleBlockquote]: blockActive("blockquote"),
-  [commandNames.toggleCodeBlock]: blockActive("code_block"),
-  [commandNames.wrapBulletList]: blockActive("bullet_list"),
-  [commandNames.wrapOrderedList]: blockActive("ordered_list")
+  [commandNames.toggleBlockquote]: active("blockquote"),
+  [commandNames.toggleCodeBlock]: active("code_block"),
+  [commandNames.wrapBulletList]: active("bullet_list"),
+  [commandNames.wrapOrderedList]: active("ordered_list")
 };
 
 const isStateSource = (value: unknown): value is LexionToolbarStateSource => {

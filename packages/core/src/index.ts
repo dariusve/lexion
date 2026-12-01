@@ -24,6 +24,14 @@ export {
   lexionStatusBarStyles,
   splitStatusBarItems
 } from "./status-bar.js";
+export {
+  findMarkRange,
+  getAttributes,
+  getSelectedTextblocks,
+  isActive,
+  isBlockActive,
+  isMarkActive
+} from "./state-helpers.js";
 export { mergeDOMOutputAttributes } from "./global-attributes.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { createCoreSchema, coreSchema } from "./schema.js";
@@ -34,6 +42,8 @@ export {
   sortExtensionsByPriority
 } from "./schema-composition.js";
 export type {
+  CanCommands,
+  ChainedCommands,
   CommandHandler,
   CommandMap,
   EditorCommandContext,
@@ -58,6 +68,7 @@ export type {
   LexionStatusBarItem,
   PluginFactoryContext,
   PluginLifecycleContext,
+  SingleCommands,
   StatusBarContext
 } from "./types.js";
 export type { LexionStatusBarAppearance, LexionStatusBarGroups } from "./status-bar.js";

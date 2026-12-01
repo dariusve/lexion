@@ -203,6 +203,33 @@ export interface LexionEditorUpdateEvent {
 
 export type LexionEditorUpdateListener = (event: LexionEditorUpdateEvent) => void;
 
+/** `editor.commands`: one method per declared command (`LexionCommands`), running it now. */
+export type SingleCommands = {
+  readonly [C in keyof LexionCommands & string]: (...args: LexionCommandArgs<C>) => boolean;
+};
+
+/**
+ * A command chain from `editor.chain()`. Each declared command (`LexionCommands`) adds a step;
+ * `command(name, ...args)` adds any registered command. `run()` runs the steps in order, each
+ * on the state the previous one produced, and dispatches them as one transaction.
+ */
+export type ChainedCommands = {
+  readonly [C in keyof LexionCommands & string]: (...args: LexionCommandArgs<C>) => ChainedCommands;
+} & {
+  command: <C extends string>(name: C, ...args: LexionCommandArgs<C>) => ChainedCommands;
+  /**
+   * Runs the chain. Returns `true` when every step succeeded. Steps that succeed are applied
+   * even when another one fails (as in Tiptap); for an all-or-nothing chain, check
+   * `editor.can().chain()…run()` first.
+   */
+  run: () => boolean;
+};
+
+/** `editor.can()`: the declared commands and a chain, checked without changing anything. */
+export type CanCommands = SingleCommands & {
+  chain: () => ChainedCommands;
+};
+
 export interface LexionEditor {
   readonly schema: Schema;
   readonly state: EditorState;
@@ -219,7 +246,23 @@ export interface LexionEditor {
    * Returns whether `command` could run in the current state, without changing anything.
    * `false` for unknown commands.
    */
-  can: <C extends string>(command: C, ...args: LexionCommandArgs<C>) => boolean;
+  can<C extends string>(command: C, ...args: LexionCommandArgs<C>): boolean;
+  /**
+   * Dry-run versions of the commands: `editor.can().toggleBold()`, or a whole chain with
+   * `editor.can().chain().toggleBold().toggleItalic().run()`.
+   */
+  can(): CanCommands;
+  /** Runs a declared command: `editor.commands.toggleBold()`. Same as `execute()`. */
+  readonly commands: SingleCommands;
+  /** Starts a command chain: `editor.chain().setParagraph().toggleBold().run()`. */
+  chain: () => ChainedCommands;
+  /**
+   * Whether the node or mark type `name` (optionally with `attributes`) is active in the
+   * selection, e.g. `isActive("strong")` or `isActive("heading", { level: 2 })`.
+   */
+  isActive: (name: string, attributes?: Readonly<Record<string, unknown>>) => boolean;
+  /** Attributes of the node or mark type `name` at the selection, `{}` when it is not there. */
+  getAttributes: (name: string) => Record<string, unknown>;
   registerCommand: (name: string, command: CommandHandler) => void;
   unregisterCommand: (name: string) => void;
   use: (extension: LexionExtension) => void;
