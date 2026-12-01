@@ -41,6 +41,7 @@ import {
 } from "./extensions/nodes.js";
 import { CodeBlock, type CodeBlockOptions } from "./extensions/code-block.js";
 import { Image, type ImageOptions } from "./extensions/image.js";
+import { PasteCleanup, type PasteCleanupOptions } from "./extensions/paste-cleanup.js";
 import type { HTMLAttributesOptions } from "./extension-helpers.js";
 
 /** `false` leaves the extension out; an object configures it. */
@@ -69,6 +70,7 @@ export interface StarterKitOptions {
   readonly gapcursor?: false;
   readonly dropcursor?: Toggle<DropcursorOptions>;
   readonly trailingNode?: false;
+  readonly pasteCleanup?: Toggle<PasteCleanupOptions>;
 }
 
 type AnyDefinition = LexionExtensionDefinition<unknown, unknown>;
@@ -100,7 +102,8 @@ const bundle: ReadonlyArray<readonly [keyof StarterKitOptions, AnyDefinition]> =
   ["baseKeymap", BaseKeymap],
   ["gapcursor", Gapcursor],
   ["dropcursor", Dropcursor],
-  ["trailingNode", TrailingNode]
+  ["trailingNode", TrailingNode],
+  ["pasteCleanup", PasteCleanup]
 ] as unknown as ReadonlyArray<readonly [keyof StarterKitOptions, AnyDefinition]>;
 
 /**

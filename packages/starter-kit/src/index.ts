@@ -40,6 +40,12 @@ export {
 } from "./extensions/behaviors.js";
 export type { DropcursorOptions, HistoryOptions } from "./extensions/behaviors.js";
 export { Placeholder } from "./extensions/placeholder.js";
+export {
+  PasteCleanup,
+  cleanPastedHTML,
+  defaultPasteCleanupOptions
+} from "./extensions/paste-cleanup.js";
+export type { PasteCleanupOptions } from "./extensions/paste-cleanup.js";
 export { CharacterCount } from "./extensions/character-count.js";
 export type {
   CharacterCountMode,

@@ -105,6 +105,7 @@ const editor = new LexionEditor({ extensions: [History, Bold, Italic, Link, Base
 | `gapcursor` | `Gapcursor` (`gapcursor`) | gap cursor | — |
 | `dropcursor` | `Dropcursor` (`dropcursor`) | drop cursor | `color`, `width`, `class` |
 | `trailingNode` | `TrailingNode` (`trailingNode`) | trailing paragraph | — |
+| `pasteCleanup` | `PasteCleanup` (`pasteCleanup`) | Word / Google Docs paste cleanup (see [Paste Cleanup](#paste-cleanup)) | `word`, `googleDocs`, `removeEmptyParagraphs`, `transform` |
 
 `BaseKeymap`, `Gapcursor`, `Dropcursor` and `TrailingNode` have priority `50` (`STARTER_KIT_FALLBACK_PRIORITY`), so key bindings from your own extensions (default priority `100`) run before `baseKeymap`. Lists need `ListItem`: disabling `listItem` while a list is enabled fails schema creation.
 
@@ -180,6 +181,16 @@ editor.isActive("textStyle", { color: "#e11d48" });
 | `Subscript` / `Superscript` | `toggleSubscript()` / `toggleSuperscript()` | `<sub>` / `<sup>`, exclude each other; `Mod-,` / `Mod-.`. |
 
 With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
+
+## Paste Cleanup
+
+`PasteCleanup` (in `StarterKit`) cleans pasted HTML before it is parsed:
+
+- **Word / Outlook**: list paragraphs (`mso-list`) become real nested `<ul>` / `<ol>` (numbered when the marker is `1.`, `a)`…), their bullet glyphs are removed, `mso-*` styles and `Mso*` classes are dropped, and Word's empty spacer paragraphs removed.
+- **Google Docs**: the `<b id="docs-internal-guid-…">` wrapper around the whole clipboard (which would otherwise risk bolding everything) is removed; Docs' inline styles stay and map to marks (bold, italic, color…).
+- **Any source**: comments (including Word's conditional comments), `<style>`, `<script>`, `<meta>`, `<title>` and Office XML tags (`<o:p>`) are removed; their text is kept where there is text.
+
+Options: `word`, `googleDocs`, `removeEmptyParagraphs` (all `true`), `transform(html)` (a last step of your own). `StarterKit.configure({ pasteCleanup: false })` turns it off. `cleanPastedHTML(html, document, options?)` runs the same cleanup on its own (parsing in an inert document), e.g. before `fromHTML`.
 
 ## Character Count, Typography and Focus
 
@@ -324,6 +335,7 @@ new LexionEditor({
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
 - `CharacterCount`, `Typography`, `Focus`
+- `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
 - `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`
