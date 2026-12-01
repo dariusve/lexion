@@ -6,11 +6,13 @@ This document is the canonical API reference for the Lexion extension packages.
 
 | Export | Kind | Description |
 | --- | --- | --- |
+| `StarterKit` | `LexionExtensionDefinition` | The starter-kit bundle (same object as `starterKitExtension`); `configure()` disables or configures parts. |
+| `History`, `ListKeymap`, `Paragraph`, `Blockquote`, `HorizontalRule`, `Heading`, `CodeBlock`, `Image`, `OrderedList`, `BulletList`, `ListItem`, `Link`, `Italic`, `Bold`, `Code`, `Strike`, `Underline`, `HardBreak`, `BaseKeymap`, `Gapcursor`, `Dropcursor`, `TrailingNode` | `LexionExtensionDefinition` | Individual starter-kit extensions, usable on their own. |
 | `starterKitCommandNames` | `const` | Command name map for starter-kit feature commands. |
 | `createStarterKitCommands` | `function` | Builds the starter-kit command map. |
 | `createStarterKitSchema` | `function` | Builds the starter-kit ProseMirror schema. |
 | `starterKitSchema` | `const` | Ready-to-use starter-kit schema instance. |
-| `starterKitExtension` | `const` | Starter-kit `LexionExtension` (schema + commands + PM plugins). |
+| `starterKitExtension` | `const` | Alias of `StarterKit`. |
 | `HeadingAttributes` | `type` | Heading command attribute type (`level: 1..6`). |
 | `LinkAttributes` | `type` | Link command attribute type (`href`, `title?`). |
 
@@ -21,9 +23,7 @@ This document is the canonical API reference for the Lexion extension packages.
 | Property | Type | Value/Behavior |
 | --- | --- | --- |
 | `key` | `string` | `"starter-kit"` |
-| `schema` | `Schema` | `starterKitSchema` |
-| `commands` | `() => CommandMap` | Returns `createStarterKitCommands()` |
-| `editorPlugins` | `({ schema }) => Plugin[]` | Returns history, Markdown input rules, list keymap, starter-kit keyboard shortcuts, base keymap, gap cursor, drop cursor, and trailing node plugins. |
+| `extensions` | `LexionExtension[]` | The enabled parts, in this order: history, list keymap, paragraph, blockquote, horizontal rule, heading, code block, image, ordered list, bullet list, list item, link, italic, bold, code, strike, underline, hard break, base keymap, gap cursor, drop cursor, trailing node. Each contributes its own nodes/marks, commands, shortcuts and input rules. |
 
 ### Starter-Kit Commands
 
