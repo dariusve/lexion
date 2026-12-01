@@ -159,3 +159,10 @@ export interface LexionStarterKitToolbarPresetOptions {
   readonly withLabels?: boolean;
   readonly linkAttributes?: Readonly<Record<string, unknown>>;
 }
+
+export interface LexionTableToolbarPresetOptions {
+  readonly state?: LexionToolbarItemState;
+  readonly withLabels?: boolean;
+  /** Arguments of the "Insert table" option. Default `{ rows: 3, cols: 3, withHeaderRow: true }`. */
+  readonly insertTable?: Readonly<Record<string, unknown>>;
+}

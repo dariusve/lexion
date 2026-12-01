@@ -15,6 +15,9 @@ This document is the canonical API reference for the Lexion extension packages.
 | `starterKitExtension` | `const` | Alias of `StarterKit`. |
 | `isSafeImageSrc`, `imageNodeSpec`, `createImageNodeSpec` | `function` / `const` | Image `src` check (relative / `http(s):`, base64 raster `data:` only with `allowBase64`) and the image node spec. |
 | `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. |
+| `Table`, `TableRow`, `TableHeader`, `TableCell` | `LexionExtensionDefinition` | Table nodes (`table`, `table_row`, `table_header`, `table_cell`) on `prosemirror-tables`, with column resizing and cell selection. Not in `StarterKit`. |
+| `createTable`, `tableNodeSpecs`, `CellSelection` | `function` / `const` / `class` | Build a table node; the table node specs; the cell selection class. |
+| `TableOptions`, `InsertTableOptions` | `type` | `Table` options (`resizable`, `handleWidth`, `cellMinWidth`, `lastColumnResizable`, `allowTableNodeSelection`, `HTMLAttributes`) and `insertTable` arguments (`rows`, `cols`, `withHeaderRow`). |
 | `HeadingAttributes` | `type` | Heading command attribute type (`level: 1..6`). |
 | `LinkAttributes` | `type` | Link command attribute type (`href`, `title?`). |
 
@@ -50,6 +53,11 @@ This document is the canonical API reference for the Lexion extension packages.
 | `insertHardBreak` | `"insertHardBreak"` | none | Inserts `hard_break` node at selection. |
 | — (`Image`) | `"setImage"` | `ImageAttributes` | Inserts an image at the selection. Returns `false` for an unsafe `src` (see `isSafeImageSrc`). |
 | — (`Image`) | `"uploadImage"` | `File \| File[]` | Uploads the files through the `upload` option with a placeholder at the selection, inserting each image when its upload resolves. `false` without `upload`, a mounted view or an allowed file. |
+| — (`Table`) | `"insertTable"` | `InsertTableOptions?` | Inserts a table (default 3×3 with a header row) with the cursor in its first cell. `false` inside a table. |
+| — (`Table`) | `"addRowBefore"`, `"addRowAfter"`, `"deleteRow"`, `"addColumnBefore"`, `"addColumnAfter"`, `"deleteColumn"`, `"deleteTable"` | none | Row, column and table editing at the selection. |
+| — (`Table`) | `"mergeCells"`, `"splitCell"`, `"mergeOrSplit"`, `"toggleHeaderRow"`, `"toggleHeaderColumn"`, `"toggleHeaderCell"` | none | Merge a cell selection, split a merged cell, toggle header cells. |
+| — (`Table`) | `"setCellAttribute"` | `name: string, value: unknown` | Sets an attribute on the selected cells. |
+| — (`Table`) | `"goToNextCell"`, `"goToPreviousCell"`, `"fixTables"` | none | Cell navigation; repairs malformed tables. |
 | `undo` | `"undo"` | none | Executes history undo. |
 | `redo` | `"redo"` | none | Executes history redo. |
 

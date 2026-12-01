@@ -206,6 +206,24 @@ editor.commands.uploadImage(fileInput.files[0]); // e.g. from an <input type="fi
 - **Options**: `inline` (`true`; `false` makes images blocks), `allowBase64` (`false`), `upload` (`null`), `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`. Use `StarterKit.configure({ image: false })` with `Image.configure(…)` to register it separately.
 - The default `@lexion-rte/web` stylesheet keeps images within the editor width, outlines a selected image and animates the upload placeholder (`--lexion-image-uploading-color`).
 
+## Tables
+
+`Table`, `TableRow`, `TableHeader` and `TableCell` (not in `StarterKit`) add tables, built on [`prosemirror-tables`](https://github.com/ProseMirror/prosemirror-tables):
+
+```ts
+import { StarterKit, Table, TableCell, TableHeader, TableRow } from "@lexion-rte/starter-kit";
+
+new LexionEditor({ extensions: [StarterKit, Table, TableRow, TableHeader, TableCell] });
+editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
+```
+
+- **Commands**: `insertTable({ rows, cols, withHeaderRow })` (defaults `3`, `3`, `true`; puts the cursor in the first cell; `false` inside a table), `deleteTable`, `addRowBefore` / `addRowAfter` / `deleteRow`, `addColumnBefore` / `addColumnAfter` / `deleteColumn`, `mergeCells`, `splitCell`, `mergeOrSplit`, `toggleHeaderRow` / `toggleHeaderColumn` / `toggleHeaderCell`, `setCellAttribute(name, value)`, `goToNextCell` / `goToPreviousCell`, `fixTables`. All return `false` (and `editor.can()` says so) when the selection does not allow them, so toolbar buttons disable themselves.
+- **Keys**: `Tab` / `Shift-Tab` move between cells; `Tab` in the last cell adds a row. `Backspace` / `Delete` with every cell selected deletes the table (with some cells selected it clears them). Outside tables these keys keep their other meanings (e.g. task item indent).
+- **Selection**: dragging across cells makes a `CellSelection` (exported), shown with the `selectedCell` class. Copy/paste of cells works between tables.
+- **Column resizing**: on by default; dragging a column border stores widths in the cells' `colwidth`. Options on `Table`: `resizable` (`true`), `handleWidth` (`5`), `cellMinWidth` (`25`), `lastColumnResizable` (`true`), `allowTableNodeSelection` (`false`), `HTMLAttributes`. With `resizable`, tables render inside `<div class="tableWrapper">` with a `<colgroup>`.
+- **JSON / HTML**: nodes `table`, `table_row`, `table_header`, `table_cell`; cells hold blocks and have `colspan`, `rowspan`, `colwidth` (HTML `colspan`, `rowspan`, `data-colwidth`). `createTable(schema, options)` and `tableNodeSpecs` build them directly.
+- The default `@lexion-rte/web` stylesheet draws borders, header cells, the selected-cell overlay and the resize handle (`--lexion-table-border-color`, `--lexion-table-header-background`, `--lexion-table-selected-cell-background`, `--lexion-table-resize-handle-color`). `@lexion-rte/ui` has a "Table" toolbar dropdown: `createTableToolbarItems()`.
+
 ## Task Lists
 
 `TaskList` and `TaskItem` (not in `StarterKit`) add checklists:
@@ -258,6 +276,7 @@ new LexionEditor({
 - `createStarterKitSchema()`
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
+- `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`
 - `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
 - `isMarkActive(state, markType)`: whether a mark is active at the cursor or in the selection

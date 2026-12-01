@@ -342,5 +342,6 @@ Pass a `LexionEditor` (or an adapter that exposes one as `editor`, like `LexionW
 ### Starter-kit preset
 
 - `createStarterKitToolbarItems(options?)`
+- `createTableToolbarItems(options?)`: a "Table" dropdown (insert table, rows, columns, merge/split, headers, delete) for the starter-kit `Table` extensions; options the selection does not allow are disabled. Options: `state`, `withLabels`, `insertTable` (arguments of "Insert table").
 - `createToolbarSeparatorItem(id, state?)`
 - `lexionToolbarIcons`
