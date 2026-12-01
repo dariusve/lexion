@@ -21,6 +21,7 @@ import {
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
 import { isBlockActive } from "../helpers.js";
+import { codeBlockNodeSpec } from "./code-block.js";
 import { imageNodeSpec } from "./image.js";
 import type { HeadingAttributes } from "../types.js";
 
@@ -40,7 +41,7 @@ export const starterKitNodeSpecs = {
   blockquote: specOf(basicNodes, "blockquote"),
   horizontal_rule: specOf(basicNodes, "horizontal_rule"),
   heading: specOf(basicNodes, "heading"),
-  code_block: specOf(basicNodes, "code_block"),
+  code_block: codeBlockNodeSpec,
   image: imageNodeSpec,
   ordered_list: specOf(listNodes, "ordered_list"),
   bullet_list: specOf(listNodes, "bullet_list"),
@@ -127,20 +128,6 @@ export const Heading = Node.create<HeadingOptions>({
       textblockTypeInputRule(new RegExp(`^#{${level}}\\s$`), heading, { level })
     );
   }
-});
-
-export const CodeBlock = Node.create<HTMLAttributesOptions>({
-  name: "code_block",
-  addOptions: defaultHTMLAttributes,
-  spec: ({ options }) => withHTMLAttributes(starterKitNodeSpecs.code_block, options.HTMLAttributes),
-  addCommands: ({ name }) => ({
-    [starterKitCommandNames.toggleCodeBlock]: (context) =>
-      toggleTextblockType(context, getNodeType(name, context.schema))
-  }),
-  addKeyboardShortcuts: ({ name, schema }) => ({
-    "Mod-Alt-c": setBlockType(getNodeType(name, schema))
-  }),
-  addInputRules: ({ name, schema }) => [textblockTypeInputRule(/^```$/, getNodeType(name, schema))]
 });
 
 const wrapListCommand =
