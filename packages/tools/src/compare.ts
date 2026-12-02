@@ -140,9 +140,82 @@ const expandDeclaration = (property: string, value: string): Array<[string, stri
   return null;
 };
 
+const clamp = (value: number, max: number): number => Math.min(max, Math.max(0, value));
+// Round half up after dropping float noise (76.4999… is 76.5, which browsers round to 77).
+const channel = (value: number): number => Math.round(Math.round(clamp(value, 255) * 1e6) / 1e6);
+
+/** `"50%"` → 0.5 × `scale`; `"128"` → 128. */
+const numberOf = (text: string, scale: number): number | null => {
+  const match = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(%|deg)?$/.exec(text);
+  if (!match) {
+    return null;
+  }
+  const value = Number(match[1]);
+  return match[2] === "%" ? (value / 100) * scale : value;
+};
+
+const rgbText = (r: number, g: number, b: number, alpha: number): string =>
+  alpha >= 1
+    ? `rgb(${channel(r)}, ${channel(g)}, ${channel(b)})`
+    : `rgba(${channel(r)}, ${channel(g)}, ${channel(b)}, ${Math.round(clamp(alpha, 1) * 1000) / 1000})`;
+
+const hslToRgb = (h: number, s: number, l: number): [number, number, number] => {
+  const hue = (((h % 360) + 360) % 360) / 60;
+  const chroma = (1 - Math.abs(2 * l - 1)) * s;
+  const x = chroma * (1 - Math.abs((hue % 2) - 1));
+  const m = l - chroma / 2;
+  const [r, g, b] =
+    hue < 1
+      ? [chroma, x, 0]
+      : hue < 2
+        ? [x, chroma, 0]
+        : hue < 3
+          ? [0, chroma, x]
+          : hue < 4
+            ? [0, x, chroma]
+            : hue < 5
+              ? [x, 0, chroma]
+              : [chroma, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+};
+
+/**
+ * A hex, `rgb()`/`rgba()` or `hsl()`/`hsla()` color as `rgb(r, g, b)` (or `rgba(…, a)`),
+ * the way browsers serialize it, so `#ff0000`, `rgb(255,0,0)` and `hsl(0, 100%, 50%)` match.
+ * Named colors and anything else: `null` (compared as written).
+ */
+const normalizeColor = (token: string): string | null => {
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(token)?.[1];
+  if (hex) {
+    const full = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join("") : hex;
+    const [r, g, b, a = 255] = (full.match(/../g) ?? []).map((pair) => parseInt(pair, 16));
+    return rgbText(r ?? 0, g ?? 0, b ?? 0, a / 255);
+  }
+  const call = /^(rgba?|hsla?)\((.*)\)$/.exec(token);
+  if (!call?.[1] || call[2] === undefined) {
+    return null;
+  }
+  const parts = call[2].split(/\s*[,/]\s*|\s+/).filter(Boolean);
+  if (parts.length < 3 || parts.length > 4) {
+    return null;
+  }
+  const alpha = parts[3] === undefined ? 1 : numberOf(parts[3], 1);
+  if (call[1].startsWith("rgb")) {
+    const [r, g, b] = parts.slice(0, 3).map((part) => numberOf(part, 255));
+    return r == null || g == null || b == null || alpha == null ? null : rgbText(r, g, b, alpha);
+  }
+  const h = numberOf((parts[0] ?? "").replace(/deg$/, ""), 360);
+  const sat = numberOf(parts[1] ?? "", 1);
+  const light = numberOf(parts[2] ?? "", 1);
+  if (h == null || sat == null || light == null || alpha == null) {
+    return null;
+  }
+  return rgbText(...hslToRgb(h, clamp(sat, 1), clamp(light, 1)), alpha);
+};
+
 /**
  * Lower case outside quotes (quoted text such as font names keeps its case), single quotes as
- * double, and one spelling of spacing, zero lengths and three-digit hex colors.
+ * double, and one spelling of spacing, zero lengths and colors (see `normalizeColor`).
  */
 const normalizeValue = (value: string): string => {
   let result = "";
@@ -169,9 +242,7 @@ const normalizeValue = (value: string): string => {
       .replace(/\s*\/\s*/g, "/")
   )
     .map((token) =>
-      /^[+-]?0*\.?0+(?:[a-z]+|%)?$/.test(token)
-        ? "0"
-        : token.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, "#$1$1$2$2$3$3")
+      /^[+-]?0*\.?0+(?:[a-z]+|%)?$/.test(token) ? "0" : (normalizeColor(token) ?? token)
     )
     .join(" ");
 };
