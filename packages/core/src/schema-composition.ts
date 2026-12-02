@@ -1,8 +1,13 @@
 import { Schema, type MarkSpec, type NodeSpec } from "prosemirror-model";
 
-import { applyGlobalAttributesToMark, applyGlobalAttributesToNode } from "./global-attributes.js";
+import {
+  applyAttributePruning,
+  applyGlobalAttributesToMark,
+  applyGlobalAttributesToNode,
+  type SchemaBinding
+} from "./global-attributes.js";
 import { coreSchema } from "./schema.js";
-import type { LexionExtension } from "./types.js";
+import type { LexionExtension, LexionGlobalAttribute } from "./types.js";
 
 /** Priority used when an extension does not set one. Higher runs (and parses) first. */
 export const DEFAULT_EXTENSION_PRIORITY = 100;
@@ -130,9 +135,18 @@ export const composeSchema = (
     }
   }
 
+  // Attributes with `prune`, per type: their parse rules are wrapped once all are added.
+  const pruning = new Map<string, Array<[string, LexionGlobalAttribute]>>();
   for (const extension of contributors) {
     for (const { types, attributes } of extension.globalAttributes ?? []) {
       const entries = Object.entries(attributes);
+      for (const typeName of types) {
+        for (const entry of entries) {
+          if (entry[1].prune) {
+            pruning.set(typeName, [...(pruning.get(typeName) ?? []), entry]);
+          }
+        }
+      }
       for (const typeName of types) {
         const nodeSpec = nodes.get(typeName);
         if (nodeSpec) {
@@ -153,5 +167,26 @@ export const composeSchema = (
     }
   }
 
-  return new Schema({ ...base.spec, nodes, marks });
+  const binding: SchemaBinding = { schema: null };
+  for (const [typeName, entries] of pruning) {
+    const nodeSpec = nodes.get(typeName);
+    if (nodeSpec) {
+      nodes = nodes.update(
+        typeName,
+        applyAttributePruning("node", typeName, nodeSpec, entries, binding)
+      );
+      continue;
+    }
+    const markSpec = marks.get(typeName);
+    if (markSpec) {
+      marks = marks.update(
+        typeName,
+        applyAttributePruning("mark", typeName, markSpec, entries, binding)
+      );
+    }
+  }
+
+  const schema = new Schema({ ...base.spec, nodes, marks });
+  binding.schema = schema;
+  return schema;
 };

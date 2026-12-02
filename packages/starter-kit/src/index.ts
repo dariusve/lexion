@@ -91,6 +91,17 @@ export type {
   TextAlignment
 } from "./extensions/text-formatting.js";
 export { BlockStyles, blockIndentOf, lineHeightOf } from "./extensions/block-styles.js";
+export {
+  HtmlSupport,
+  defaultHtmlStyleAllowlist,
+  htmlSpanStylesHandledElsewhere
+} from "./extensions/html-support.js";
+export type {
+  HtmlAttributesValue,
+  HtmlMatchPattern,
+  HtmlSupportOptions,
+  HtmlSupportRule
+} from "./extensions/html-support.js";
 export type { BlockStylesOptions } from "./extensions/block-styles.js";
 export {
   CodeBlock,

@@ -264,6 +264,18 @@ export interface LexionGlobalAttribute {
     value: unknown,
     attrs: Readonly<Record<string, unknown>>
   ) => Readonly<Record<string, string>> | null;
+  /**
+   * Render as a fallback: never replace what the node or mark (or another attribute)
+   * renders. Existing attributes and style properties stay, and repeated classes are
+   * dropped. For catch-all attributes such as `HtmlSupport`'s. Default `false`.
+   */
+  readonly keepExisting?: boolean;
+  /**
+   * Called after parsing with the parsed value and the DOM attributes the node or mark renders
+   * without it (its own attributes and the other global attributes). Return the value minus
+   * what is rendered anyway, so it does not come back when those change. Optional.
+   */
+  readonly prune?: (value: unknown, rendered: Readonly<Record<string, string>>) => unknown;
 }
 
 export interface LexionGlobalAttributes {
