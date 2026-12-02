@@ -149,7 +149,12 @@ export const Counter = Node.create({
 
 ## Global Attributes
 
-`globalAttributes` (or the `addGlobalAttributes` hook) adds attributes to existing node or mark types. Core adds the attribute spec (default `null` unless `default` is set), wraps tag `parseDOM` rules with `parseDOM(element)` and wraps `toDOM` with `renderDOM(value, attrs)`; `class` and `style` are appended to what the type already renders.
+`globalAttributes` (or the `addGlobalAttributes` hook) adds attributes to existing node or mark types. Core adds the attribute spec (default `null` unless `default` is set), wraps tag `parseDOM` rules with `parseDOM(element)` and wraps `toDOM` with `renderDOM(value, attrs)`; `class` and `style` are appended to what the type already renders (a class is not repeated, and a style property set twice takes the new value).
+
+Two options are for catch-all attributes that store whatever HTML is left over, such as `HtmlSupport`'s `htmlAttributes`:
+
+- `keepExisting: true`: the attribute's output never replaces what the type or another attribute renders. Existing attributes and style properties stay, and its classes are added without repeats.
+- `prune(value, rendered)`: called once every attribute is parsed, with the DOM attributes the type renders without this one. Return the value minus what is rendered anyway, so it does not come back when another attribute is later cleared.
 
 The starter kit ships a complete `TextAlign`; this is a reduced version of it:
 

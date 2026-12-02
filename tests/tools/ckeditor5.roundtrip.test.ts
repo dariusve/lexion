@@ -11,6 +11,7 @@ import {
   FontFamily,
   FontSize,
   Highlight,
+  HtmlSupport,
   ListStyles,
   StarterKit,
   Subscript,
@@ -65,6 +66,13 @@ const extensions = [
   TextAlign,
   BlockStyles,
   ListStyles,
+  // As the fixtures' CKEditor build: allow everything, except event handlers (always
+  // dropped here anyway).
+  HtmlSupport.configure({
+    allow: [{ name: /.*/, attributes: true, classes: true, styles: true }],
+    disallow: [{ attributes: [/^on/i] }],
+    div: true
+  }),
   TableKit.configure({
     styles: true,
     scope: true,
@@ -83,9 +91,7 @@ const compareOptions: CompareHTMLOptions = {
 };
 
 /** Fixture → what Lexion does not round-trip yet. */
-const knownGaps: Readonly<Record<string, string>> = {
-  "html-support.html": "extra classes, attributes, styles and <div> are lost (General HTML Support)"
-};
+const knownGaps: Readonly<Record<string, string>> = {};
 
 /**
  * Tables only (each `<table>` element, without the `<figure>` around it), so table and cell
