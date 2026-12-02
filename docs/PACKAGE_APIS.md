@@ -767,6 +767,7 @@ const value = ref<JSONDocument>(doc);
 - `renderHTML(node | fragment)`, `generateHTML(json, extensions | schema)`: HTML without a DOM (`toHTML` falls back to it when there is no `document`)
 - From `@lexion-rte/tools/server`: `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)`, `setHTML(editor, html)`, `createServerDocument()` (linkedom-based, no jsdom)
 - Tiptap JSON: `fromTiptapJSON(json, options?)`, `toTiptapJSON(json, options?)`, `setTiptapJSON(editor, json, options?)`, `getTiptapJSON(editor, options?)`, and the name maps `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames` (see [Migrating From Tiptap](MIGRATING_FROM_TIPTAP.md))
+- From `@lexion-rte/tools/compare`: `compareHTML(expected, actual, options?)`, `normalizeHTML(html, options?)`, `expandStyle(style)`, `formatHTMLDifferences(result)`, types `CompareHTMLOptions`, `HTMLComparison`, `HTMLDifference`, `HTMLDifferenceKind`: HTML equivalence for round-trip tests, ignoring attribute, class and style order and expanding style shorthands (see the [tools README](../packages/tools/README.md#comparing-html))
 - From `@lexion-rte/tools/markdown`: `toMarkdown(editor, options?)`, `fromMarkdown(editor, markdown, options?)`, `serializeMarkdown(node, options?)`, `parseMarkdown(schema, markdown, options?)`, types `MarkdownOptions`, `MarkdownNodeSpec`, `MarkdownMarkSpec` (see the [tools README](../packages/tools/README.md#markdown))
 
 ### Notes

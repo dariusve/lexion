@@ -19,6 +19,7 @@ Conversion utilities for Lexion editor documents.
 - `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions)` / `setHTML(editor, html)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
 - `setTiptapJSON(editor, json)` / `getTiptapJSON(editor)` and `fromTiptapJSON` / `toTiptapJSON` (see [Tiptap JSON](#tiptap-json))
+- `compareHTML(expected, actual, options?)` / `normalizeHTML(html)` from `@lexion-rte/tools/compare`: HTML equivalence for round-trip tests (see [Comparing HTML](#comparing-html))
 
 ## Install
 
@@ -117,6 +118,33 @@ toTiptapJSON(json);
 - With `schema` (`setTiptapJSON` passes the editor's), names the schema already has are kept and attributes Lexion does not declare (image `width`, link `target`…) are dropped.
 - Unknown types pass through. Options `nodes`, `marks` and `attributes` (keyed by the Lexion type) add renames; `toTiptapJSON` applies them in reverse. The defaults are exported as `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames`.
 - No DOM needed. See the [migration guide](../../docs/MIGRATING_FROM_TIPTAP.md) for the full mapping and API differences.
+
+## Comparing HTML
+
+`@lexion-rte/tools/compare` checks that HTML survives a round trip (for example HTML from another editor → Lexion → HTML). Two strings are equivalent when they have the same elements, text and attributes; it ignores:
+
+- attribute order, class order and duplicate classes;
+- style declaration order and spelling: `border: 1px solid red` equals its twelve longhands, `hsl(0,75%,60%)` equals `hsl(0, 75%, 60%)`, `0px` equals `0`, `#ABC` equals `#aabbcc`;
+- whitespace that does not render (runs of spaces, whitespace at block edges), comments, empty `class`/`style`, and `reversed` versus `reversed="reversed"`.
+
+```ts
+import { generateHTML } from "@lexion-rte/tools";
+import { compareHTML, formatHTMLDifferences } from "@lexion-rte/tools/compare";
+import { generateJSON } from "@lexion-rte/tools/server";
+
+const output = generateHTML(generateJSON(input, extensions), extensions);
+const result = compareHTML(input, output, { ignoreAttributes: ["data-list-item-id"] });
+if (!result.equal) {
+  console.log(formatHTMLDifferences(result));
+  // /figure[1]/table[1]/tbody[1]/tr[1]/td[1]: style border-top-color: expected "red", got absent
+}
+```
+
+- Options: `ignoreAttributes` (names or patterns), `whitespace` (`"collapse"`, the default, or `"preserve"`), `mergeNestedSpans` (treat `<span style=a><span style=b>` as one span, as CKEditor writes one span per font feature), `maxDifferences` (default 50).
+- Each difference has a `kind` (`tag`, `attribute`, `class`, `style`, `text`, `missing`, `extra`), an XPath-like `path`, the attribute or property `name`, `expected` / `actual` values and a `message`.
+- `normalizeHTML(html, options?)` returns the canonical form (sorted attributes, expanded and sorted styles); equivalent strings normalize to the same text, so it is the thing to diff or snapshot. `expandStyle(style)` does the style part alone.
+- Expanded shorthands: `margin`, `padding`, `border`, `border-top|right|bottom|left`, `border-width|style|color` and a color-only `background`. Others (`font`, `list-style`…) are compared as written.
+- Parsing always uses linkedom, so browsers and servers give the same result; it does not apply every HTML5 parser fix-up, except that rows directly in a `<table>` get an implied `<tbody>`.
 
 ## Notes
 
