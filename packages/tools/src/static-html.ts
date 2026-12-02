@@ -7,6 +7,8 @@ import {
   type Mark
 } from "prosemirror-model";
 
+import { htmlHints, leadingHeaderRows, rowsEnd, soleParagraph } from "./html-hints.js";
+
 /** A minimal element tree built from `toDOM` output, turned into a string at the end. */
 interface StaticElement {
   readonly tag: string;
@@ -176,6 +178,54 @@ const renderFragment = (fragment: Fragment, target: StaticElement): void => {
   });
 };
 
+/** Finds the element whose children include `target`, searching from `root`. */
+const parentOf = (root: StaticNode, target: StaticElement): StaticElement | null => {
+  if (!("tag" in root)) {
+    return null;
+  }
+  for (const child of root.children) {
+    if (child === target) {
+      return root;
+    }
+    const found = parentOf(child, target);
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+};
+
+/** Renders the content of `node` into `content`, following the node's `lexionHTML` hints. */
+const renderContent = (node: DocNode, root: StaticNode, content: StaticElement): void => {
+  const hints = htmlHints(node);
+  const paragraph = hints.unwrapSingleParagraph ? soleParagraph(node) : null;
+  if (paragraph) {
+    const rendered = renderSpec(paragraph.type.spec.toDOM!(paragraph));
+    if (
+      "tag" in rendered.node &&
+      rendered.content === rendered.node &&
+      rendered.node.attrs.length === 0
+    ) {
+      renderFragment(paragraph.content, content);
+      return;
+    }
+  }
+  const headerRows = hints.headerRowsInThead ? leadingHeaderRows(node) : 0;
+  const section = headerRows > 0 ? parentOf(root, content) : null;
+  if (!section) {
+    renderFragment(node.content, content);
+    return;
+  }
+  const head: StaticElement = { tag: "thead", attrs: [], children: [] };
+  renderFragment(node.content.cut(0, rowsEnd(node, headerRows)), head);
+  section.children.splice(section.children.indexOf(content), 0, head);
+  if (headerRows < node.childCount) {
+    renderFragment(node.content.cut(rowsEnd(node, headerRows)), content);
+  } else {
+    section.children.splice(section.children.indexOf(content), 1);
+  }
+};
+
 const renderNode = (node: DocNode): StaticNode => {
   if (node.isText) {
     return { text: node.text ?? "" };
@@ -189,7 +239,7 @@ const renderNode = (node: DocNode): StaticNode => {
     if (node.isLeaf) {
       throw new RangeError("Content hole not allowed in a leaf node spec");
     }
-    renderFragment(node.content, content);
+    renderContent(node, rendered, content);
   }
   return rendered;
 };

@@ -1,14 +1,11 @@
 import { type JSONDocument, type LexionEditor } from "@lexion-rte/core";
-import {
-  DOMParser as SchemaDOMParser,
-  DOMSerializer,
-  type Node as DocNode,
-  type Schema
-} from "prosemirror-model";
+import { DOMParser as SchemaDOMParser, type Node as DocNode, type Schema } from "prosemirror-model";
 
+import { createHTMLSerializer } from "./html-hints.js";
 import { renderHTML } from "./static-html.js";
 
 export { generateHTML, renderHTML } from "./static-html.js";
+export type { LexionHTMLHints } from "./html-hints.js";
 export {
   fromTiptapJSON,
   getTiptapJSON,
@@ -69,7 +66,7 @@ export const toHTML = (editor: LexionEditor, context?: ToolsDOMContext): string 
   }
   const schema = editor.schema;
   const doc = createInertDocument(context);
-  const serializer = DOMSerializer.fromSchema(schema);
+  const serializer = createHTMLSerializer(schema, doc);
   const fragment = serializer.serializeFragment(editor.doc.content, { document: doc });
   const container = doc.createElement("div");
   container.appendChild(fragment);
