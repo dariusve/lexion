@@ -42,6 +42,10 @@
 - Render editor chrome such as the status bar from core-provided state.
 - Without an `editor` option, they create an internal editor with `starterKitExtension` only. Pass your own `LexionEditor` to use other extensions.
 
+## `@lexion-rte/image-tools`
+- Turns image bytes into safe base64 `data:` URLs (type sniffing, size limits, optional downscaling) and extracts pictures from RTF; an `upload` function for `Image` when documents must carry their images.
+- No dependencies; no DOM needed except for downscaling.
+
 ## `@lexion-rte/tools`
 - Converts editor content to and from HTML, plain text, Markdown (`@lexion-rte/tools/markdown`) and Tiptap JSON.
 - Works with a `LexionEditor`, or with JSON and a schema or extension list (`generateHTML`, `generateJSON`, `serializeMarkdown`).
