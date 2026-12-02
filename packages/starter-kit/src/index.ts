@@ -90,7 +90,12 @@ export type {
   TextStyleOptions,
   TextAlignment
 } from "./extensions/text-formatting.js";
-export { BlockStyles, blockIndentOf, lineHeightOf } from "./extensions/block-styles.js";
+export {
+  BlockStyles,
+  blockIndentOf,
+  lineHeightOf,
+  nextBlockIndent
+} from "./extensions/block-styles.js";
 export {
   HtmlSupport,
   defaultHtmlStyleAllowlist,
