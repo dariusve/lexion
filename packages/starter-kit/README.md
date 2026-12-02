@@ -278,6 +278,36 @@ editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
 - **Selection**: dragging across cells makes a `CellSelection` (exported), shown with the `selectedCell` class. Copy/paste of cells works between tables.
 - **Column resizing**: on by default; dragging a column border stores widths in the cells' `colwidth`. Options on `Table`: `resizable` (`true`), `handleWidth` (`5`), `cellMinWidth` (`25`), `lastColumnResizable` (`true`), `allowTableNodeSelection` (`false`), `HTMLAttributes`. With `resizable`, tables render inside `<div class="tableWrapper">` with a `<colgroup>`.
 - **JSON / HTML**: nodes `table`, `table_row`, `table_header`, `table_cell`; cells hold blocks and have `colspan`, `rowspan`, `colwidth` (HTML `colspan`, `rowspan`, `data-colwidth`). `createTable(schema, options)` and `tableNodeSpecs` build them directly.
+- **Styles and HTML options** (all off by default; without them the schema and output are unchanged). Set them once with `TableKit`, which adds all four nodes, or the same values on `Table`, `TableHeader` and `TableCell`:
+
+  ```ts
+  import { StarterKit, TableKit } from "@lexion-rte/starter-kit";
+
+  new LexionEditor({
+    extensions: [
+      StarterKit,
+      TableKit.configure({
+        styles: true,
+        scope: true,
+        headerRowsInThead: true,
+        bareCellParagraphs: true,
+        columnWidths: true,
+        figure: true,
+        table: { resizable: false }
+      })
+    ]
+  });
+  editor.commands.setCellAttribute("backgroundColor", "#f2f2f2");
+  ```
+
+  - `styles`: tables get `backgroundColor`, `borderColor`, `borderStyle`, `borderWidth`, `width`, `height`; cells also `padding`, `textAlign`, `verticalAlign`. A border part or padding is one value, or a value per side (`{ top: "1px", bottom: "3px" }`). They are read from the `style` attribute text (no CSSOM, so servers read the same values) and written as inline styles: `border: 1px solid red` when all sides match, per side or per part otherwise. Every value passes `isSafeCssValue` and a rule for its property, when read and again when written, so values set by commands or loaded from JSON cannot inject CSS. `readTableStyles` / `writeTableStyles` do the conversion on their own.
+  - `scope`: keeps `scope="row|col|rowgroup|colgroup"` on cells.
+  - `headerRowsInThead`: leading rows made only of header cells are written in `<thead>`.
+  - `bareCellParagraphs`: a cell holding one paragraph without attributes is written as `<td>text</td>` (as CKEditor does) instead of `<td><p>text</p></td>`. Both are read.
+  - `columnWidths`: `<colgroup>` widths (`<col style="width: 30%">`, px or %, `span` repeated) are kept as the table's `columnWidths` and written back with the `ck-table-resized` class (`resizedTableClass`), which CKEditor's content CSS uses for fixed column widths. The editing view applies them to columns that column resizing has not given a width.
+  - `figure` (`TableKit` only, or add `TableFigure` and `TableCaption`): `<figure class="table">` becomes a `table_figure` node holding the table and an optional editable `table_caption` (`<figcaption>`), with `width`, `height` and `alignment` (`left` / `right` wrap text, `center`, `blockLeft` / `blockRight` do not; written as CKEditor's `table-style-align-*` / `table-style-block-align-*` classes, and read from legacy `float` too). Tables without a figure in the HTML stay without one. With figures in the schema, `insertTable` inserts tables in a figure and `deleteTable` (also `Backspace` with every cell selected) removes the figure and caption. Commands: `toggleTableCaption()` (wraps the table in a figure if needed, puts the cursor in the new caption) and `setTableFigureAttribute(name, value)` (`width`, `height`, `alignment`; `null` clears; works with the cursor in the table or caption, or the table or figure selected). A `<caption>` inside `<table>` is not read as a caption yet.
+  - The options must match in every editor and server that reads the same documents: style attributes in JSON are rejected by a schema without `styles`.
+  - The HTML options are output hints (`lexionHTML` in the node specs) followed by `toHTML`, `renderHTML` and `generateHTML` from `@lexion-rte/tools`. With `styles` and `resizable`, the editing view shows table styles except `width` (column resizing sets it).
 - The default `@lexion-rte/web` stylesheet draws borders, header cells, the selected-cell overlay and the resize handle (`--lexion-table-border-color`, `--lexion-table-header-background`, `--lexion-table-selected-cell-background`, `--lexion-table-resize-handle-color`). `@lexion-rte/ui` has a "Table" toolbar dropdown: `createTableToolbarItems()`.
 
 ## Task Lists

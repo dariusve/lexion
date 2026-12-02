@@ -24,14 +24,45 @@ describe("expandStyle", () => {
   });
 
   test("normalizes spacing in functions, zero lengths and short hex colors", () => {
-    expect(expandStyle("color: hsl( 0 ,75%,  60% )")).toEqual({ color: "hsl(0, 75%, 60%)" });
+    expect(expandStyle("color: hsl( 0 ,75%,  60% )")).toEqual({ color: "rgb(230, 77, 77)" });
     expect(expandStyle("margin-top: 0px; padding-top: 0.0em; top: -0; color: #ABC")).toEqual({
-      color: "#aabbcc",
+      color: "rgb(170, 187, 204)",
       "margin-top": "0",
       "padding-top": "0",
       top: "0"
     });
     expect(expandStyle("aspect-ratio: 200 / 100")).toEqual({ "aspect-ratio": "200/100" });
+  });
+
+  test("writes colors the way browsers serialize them", () => {
+    const colors = (value: string): string | undefined => expandStyle(`color: ${value}`)["color"];
+    expect(colors("#f00")).toBe("rgb(255, 0, 0)");
+    expect(colors("#FF000080")).toBe("rgba(255, 0, 0, 0.502)");
+    expect(colors("#f008")).toBe("rgba(255, 0, 0, 0.533)");
+    expect(colors("rgb(255,0,0)")).toBe("rgb(255, 0, 0)");
+    expect(colors("rgb(100% 0% 0% / 50%)")).toBe("rgba(255, 0, 0, 0.5)");
+    expect(colors("rgba(1, 2, 3, 1)")).toBe("rgb(1, 2, 3)");
+    expect(colors("hsl(120deg, 100%, 25%)")).toBe("rgb(0, 128, 0)");
+    expect(colors("hsla(240, 100%, 50%, 0.5)")).toBe("rgba(0, 0, 255, 0.5)");
+    expect(colors("hsl(-120, 100%, 50%)")).toBe("rgb(0, 0, 255)");
+    for (const [hue, expected] of [
+      [30, "rgb(255, 128, 0)"],
+      [90, "rgb(128, 255, 0)"],
+      [180, "rgb(0, 255, 255)"],
+      [270, "rgb(128, 0, 255)"],
+      [330, "rgb(255, 0, 128)"]
+    ] as const) {
+      expect(colors(`hsl(${hue}, 100%, 50%)`)).toBe(expected);
+    }
+    expect(colors("Red")).toBe("red");
+    expect(colors("rgb(1, 2)")).toBe("rgb(1, 2)");
+    expect(colors("rgb(a, b, c)")).toBe("rgb(a, b, c)");
+    expect(colors("hsl(x, 1%, 1%)")).toBe("hsl(x, 1%, 1%)");
+    expect(colors("hsl(0 100% 50% / 1)")).toBe("rgb(255, 0, 0)");
+    expect(colors("lab(1 2 3)")).toBe("lab(1 2 3)");
+    expect(equal('<p style="color:#ff0000">x</p>', '<p style="color: rgb(255, 0, 0);">x</p>')).toBe(
+      true
+    );
   });
 
   test("expands margin and padding with one to four values", () => {
@@ -80,7 +111,7 @@ describe("expandStyle", () => {
   });
 
   test("expands a color-only background and keeps other shorthands", () => {
-    expect(expandStyle("background: #fff")).toEqual({ "background-color": "#ffffff" });
+    expect(expandStyle("background: #fff")).toEqual({ "background-color": "rgb(255, 255, 255)" });
     expect(expandStyle("background: red no-repeat")).toEqual({ background: "red no-repeat" });
     expect(expandStyle("font: 12px/1.5 serif")).toEqual({ font: "12px/1.5 serif" });
   });
