@@ -44,6 +44,17 @@ export { markInputRule } from "./input-rules.js";
 export type { MarkInputRuleOptions } from "./input-rules.js";
 export { createPasteRulesPlugin, markPasteRule } from "./paste-rules.js";
 export type { MarkPasteRuleOptions, PasteRule, PasteRuleContext } from "./paste-rules.js";
+export {
+  MAX_CSS_VALUE_LENGTH,
+  cssValueRules,
+  isSafeCssDeclaration,
+  isSafeCssValue,
+  parseStyle,
+  sanitizeStyle,
+  serializeStyle,
+  splitCssTokens
+} from "./css.js";
+export type { CssAllowlist, CssValueRule } from "./css.js";
 export { mergeDOMOutputAttributes } from "./global-attributes.js";
 export { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 export { isValidJSONDocument, repairJSONDocument } from "./repair.js";

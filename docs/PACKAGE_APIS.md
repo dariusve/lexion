@@ -22,6 +22,30 @@ The public surface of every community package. For extension details see [Extens
 - Editor options `invalidContent: "throw" | "recover"` (default `"throw"`) and `onContentError(event)`; event `contentError` (`{ editor, error, content, problems, recovered }`).
 - `LEXION_INIT_META` (`"lexion:init"`): meta key of the transaction core applies after every internal state rebuild (construction, `setJSON()`, extension add/remove). Plugins can react to it in `appendTransaction` to normalize the document. It is tagged `addToHistory: false`.
 
+### Safe Inline CSS
+Pure string functions (no DOM or CSSOM), so browsers and servers give the same result. Use them in every extension that reads or writes a `style` attribute.
+
+- `isSafeCssValue(value)`: one short value (at most `MAX_CSS_VALUE_LENGTH`, 100 characters) that cannot add declarations or rules. Rejects `;`, braces, `<>`, escapes, comments, `@`, `!important`, control characters, unbalanced quotes or brackets, `url()`, `expression()`, `var()`, `env()`, `attr()`, `image()`, `image-set()`, `cross-fade()`, `element()`, `paint()`, and `javascript:` / `vbscript:` / `data:`, also when split by whitespace or in any case.
+- `parseStyle(style)` → `[property, value][]`: splits a `style` attribute, ignoring `;` inside quotes or brackets; lower-cases properties; drops custom properties (`--x`).
+- `sanitizeStyle(style, allowlist)` → `{ property: value }`: keeps only allowlisted properties whose value is safe and matches the property's rule. A later declaration wins; an unsafe later one drops the property.
+- `serializeStyle(declarations)`: writes `{ property: value }` back as `"a: b; c: d"`, skipping `null` and unsafe values.
+- `isSafeCssDeclaration(property, value, allowlist)`, `splitCssTokens(value)`.
+- `CssAllowlist` = `Record<property, CssValueRule>`; a rule is `true` (any safe value), a `RegExp`, a keyword list or a predicate. Ready-made rules in `cssValueRules`: `color`, `colors`, `length`, `lengthOrAuto`, `lengths`, `border`, `borderStyle`, `borderStyles`, `borderWidth`, `borderWidths`, `lineHeight`, `keywords(...)`.
+
+```ts
+import { cssValueRules, sanitizeStyle, serializeStyle, type CssAllowlist } from "@lexion-rte/core";
+
+const cellStyles: CssAllowlist = {
+  "background-color": cssValueRules.color,
+  border: cssValueRules.border,
+  padding: cssValueRules.lengths,
+  "vertical-align": cssValueRules.keywords("top", "middle", "bottom")
+};
+sanitizeStyle("border: 1px solid #000; position: fixed; background-color: url(x)", cellStyles);
+// → { border: "1px solid #000" }
+serializeStyle({ border: "1px solid #000", padding: null }); // → "border: 1px solid #000"
+```
+
 ### Status Bar Data
 Core is headless: it only collects status bar items. Rendering helpers live in `@lexion-rte/web`.
 - `getStatusBarItems()` on the editor, `LexionStatusBarItem` type
