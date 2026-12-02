@@ -96,11 +96,26 @@ export {
   Table,
   TableCell,
   TableHeader,
+  TableKit,
   TableRow,
   createTable,
+  createTableNodeSpecs,
   tableNodeSpecs
 } from "./extensions/table.js";
-export type { InsertTableOptions, TableOptions } from "./extensions/table.js";
+export type {
+  InsertTableOptions,
+  TableContentOptions,
+  TableKitOptions,
+  TableOptions,
+  TablePartOptions
+} from "./extensions/table.js";
+export { readTableStyles, writeTableStyles } from "./extensions/table-styles.js";
+export type {
+  BoxSide,
+  BoxValue,
+  TableCellStyleAttributes,
+  TableStyleAttributes
+} from "./extensions/table-styles.js";
 export { TaskItem, TaskList, taskCheckboxLabel } from "./extensions/task-list.js";
 export type { TaskItemOptions, TaskListOptions } from "./extensions/task-list.js";
 export { Mention } from "./extensions/mention.js";
