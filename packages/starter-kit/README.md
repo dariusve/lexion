@@ -178,7 +178,7 @@ editor.isActive("textStyle", { color: "#e11d48" });
 | `TextAlign` | `setTextAlign("left" \| "center" \| "right" \| "justify")`, `unsetTextAlign()` | Paragraphs and headings (`types` option); `Mod-Shift-l` / `e` / `r` / `j`. |
 | `Subscript` / `Superscript` | `toggleSubscript()` / `toggleSuperscript()` | `<sub>` / `<sup>`, exclude each other; `Mod-,` / `Mod-.`. |
 
-With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes or `url(` are rejected, so stored content cannot add other CSS declarations.
+With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes, comments, `url(`, `var(` or similar functions are rejected, so stored content cannot add other CSS declarations. `isSafeCssValue` comes from `@lexion-rte/core`, which also has `sanitizeStyle` and per-property allowlists.
 
 ## Paste Cleanup
 
