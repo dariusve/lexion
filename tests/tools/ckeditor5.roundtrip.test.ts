@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 
 import { LexionEditor } from "@lexion-rte/core";
 import {
+  BlockStyles,
   Color,
   FontFamily,
   FontSize,
@@ -49,6 +50,7 @@ const extensions = [
   FontSize,
   Highlight,
   TextAlign,
+  BlockStyles,
   TableKit.configure({
     styles: true,
     scope: true,
@@ -74,8 +76,7 @@ const knownGaps: Readonly<Record<string, string>> = {
   "highlight.html": "marker-*/pen-* highlight classes are lost",
   "html-support.html":
     "extra classes, attributes, styles and <div> are lost (General HTML Support)",
-  "indent-block.html": "margin-left block indent is lost",
-  "kitchen-sink-ct.html": "highlight, block indent, <i>, bare <li> text",
+  "kitchen-sink-ct.html": "highlight, <i>, bare <li> text",
   "kitchen-sink-us.html": "list-style-type, bare <li> text, nested spans",
   "list-properties.html": "list-style-type, start/reversed, bare <li> text",
   "lists.html": "list items are written as <li><p>…</p></li>, CKEditor writes <li>…</li>"
