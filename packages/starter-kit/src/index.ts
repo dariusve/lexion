@@ -16,7 +16,17 @@ export {
   OrderedList,
   starterKitNodeSpecs
 } from "./extensions/nodes.js";
-export type { HeadingLevel, HeadingOptions } from "./extensions/nodes.js";
+export type { HeadingLevel, HeadingOptions, ListItemOptions } from "./extensions/nodes.js";
+export {
+  ListStyles,
+  bulletListStyleTypes,
+  orderedListStyleTypes
+} from "./extensions/list-styles.js";
+export type {
+  BulletListStyleType,
+  ListStylesOptions,
+  OrderedListStyleType
+} from "./extensions/list-styles.js";
 export {
   Bold,
   Code,

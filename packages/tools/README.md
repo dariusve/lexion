@@ -124,6 +124,7 @@ toTiptapJSON(json);
 A node spec can carry `lexionHTML` hints (type `LexionHTMLHints`) that change only the HTML written by `toHTML`, `renderHTML` and `generateHTML`, never the document or the editor's DOM. The starter kit's table options use them.
 
 - `unwrapSingleParagraph`: when the node holds exactly one `paragraph` that renders without attributes, its content is written directly (`<td>text</td>`).
+- `paragraphFollowers`: with `unwrapSingleParagraph`, node types that may follow that paragraph and are written after its content (`<li>text<ul>…</ul></li>`).
 - `headerRowsInThead`: for a table whose content hole is inside a section (`["table", ["tbody", 0]]`), leading rows made only of header cells (`tableRole: "header_cell"`) go in a `<thead>`; `<tbody>` is left out when every row is a header row.
 
 ## Comparing HTML
