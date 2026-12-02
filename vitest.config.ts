@@ -13,6 +13,7 @@ export default defineConfig({
       "@lexion-rte/vue": path.resolve(rootDir, "packages/vue/src/index.ts"),
       "@lexion-rte/web": path.resolve(rootDir, "packages/web/src/index.ts"),
       "@lexion-rte/ui": path.resolve(rootDir, "packages/ui/src/index.ts"),
+      "@lexion-rte/image-tools": path.resolve(rootDir, "packages/image-tools/src/index.ts"),
       "@lexion-rte/tools/server": path.resolve(rootDir, "packages/tools/src/server.ts"),
       "@lexion-rte/tools/compare": path.resolve(rootDir, "packages/tools/src/compare.ts"),
       "@lexion-rte/tools/markdown": path.resolve(rootDir, "packages/tools/src/markdown.ts"),

@@ -7,6 +7,7 @@ It provides:
 - a typed editor core (`@lexion-rte/core`)
 - a community starter-kit package (`@lexion-rte/starter-kit`)
 - a commercial feature track that is distributed outside this public repository
+- optional image helpers (`@lexion-rte/image-tools`: safe base64 images, downscaling, RTF picture extraction)
 - optional UI adapters (`@lexion-rte/web`, `@lexion-rte/react`, `@lexion-rte/vue`, `@lexion-rte/vue2`, `@lexion-rte/angular`, `@lexion-rte/svelte`, `@lexion-rte/solid`, `@lexion-rte/astro`, `@lexion-rte/next`, `@lexion-rte/nuxt`)
 - backend-ready integration surfaces
 

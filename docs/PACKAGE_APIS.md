@@ -757,6 +757,21 @@ const value = ref<JSONDocument>(doc);
 </script>
 ```
 
+## `@lexion-rte/image-tools`
+
+### Exports
+- `sniffImageType(bytes)`, `checkImageBytes(bytes, options?)`, `imageTypes`, type `ImageType`
+- `toDataURL(input, options?)`, `dataURLToBytes(url, options?)`, `dataURLToBlob(url, options?)`, `DEFAULT_MAX_IMAGE_BYTES` (5 MB), types `ImageInput`, `ToDataURLOptions`
+- `bytesToBase64(bytes)`, `base64ToBytes(text)`, `blobToBytes(blob)`
+- `downscaleImage(blob, options?)` (browser and Electron), type `DownscaleOptions`
+- `createBase64Uploader(options?)`: an `upload` function for `Image` that stores images as base64, type `Base64UploaderOptions`
+- `extractRtfImages(rtf, options?)`, types `RtfImage`, `ExtractRtfImagesOptions`
+- `ImageToolsError` (`code`: `empty`, `too-large`, `unsupported-type`, `type-mismatch`, `invalid-data`, `unavailable`), type `ImageToolsErrorCode`
+
+### Notes
+- Types come from the bytes (magic numbers), never from names or declared MIME types; SVG is never accepted. A declared image type that differs from the bytes is rejected.
+- Every URL it makes passes `isSafeImageSrc(src, { allowBase64: true })`, which the editor still applies. See the [package README](../packages/image-tools/README.md).
+
 ## `@lexion-rte/tools`
 
 ### Exports
