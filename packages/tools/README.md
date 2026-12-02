@@ -119,12 +119,19 @@ toTiptapJSON(json);
 - Unknown types pass through. Options `nodes`, `marks` and `attributes` (keyed by the Lexion type) add renames; `toTiptapJSON` applies them in reverse. The defaults are exported as `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames`.
 - No DOM needed. See the [migration guide](../../docs/MIGRATING_FROM_TIPTAP.md) for the full mapping and API differences.
 
+## Output hints in node specs
+
+A node spec can carry `lexionHTML` hints (type `LexionHTMLHints`) that change only the HTML written by `toHTML`, `renderHTML` and `generateHTML`, never the document or the editor's DOM. The starter kit's table options use them.
+
+- `unwrapSingleParagraph`: when the node holds exactly one `paragraph` that renders without attributes, its content is written directly (`<td>text</td>`).
+- `headerRowsInThead`: for a table whose content hole is inside a section (`["table", ["tbody", 0]]`), leading rows made only of header cells (`tableRole: "header_cell"`) go in a `<thead>`; `<tbody>` is left out when every row is a header row.
+
 ## Comparing HTML
 
 `@lexion-rte/tools/compare` checks that HTML survives a round trip (for example HTML from another editor → Lexion → HTML). Two strings are equivalent when they have the same elements, text and attributes; it ignores:
 
 - attribute order, class order and duplicate classes;
-- style declaration order and spelling: `border: 1px solid red` equals its twelve longhands, `hsl(0,75%,60%)` equals `hsl(0, 75%, 60%)`, `0px` equals `0`, `#ABC` equals `#aabbcc`;
+- style declaration order and spelling: `border: 1px solid red` equals its twelve longhands, `0px` equals `0`, and hex, `rgb()` and `hsl()` colors are compared as `rgb()`, the way browsers serialize them (`#ff0000` equals `rgb(255, 0, 0)` and `hsl(0, 100%, 50%)`; named colors are compared as written);
 - whitespace that does not render (runs of spaces, whitespace at block edges), comments, empty `class`/`style`, and `reversed` versus `reversed="reversed"`.
 
 ```ts
