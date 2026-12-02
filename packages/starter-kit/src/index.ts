@@ -100,6 +100,7 @@ export {
   TableRow,
   createTable,
   createTableNodeSpecs,
+  resizedTableClass,
   tableNodeSpecs
 } from "./extensions/table.js";
 export type {
@@ -110,6 +111,8 @@ export type {
   TablePartOptions
 } from "./extensions/table.js";
 export { readTableStyles, writeTableStyles } from "./extensions/table-styles.js";
+export { TableCaption, TableFigure } from "./extensions/table-figure.js";
+export type { TableAlignment, TableFigureAttributes } from "./extensions/table-figure.js";
 export type {
   BoxSide,
   BoxValue,
