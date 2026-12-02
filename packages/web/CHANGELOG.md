@@ -1,5 +1,50 @@
 # @lexion-rte/web
 
+## 0.4.0
+
+### Minor Changes
+
+- f927e19: Framework node views (#9).
+
+  - `@lexion-rte/react`: `ReactNodeViewRenderer(Component, options?)` for a node extension's `addNodeView`, with `NodeViewWrapper` and `NodeViewContent`. Inside `LexionEditorView`, components render through portals in the app's React tree (context providers work); elsewhere they get their own root.
+  - `@lexion-rte/vue`: `VueNodeViewRenderer(Component, options?)`, `NodeViewWrapper`, `NodeViewContent`. Inside `LexionEditorView`, components render with the app's context.
+  - Components receive `node`, `selected`, `updateAttributes`, `deleteNode`, `getPos`, `editor`, `view` and decorations. Options: `as`, `className`, `contentAs`, `stopEvent`, `ignoreMutation`.
+  - `@lexion-rte/web`: `LexionFrameworkNodeView`, the framework-agnostic base (DOM, selection, mutations, events, attribute updates) for building renderers for other frameworks.
+  - `@lexion-rte/next` and `@lexion-rte/nuxt` re-export the React and Vue renderers.
+  - `@lexion-rte/react` and `@lexion-rte/vue` now depend on `prosemirror-model` and `prosemirror-view` (types).
+
+- 3150fbb: Images (#13): the starter-kit `Image` node gains `setImage({ src, alt, title })` and `uploadImage(file)`, safe `src` validation (`isSafeImageSrc`; unsafe sources are dropped on parse and never rendered), `inline` / `allowBase64` options, and paste/drop of image files through an `upload(file) => Promise<url>` option with an upload placeholder, `allowedMimeTypes` and `onUploadError`. The document JSON is unchanged. The default web stylesheet styles images and the upload placeholder.
+- 238fd47: Placeholder extension (#10).
+
+  - starter-kit: new `Placeholder` extension (not in `StarterKit`): hint text in empty nodes via a `data-placeholder` decoration. Options: `placeholder` (text or per-node function receiving `{ editor, node, pos, hasAnchor }`), `showOnlyCurrent`, `showOnlyWhenEditable`, `includeChildren`, `emptyNodeClass`, `emptyEditorClass`.
+  - web: the default stylesheet renders `[data-placeholder]` with `::before` (color via `--lexion-placeholder-color`) and hides editable-only placeholders in read-only views.
+  - core: `editorPlugins` / `addEditorPlugins` now also receive `editor` (and, for factory extensions, `storage`), like the other hooks. Existing implementations keep working.
+
+- a6d3557: Size, performance and accessibility checks (#26). `serializeMarkdown` / `toMarkdown` are now linear in the document size (9,000 blocks: ~410 ms → ~12 ms; same output, new `chunkSize` option). Task item checkboxes get an accessible name (`Task: <text>`, configurable with `TaskItem.configure({ checkboxLabel })`; `taskCheckboxLabel` is the default). The editable area is named "Rich text editor" (`DEFAULT_EDITOR_ARIA_LABEL`) when neither `ariaLabel` nor `ariaLabelledBy` is given.
+- 850f6c5: Tables (#14): `Table`, `TableRow`, `TableHeader` and `TableCell` on `prosemirror-tables` with `insertTable`, row/column add and delete, merge/split, header toggles, `setCellAttribute`, cell navigation (`Tab` adds a row at the end), deleting a fully selected table, cell selection (`CellSelection`) and column resizing. The web stylesheet styles tables; `@lexion-rte/ui` adds `createTableToolbarItems()`.
+- e6aa389: Task lists (#12): `TaskList` and `TaskItem` (`checked`) with `toggleTaskList` / `toggleTaskChecked`, `[ ]` / `[x]` input rules, `Enter` / `Tab` / `Shift-Tab` handling, `Shift-Mod-9`, and a plain-DOM checkbox node view that works in every adapter (read-only toggling via `onReadOnlyChecked`). The default web stylesheet lays out task items.
+
+### Patch Changes
+
+- Updated dependencies [1931628]
+- Updated dependencies [24192ad]
+- Updated dependencies [adb6826]
+- Updated dependencies [2c2d7cf]
+- Updated dependencies [3150fbb]
+- Updated dependencies [42b4e09]
+- Updated dependencies [e20819f]
+- Updated dependencies [238fd47]
+- Updated dependencies [a6d3557]
+- Updated dependencies [d736241]
+- Updated dependencies [c615236]
+- Updated dependencies [1b0791f]
+- Updated dependencies [850f6c5]
+- Updated dependencies [e6aa389]
+- Updated dependencies [d664c12]
+- Updated dependencies [05049e9]
+  - @lexion-rte/core@0.4.0
+  - @lexion-rte/starter-kit@0.5.0
+
 ## 0.3.0
 
 ### Minor Changes

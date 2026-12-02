@@ -1,5 +1,57 @@
 # @lexion-rte/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- 6697a45: `BubbleMenu` and `FloatingMenu` (#18).
+
+  - `BubbleMenu`: shows any element (e.g. a `LexionToolbar`) over a focused text selection, above it by default and flipping below when there is no room.
+  - `FloatingMenu`: shows an element next to an empty top-level line.
+  - Options: `element`, `shouldShow`, `placement`, `offset`. Focus moving into the menu keeps it open. Both work with `editor.use()` / `removeExtension()` for framework components; `.extend({ name })` allows several.
+  - Helpers `defaultBubbleMenuShouldShow`, `defaultFloatingMenuShouldShow`, `getRangeRect`. New dependencies: `prosemirror-state`, `prosemirror-view`.
+
+- 1b0791f: Suggestions, mentions and slash commands (#17).
+
+  - starter-kit: `createSuggestionPlugin` (trigger character, query, decoration, async items with stale-result dropping, Escape to dismiss, renderer hooks `onStart` / `onUpdate` / `onExit` / `onKeyDown`, `allowSpaces`, `allowedPrefixes`, `startOfLine`, `allow`) and `findSuggestionMatch`.
+  - starter-kit: `Mention` node (`id`, `label`; `@label` text; parses `span[data-mention]`) and `SlashCommands` extension with `defaultSlashCommandItems` (Text, Headings 1–3, lists, Quote, Code block, Divider) and `filterSlashCommandItems`. Neither is part of `StarterKit`.
+  - ui: `createSuggestionMenu`, a framework-agnostic popup renderer (keyboard navigation, click, `listbox` semantics, CSS variables).
+  - core: built-in `deleteRange({ from, to })` command.
+  - starter-kit is now compiled with the DOM lib.
+
+- 850f6c5: Tables (#14): `Table`, `TableRow`, `TableHeader` and `TableCell` on `prosemirror-tables` with `insertTable`, row/column add and delete, merge/split, header toggles, `setCellAttribute`, cell navigation (`Tab` adds a row at the end), deleting a fully selected table, cell selection (`CellSelection`) and column resizing. The web stylesheet styles tables; `@lexion-rte/ui` adds `createTableToolbarItems()`.
+- 05049e9: Utility extensions (#19): `CharacterCount` (character and word counts in `editor.storage.characterCount`, optional `limit`, status bar item), `Typography` (dashes, ellipsis, smart quotes, arrows, ©/®/™, fractions, ±, ≠, ≤, ≥, «», ×; each configurable) and `Focus` (`has-focus` class on the nodes holding the selection) in starter-kit; `DragHandle` in ui (drag a top-level block by a handle beside it, `onNodeChange`, default styles).
+
+### Patch Changes
+
+- 1931628: Chainable commands, `isActive()` and `getAttributes()` (#7).
+
+  - `editor.chain().toggleHeading(2).toggleBold().run()`: each step runs on the state the previous one produced and the chain is dispatched as one transaction (one update event, one undo step). `command(name, ...args)` adds any registered command.
+  - `editor.commands.toggleBold()`: typed command methods from `LexionCommands`.
+  - `editor.can()` without arguments: dry-run commands and chains (`can().toggleBold()`, `can().chain()…run()`). `can(name, ...args)` is unchanged.
+  - `editor.isActive(name, attrs?)` and `editor.getAttributes(name)` for nodes and marks, plus state-level `isActive`, `getAttributes`, `isMarkActive`, `isBlockActive`, `getSelectedTextblocks` and `findMarkRange` exports. `isMarkActive` now accepts attributes and `isBlockActive` counts a node selection.
+  - starter-kit: `isMarkActive`, `isBlockActive`, `findMarkRange` are now re-exported from core.
+  - ui: the toolbar's automatic active state uses core `isActive`.
+
+- Updated dependencies [1931628]
+- Updated dependencies [24192ad]
+- Updated dependencies [adb6826]
+- Updated dependencies [2c2d7cf]
+- Updated dependencies [3150fbb]
+- Updated dependencies [42b4e09]
+- Updated dependencies [e20819f]
+- Updated dependencies [238fd47]
+- Updated dependencies [a6d3557]
+- Updated dependencies [d736241]
+- Updated dependencies [c615236]
+- Updated dependencies [1b0791f]
+- Updated dependencies [850f6c5]
+- Updated dependencies [e6aa389]
+- Updated dependencies [d664c12]
+- Updated dependencies [05049e9]
+  - @lexion-rte/core@0.4.0
+  - @lexion-rte/starter-kit@0.5.0
+
 ## 0.3.0
 
 ### Minor Changes
