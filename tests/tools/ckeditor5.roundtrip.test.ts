@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 
 import { LexionEditor } from "@lexion-rte/core";
 import {
+  BackgroundColor,
   BlockStyles,
   Color,
   FontFamily,
@@ -15,7 +16,10 @@ import {
   Superscript,
   TableKit,
   TextAlign,
-  TextStyle
+  TextStyle,
+  TextTransform,
+  ckeditorHighlightClasses,
+  namedFontSizes
 } from "@lexion-rte/starter-kit";
 import { fromHTML, generateHTML, toHTML } from "@lexion-rte/tools";
 import {
@@ -40,15 +44,22 @@ const extensions = [
   // CKEditor does not, so it is off here to compare content only.
   StarterKit.configure({
     image: { allowBase64: true, dimensions: true, figure: true },
+    italic: { tag: "i" },
     trailingNode: false
   }),
   Subscript,
   Superscript,
-  TextStyle,
+  TextStyle.configure({
+    styleProperties: ["color", "font-family", "font-size", "background-color", "text-transform"],
+    classes: [...namedFontSizes],
+    fontTag: true
+  }),
   Color,
+  BackgroundColor,
   FontFamily,
-  FontSize,
-  Highlight,
+  FontSize.configure({ namedSizes: true }),
+  TextTransform,
+  Highlight.configure({ classes: ckeditorHighlightClasses }),
   TextAlign,
   BlockStyles,
   TableKit.configure({
@@ -70,14 +81,10 @@ const compareOptions: CompareHTMLOptions = {
 
 /** Fixture → what Lexion does not round-trip yet. */
 const knownGaps: Readonly<Record<string, string>> = {
-  "basic-text.html": "italic is written as <em>, CKEditor writes <i>",
-  "font-styles.html":
-    "background color, text-big/-small classes, and outer styles of nested spans are lost",
-  "highlight.html": "marker-*/pen-* highlight classes are lost",
   "html-support.html":
     "extra classes, attributes, styles and <div> are lost (General HTML Support)",
-  "kitchen-sink-ct.html": "highlight, <i>, bare <li> text",
-  "kitchen-sink-us.html": "list-style-type, bare <li> text, nested spans",
+  "kitchen-sink-ct.html": "bare <li> text",
+  "kitchen-sink-us.html": "list-style-type, bare <li> text",
   "list-properties.html": "list-style-type, start/reversed, bare <li> text",
   "lists.html": "list items are written as <li><p>…</p></li>, CKEditor writes <li>…</li>"
 };

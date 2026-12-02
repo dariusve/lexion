@@ -27,7 +27,7 @@ export {
   markdownMarkPatterns,
   starterKitMarkSpecs
 } from "./extensions/marks.js";
-export type { LinkOptions } from "./extensions/marks.js";
+export type { ItalicOptions, LinkOptions } from "./extensions/marks.js";
 export {
   BaseKeymap,
   Dropcursor,
@@ -58,10 +58,14 @@ export type { FocusOptions } from "./extensions/focus.js";
 export { Typography } from "./extensions/typography.js";
 export type { TypographyOptions } from "./extensions/typography.js";
 export {
+  BackgroundColor,
   Color,
   FontFamily,
   FontSize,
   Highlight,
+  TextTransform,
+  ckeditorHighlightClasses,
+  namedFontSizes,
   Subscript,
   Superscript,
   TextAlign,
@@ -69,6 +73,8 @@ export {
   isSafeCssValue
 } from "./extensions/text-formatting.js";
 export type {
+  FontSizeOptions,
+  HighlightClassStyle,
   HighlightOptions,
   TextAlignOptions,
   TextStyleOptions,
