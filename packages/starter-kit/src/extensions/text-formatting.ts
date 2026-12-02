@@ -2,6 +2,7 @@ import { toggleMark } from "prosemirror-commands";
 import type { Attrs, Mark as DocMark, MarkType } from "prosemirror-model";
 import {
   Extension,
+  isSafeCssValue,
   Mark,
   markInputRule,
   markPasteRule,
@@ -16,15 +17,10 @@ import {
 } from "../extension-helpers.js";
 
 /**
- * Whether `value` is safe inside an inline `style` attribute: a short value without
- * declarations separators, blocks, escapes or URLs, so it cannot add other properties.
+ * Whether `value` is safe inside an inline `style` attribute. Re-exported from
+ * `@lexion-rte/core`, where it now lives with `sanitizeStyle` and the CSS allowlists.
  */
-export const isSafeCssValue = (value: unknown): value is string =>
-  typeof value === "string" &&
-  value.trim().length > 0 &&
-  value.length <= 100 &&
-  !/[;{}<>\\]/.test(value) &&
-  !/url\s*\(|expression\s*\(|javascript:|@import/i.test(value);
+export { isSafeCssValue };
 
 const cssValue = (value: unknown): string | null => (isSafeCssValue(value) ? value.trim() : null);
 
