@@ -75,15 +75,23 @@ const withoutEndAnchor = (pattern: RegExp): RegExp =>
   new RegExp(pattern.source.replace(/\$$/, ""), pattern.flags);
 
 /** A mark with a toggle command, a keyboard shortcut and its Markdown syntax rules. */
-const createToggleMark = (
+const createToggleMark = <Options extends HTMLAttributesOptions = HTMLAttributesOptions>(
   name: keyof typeof markdownMarkPatterns,
   command: string,
-  shortcut: string
+  shortcut: string,
+  custom?: {
+    readonly options: () => Options;
+    readonly spec: (options: Options) => MarkSpec;
+  }
 ) =>
-  Mark.create<HTMLAttributesOptions>({
+  Mark.create<Options>({
     name,
-    addOptions: () => ({ HTMLAttributes: {} }),
-    spec: ({ options }) => withHTMLAttributes(starterKitMarkSpecs[name], options.HTMLAttributes),
+    addOptions: custom?.options ?? (() => ({ HTMLAttributes: {} }) as Options),
+    spec: ({ options }) =>
+      withHTMLAttributes(
+        custom ? custom.spec(options) : starterKitMarkSpecs[name],
+        options.HTMLAttributes
+      ),
     addCommands: ({ name: markName }): CommandMap => ({
       [command]: (context) =>
         toggleMark(getMarkType(markName, context.schema))(context.state, context.dispatch)
@@ -99,7 +107,27 @@ const createToggleMark = (
       )
   });
 
-export const Italic = createToggleMark("em", starterKitCommandNames.toggleItalic, "Mod-i");
+export interface ItalicOptions extends HTMLAttributesOptions {
+  /**
+   * Element written for italic text: `"em"` (default) or `"i"`, as CKEditor 5 writes it.
+   * Both are read either way. The mark is still called `em` in JSON.
+   */
+  readonly tag: "em" | "i";
+}
+
+/** Italic (`em` mark). `Italic.configure({ tag: "i" })` writes `<i>` instead of `<em>`. */
+export const Italic = createToggleMark<ItalicOptions>(
+  "em",
+  starterKitCommandNames.toggleItalic,
+  "Mod-i",
+  {
+    options: () => ({ tag: "em", HTMLAttributes: {} }),
+    spec: (options) =>
+      options.tag === "i"
+        ? { ...starterKitMarkSpecs.em, toDOM: () => ["i", 0] }
+        : starterKitMarkSpecs.em
+  }
+);
 export const Bold = createToggleMark("strong", starterKitCommandNames.toggleBold, "Mod-b");
 export const Code = createToggleMark("code", starterKitCommandNames.toggleCode, "Mod-e");
 export const Strike = createToggleMark(

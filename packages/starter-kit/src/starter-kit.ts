@@ -26,6 +26,7 @@ import {
   Code,
   Italic,
   Link,
+  type ItalicOptions,
   Strike,
   Underline,
   type LinkOptions
@@ -60,7 +61,7 @@ export interface StarterKitOptions {
   readonly bulletList?: Toggle<HTMLAttributesOptions>;
   readonly listItem?: Toggle<HTMLAttributesOptions>;
   readonly link?: Toggle<LinkOptions>;
-  readonly italic?: Toggle<HTMLAttributesOptions>;
+  readonly italic?: Toggle<ItalicOptions>;
   readonly bold?: Toggle<HTMLAttributesOptions>;
   readonly code?: Toggle<HTMLAttributesOptions>;
   readonly strike?: Toggle<HTMLAttributesOptions>;
