@@ -34,7 +34,9 @@ import {
   withHTMLAttributes,
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
+import { TableCaption, TableFigure } from "./table-figure.js";
 import { readTableStyles, tableStyleAttributeNames, writeTableStyles } from "./table-styles.js";
+import { cssValueRules, isSafeCssValue, parseStyle } from "@lexion-rte/core";
 
 /**
  * Table node specs from `prosemirror-tables`: `table`, `table_row`, `table_cell`,
@@ -70,14 +72,61 @@ export interface TableContentOptions {
    * `<td><p>text</p></td>`, as CKEditor does. Reading accepts both. Default `false`.
    */
   readonly bareCellParagraphs: boolean;
+  /**
+   * Keep `<colgroup>` column widths (`<col style="width: 30%">`, px or %) as the table's
+   * `columnWidths` attribute and write them back, with the `ck-table-resized` class that
+   * CKEditor's content CSS uses for fixed column widths. Default `false`.
+   */
+  readonly columnWidths: boolean;
 }
 
 const defaultContentOptions: TableContentOptions = {
   styles: false,
   scope: false,
   headerRowsInThead: false,
-  bareCellParagraphs: false
+  bareCellParagraphs: false,
+  columnWidths: false
 };
+
+/** Class written on tables with `columnWidths`, as CKEditor does. */
+export const resizedTableClass = "ck-table-resized";
+
+const isColumnWidth = (value: unknown): value is string =>
+  isSafeCssValue(value) &&
+  cssValueRules.length(value.trim()) &&
+  !value.trim().startsWith("-") &&
+  value.trim() !== "0";
+
+/** Widths of the `<col>`s in a table's `<colgroup>`s (`span` repeats); `null` if any lacks one. */
+const readColumnWidths = (table: HTMLElement): string[] | null => {
+  const widths: string[] = [];
+  for (const group of Array.from(table.children)) {
+    if (group.tagName.toLowerCase() !== "colgroup") {
+      continue;
+    }
+    for (const col of Array.from(group.children)) {
+      if (col.tagName.toLowerCase() !== "col") {
+        continue;
+      }
+      const style = parseStyle(col.getAttribute("style"));
+      const width =
+        [...style].reverse().find(([property]) => property === "width")?.[1] ??
+        col.getAttribute("width");
+      if (!isColumnWidth(width)) {
+        return null;
+      }
+      const span = Math.min(Math.max(Number(col.getAttribute("span")) || 1, 1), 1000);
+      for (let index = 0; index < span; index += 1) {
+        widths.push(width.trim());
+      }
+    }
+  }
+  return widths.length > 0 ? widths : null;
+};
+
+/** The valid widths of a `columnWidths` attribute, or `null`. */
+const columnWidthsOf = (value: unknown): string[] | null =>
+  Array.isArray(value) && value.length > 0 && value.every(isColumnWidth) ? value : null;
 
 const scopes = ["row", "col", "rowgroup", "colgroup"];
 
@@ -110,11 +159,11 @@ const withStyle = (output: DOMOutputSpec, style: string): DOMOutputSpec => {
  * `tableNodeSpecs` itself.
  */
 export const createTableNodeSpecs = (options: Partial<TableContentOptions> = {}): TableNodes => {
-  const { styles, scope, headerRowsInThead, bareCellParagraphs } = {
+  const { styles, scope, headerRowsInThead, bareCellParagraphs, columnWidths } = {
     ...defaultContentOptions,
     ...options
   };
-  if (!styles && !scope && !headerRowsInThead && !bareCellParagraphs) {
+  if (!styles && !scope && !headerRowsInThead && !bareCellParagraphs && !columnWidths) {
     return tableNodeSpecs;
   }
   const cellAttributes: Record<string, CellAttributes> = {};
@@ -152,11 +201,12 @@ export const createTableNodeSpecs = (options: Partial<TableContentOptions> = {})
         : {})
     };
   };
-  const tableAttributes = styles ? tableStyleAttributeNames(false) : [];
+  const styleAttributes = styles ? tableStyleAttributeNames(false) : [];
+  const tableAttributes = [...styleAttributes, ...(columnWidths ? ["columnWidths"] : [])];
   const table: NodeSpec = {
     ...base.table,
     ...(headerRowsInThead ? { lexionHTML: { headerRowsInThead: true } } : {}),
-    ...(styles
+    ...(tableAttributes.length > 0
       ? {
           attrs: Object.fromEntries(tableAttributes.map((name) => [name, { default: null }])),
           parseDOM: [
@@ -164,15 +214,28 @@ export const createTableNodeSpecs = (options: Partial<TableContentOptions> = {})
               tag: "table",
               getAttrs: (dom: HTMLElement) => {
                 const read = stylesOf(dom, false) as unknown as Record<string, unknown>;
-                return Object.fromEntries(
-                  tableAttributes.map((name) => [name, read[name] ?? null])
-                );
+                return {
+                  ...Object.fromEntries(styleAttributes.map((name) => [name, read[name] ?? null])),
+                  ...(columnWidths ? { columnWidths: readColumnWidths(dom) } : {})
+                };
               }
             }
           ],
           toDOM: (node: DocNode): DOMOutputSpec => {
-            const style = writeTableStyles(node.attrs);
-            return ["table", style ? { style } : {}, ["tbody", 0]];
+            const style = styles ? writeTableStyles(node.attrs) : "";
+            const widths = columnWidths ? columnWidthsOf(node.attrs["columnWidths"]) : null;
+            const attrs = {
+              ...(widths ? { class: resizedTableClass } : {}),
+              ...(style ? { style } : {})
+            };
+            return widths
+              ? [
+                  "table",
+                  attrs,
+                  ["colgroup", ...widths.map((width) => ["col", { style: `width: ${width}` }])],
+                  ["tbody", 0]
+                ]
+              : ["table", attrs, ["tbody", 0]];
           }
         }
       : {})
@@ -187,7 +250,8 @@ export const createTableNodeSpecs = (options: Partial<TableContentOptions> = {})
 
 /**
  * `prosemirror-tables`' editing view of a table, with the table's style attributes applied
- * (except `width`, which column resizing sets).
+ * (except `width`, which column resizing sets) and `columnWidths` for columns without a
+ * resized width.
  */
 class StyledTableView extends TableView {
   private applied: string[] = [];
@@ -218,6 +282,15 @@ class StyledTableView extends TableView {
         this.applied.push(property);
       }
     }
+    // `columnWidths` for columns that column resizing has not given a width.
+    const widths = columnWidthsOf(node.attrs["columnWidths"]);
+    Array.from(this.colgroup.children).forEach((col, index) => {
+      const width = widths?.[index];
+      const style = (col as HTMLElement).style;
+      if (width && !style.width) {
+        style.width = width;
+      }
+    });
   }
 }
 
@@ -305,9 +378,14 @@ const insertTable: CommandHandler = (context, input) => {
   } catch {
     return false;
   }
+  // With `TableFigure` in the schema, new tables go in a figure, as CKEditor writes them.
+  const figureType = context.schema.nodes["table_figure"];
   // No mark inheritance: a table takes no marks, and `replaceSelectionWith` would otherwise
   // copy it with the cursor's marks (bold, font size…).
-  const tr = context.state.tr.replaceSelectionWith(table, false);
+  const tr = context.state.tr.replaceSelectionWith(
+    figureType ? figureType.create(null, table) : table,
+    false
+  );
   // The inserted node can still be a copy (ProseMirror may rebuild it while fitting), so find
   // it by position: the first table at or after the start of the changed range. The selection
   // was not in a table, so no older table sits between that point and the new one.
@@ -333,6 +411,24 @@ const insertTable: CommandHandler = (context, input) => {
   tr.setSelection(TextSelection.near(tr.doc.resolve(tablePos + 1))).scrollIntoView();
   context.dispatch?.(tr);
   return true;
+};
+
+/** Deletes the table at the selection, with its `table_figure` (and caption) if it has one. */
+const deleteTableOrFigure: Command = (state, dispatch) => {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.spec["tableRole"] !== "table") {
+      continue;
+    }
+    if (depth > 1 && $from.node(depth - 1).type.name === "table_figure") {
+      if (dispatch) {
+        dispatch(state.tr.delete($from.before(depth - 1), $from.after(depth - 1)).scrollIntoView());
+      }
+      return true;
+    }
+    break;
+  }
+  return deleteTable(state, dispatch);
 };
 
 /** Tab past the last cell adds a row, like in most editors. */
@@ -380,7 +476,7 @@ const deleteTableWhenAllCellsSelected: Command = (state, dispatch) => {
   selection.forEachCell(() => {
     selected += 1;
   });
-  return cells === selected ? deleteTable(state, dispatch) : false;
+  return cells === selected ? deleteTableOrFigure(state, dispatch) : false;
 };
 
 /**
@@ -407,7 +503,7 @@ export const Table = Node.create<TableOptions>({
     withHTMLAttributes(createTableNodeSpecs(options).table, options.HTMLAttributes),
   addCommands: () => ({
     insertTable,
-    deleteTable: asEditorCommand(deleteTable),
+    deleteTable: asEditorCommand(deleteTableOrFigure),
     addColumnBefore: asEditorCommand(addColumnBefore),
     addColumnAfter: asEditorCommand(addColumnAfter),
     deleteColumn: asEditorCommand(deleteColumn),
@@ -450,7 +546,7 @@ export const Table = Node.create<TableOptions>({
             cellMinWidth: options.cellMinWidth,
             defaultCellMinWidth: options.cellMinWidth,
             lastColumnResizable: options.lastColumnResizable,
-            ...(options.styles ? { View: StyledTableView } : {})
+            ...(options.styles || options.columnWidths ? { View: StyledTableView } : {})
           })
         ]
       : []),
@@ -479,6 +575,11 @@ export const TableHeader = tablePartNode("table_header");
 export const TableCell = tablePartNode("table_cell");
 
 export interface TableKitOptions extends TableContentOptions {
+  /**
+   * Add `TableFigure` and `TableCaption`: `<figure class="table">` with its width, height,
+   * alignment and `<figcaption>`, as CKEditor 5 writes tables. Default `false`.
+   */
+  readonly figure: boolean;
   /** Options of `Table` (resizing, node selection, `HTMLAttributes`). */
   readonly table: Partial<Omit<TableOptions, keyof TableContentOptions>>;
   readonly tableRow: Partial<HTMLAttributesOptions>;
@@ -497,6 +598,7 @@ export const TableKit = Extension.create<TableKitOptions>({
   name: "table-kit",
   addOptions: () => ({
     ...defaultContentOptions,
+    figure: false,
     table: {},
     tableRow: {},
     tableHeader: {},
@@ -507,13 +609,15 @@ export const TableKit = Extension.create<TableKitOptions>({
       styles: options.styles,
       scope: options.scope,
       headerRowsInThead: options.headerRowsInThead,
-      bareCellParagraphs: options.bareCellParagraphs
+      bareCellParagraphs: options.bareCellParagraphs,
+      columnWidths: options.columnWidths
     };
     return [
       Table.configure({ ...options.table, ...content }),
       TableRow.configure({ ...options.tableRow, ...content }),
       TableHeader.configure({ ...options.tableHeader, ...content }),
-      TableCell.configure({ ...options.tableCell, ...content })
+      TableCell.configure({ ...options.tableCell, ...content }),
+      ...(options.figure ? [TableFigure, TableCaption] : [])
     ];
   }
 });

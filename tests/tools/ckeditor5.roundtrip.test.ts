@@ -50,7 +50,9 @@ const extensions = [
     styles: true,
     scope: true,
     headerRowsInThead: true,
-    bareCellParagraphs: true
+    bareCellParagraphs: true,
+    columnWidths: true,
+    figure: true
   })
 ];
 
@@ -73,28 +75,17 @@ const knownGaps: Readonly<Record<string, string>> = {
   "image-inline.html": "width/height on <img> are lost",
   "image-styles.html": "image style classes and block figures",
   "indent-block.html": "margin-left block indent is lost",
-  "kitchen-sink-ct.html":
-    "<figure class=table>, block images, highlight, block indent, <i>, bare <li> text",
-  "kitchen-sink-us.html":
-    "<figure class=table>, <colgroup>, list-style-type, bare <li> text, nested spans",
+  "kitchen-sink-ct.html": "block images, highlight, block indent, <i>, bare <li> text",
+  "kitchen-sink-us.html": "list-style-type, bare <li> text, nested spans",
   "list-properties.html": "list-style-type, start/reversed, bare <li> text",
-  "lists.html": "list items are written as <li><p>…</p></li>, CKEditor writes <li>…</li>",
-  "table-basic.html": "<figure class=table> wrapper",
-  "table-caption.html": "<figure class=table> wrapper, table captions",
-  "table-column-widths.html": "<figure class=table> wrapper and width, <colgroup> column widths",
-  "table-merged-cells.html": "<figure class=table> wrapper",
-  "table-no-header.html": "<figure class=table> wrapper",
-  "table-styles.html": "<figure class=table> wrapper, width, height and alignment classes"
+  "lists.html": "list items are written as <li><p>…</p></li>, CKEditor writes <li>…</li>"
 };
 
 /**
  * Tables only (each `<table>` element, without the `<figure>` around it), so table and cell
  * features are checked before the figure wrapper exists. Fixture → what is still missing.
  */
-const knownTableGaps: Readonly<Record<string, string>> = {
-  "kitchen-sink-us.html": "<colgroup> column widths",
-  "table-column-widths.html": "<colgroup> column widths"
-};
+const knownTableGaps: Readonly<Record<string, string>> = {};
 
 const tablesOf = (html: string): string => {
   const document = createServerDocument();

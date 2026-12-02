@@ -24,7 +24,9 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `createLowlightHighlighter`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec`, `normalizeCodeLanguage` | `function` / `const` | lowlight adapter (`autoDetect` option); code block spec with `language`; language-name check. |
 | `CodeBlockOptions`, `CodeBlockHighlightOptions`, `CodeHighlighter`, `CodeToken`, `LowlightLike` | `type` | `CodeBlock` options (`languageClassPrefix`, `defaultLanguage`, `enableTabIndentation`, `tabSize`, `exitOnTripleEnter`, `exitOnArrowDown`, `HTMLAttributes`) and highlighting types. |
 | `Table`, `TableRow`, `TableHeader`, `TableCell` | `LexionExtensionDefinition` | Table nodes (`table`, `table_row`, `table_header`, `table_cell`) on `prosemirror-tables`, with column resizing and cell selection. Not in `StarterKit`. |
-| `TableKit` | `LexionExtensionDefinition` | `Table`, `TableRow`, `TableHeader` and `TableCell` with one set of `TableContentOptions` (`styles`, `scope`, `headerRowsInThead`, `bareCellParagraphs`, all `false` by default), plus `table`, `tableRow`, `tableHeader`, `tableCell` for each node's other options. |
+| `TableKit` | `LexionExtensionDefinition` | `Table`, `TableRow`, `TableHeader` and `TableCell` with one set of `TableContentOptions` (`styles`, `scope`, `headerRowsInThead`, `bareCellParagraphs`, `columnWidths`, all `false` by default), `figure` (adds `TableFigure` and `TableCaption`), plus `table`, `tableRow`, `tableHeader`, `tableCell` for each node's other options. |
+| `TableFigure`, `TableCaption` | `LexionExtensionDefinition` | `<figure class="table">` (`table_figure`: the table and an optional caption, with `width`, `height`, `alignment`) and its `<figcaption>` (`table_caption`, inline content). |
+| `TableAlignment`, `TableFigureAttributes`, `resizedTableClass` | `type` / `const` | Figure alignment values (`left`, `right`, `center`, `blockLeft`, `blockRight`), figure attributes, and the class written on tables with column widths (`ck-table-resized`). |
 | `createTable`, `tableNodeSpecs`, `createTableNodeSpecs(options?)`, `CellSelection` | `function` / `const` / `class` | Build a table node; the default table node specs; the specs for `TableContentOptions` (the defaults without options); the cell selection class. |
 | `readTableStyles(style, cell)`, `writeTableStyles(attrs)` | `function` | Table or cell style attributes from a `style` attribute, and back to an inline style; every value checked. |
 | `TableContentOptions`, `TableKitOptions`, `TablePartOptions`, `TableStyleAttributes`, `TableCellStyleAttributes`, `BoxValue`, `BoxSide` | `type` | Table HTML options and style attribute shapes (a border part or padding is a string or `{ top, right, bottom, left }`). |
@@ -83,6 +85,8 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | — (`Table`) | `"mergeCells"`, `"splitCell"`, `"mergeOrSplit"`, `"toggleHeaderRow"`, `"toggleHeaderColumn"`, `"toggleHeaderCell"` | none | Merge a cell selection, split a merged cell, toggle header cells. |
 | — (`Table`) | `"setCellAttribute"` | `name: string, value: unknown` | Sets an attribute on the selected cells. |
 | — (`Table`) | `"goToNextCell"`, `"goToPreviousCell"`, `"fixTables"` | none | Cell navigation; repairs malformed tables. |
+| — (`TableFigure`) | `"toggleTableCaption"` | none | Adds a caption to the table at the selection (wrapping it in a figure if needed) or removes it. |
+| — (`TableFigure`) | `"setTableFigureAttribute"` | `name: "width" \| "height" \| "alignment", value: string \| null` | Sets a figure attribute (wrapping the table if needed); `false` for invalid values. |
 | — (`TaskList`) | `"toggleTaskList"` | none | Wraps the selection in a task list, or unwraps it. |
 | — (`TaskItem`) | `"toggleTaskChecked"` | none | Toggles `checked` on the selected task items. |
 | — (`TextStyle`) | `"removeEmptyTextStyle"` | none | Removes `textStyle` marks that have no attributes left. |
