@@ -497,6 +497,8 @@ importers:
         specifier: ^1.37.2
         version: 1.41.6
 
+  packages/image-tools: {}
+
   packages/next:
     dependencies:
       '@lexion-rte/react':

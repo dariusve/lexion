@@ -1,0 +1,44 @@
+{
+  "name": "@lexion-rte/image-tools",
+  "version": "0.0.0",
+  "description": "Safe base64 images for the Lexion editor: type sniffing, data URLs, size limits, downscaling, a base64 uploader and RTF image extraction.",
+  "private": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dariusve/lexion.git",
+    "directory": "packages/image-tools"
+  },
+  "homepage": "https://github.com/dariusve/lexion/tree/main/packages/image-tools",
+  "bugs": {
+    "url": "https://github.com/dariusve/lexion/issues"
+  },
+  "keywords": [
+    "lexion",
+    "editor",
+    "rich-text",
+    "image",
+    "base64",
+    "rtf"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src"
+  }
+}

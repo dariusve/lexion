@@ -2,6 +2,7 @@
   "@lexion-rte/angular": 1300,
   "@lexion-rte/astro": 1200,
   "@lexion-rte/core": 12800,
+  "@lexion-rte/image-tools": 3400,
   "@lexion-rte/next": 700,
   "@lexion-rte/nuxt": 1100,
   "@lexion-rte/react": 2100,
