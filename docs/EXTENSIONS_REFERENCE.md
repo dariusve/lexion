@@ -16,7 +16,10 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `starterKitSchema` | `const` | Ready-to-use starter-kit schema instance. |
 | `starterKitExtension` | `const` | Alias of `StarterKit`. |
 | `isSafeImageSrc`, `imageNodeSpec`, `createImageNodeSpec` | `function` / `const` | Image `src` check (relative / `http(s):`, base64 raster `data:` only with `allowBase64`) and the image node spec. |
-| `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. |
+| `ImageOptions`, `ImageAttributes` | `type` | `Image` options (`inline`, `allowBase64`, `dimensions`, `figure`, `upload`, `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`) and `setImage` attributes. `dimensions` keeps `<img>` `width` / `height`, CSS `aspect-ratio` and a resized CSS `width` / `height` (written with `image_resized`); `figure` adds the block image nodes below. Both `false` by default. |
+| `ImageFigure`, `ImageFigureImage`, `ImageCaption` | `LexionExtensionDefinition` | `<figure class="image">` (`image_figure`: an `image_figure_image` and an optional caption, with the resized `width` and `imageStyle`), its `<img>` (`src`, `alt`, `title`, `width`, `height`, `aspectRatio`) and its `<figcaption>` (`image_caption`, inline content). Added by `Image.configure({ figure: true })`. |
+| `ImageStyle`, `ImageFigureAttributes`, `ImageFigureImageOptions`, `ImageDimensions` | `type` | Figure placement (`side`, `alignLeft`, `alignRight`, `alignCenter`, `blockLeft`, `blockRight`, written as CKEditor 5's `image-style-*` classes; other classes are dropped), figure attributes, figure image options, and the size attributes of `dimensions`. |
+| `imageDimensionsOf`, `readImageDimensions`, `imageDimensionAttributes` | `function` | Validate size attributes, read them from an `<img>`, and turn them into HTML attributes. |
 | `cleanPastedHTML`, `defaultPasteCleanupOptions`, `PasteCleanupOptions` | `function` / `const` / `type` | Word / Google Docs paste cleanup used by `PasteCleanup`. |
 | `CharacterCount`, `Typography`, `Focus` | `LexionExtensionDefinition` | Character/word counts with an optional limit and status bar item (`editor.storage.characterCount`); typographic input rules; a class on the nodes holding the selection. Not in `StarterKit`. |
 | `CharacterCountOptions`, `CharacterCountStorage`, `CharacterCountMode`, `TypographyOptions`, `FocusOptions` | `type` | Options and storage of those extensions. |
@@ -79,6 +82,9 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `insertHorizontalRule` | `"insertHorizontalRule"` | none | Inserts `horizontal_rule` node at selection. |
 | `insertHardBreak` | `"insertHardBreak"` | none | Inserts `hard_break` node at selection. |
 | — (`Image`) | `"setImage"` | `ImageAttributes` | Inserts an image at the selection. Returns `false` for an unsafe `src` (see `isSafeImageSrc`). |
+| — (`ImageFigure`) | `"insertImageFigure"` | `ImageAttributes` | Inserts a block image figure at the selection; `false` for an unsafe `src`. |
+| — (`ImageFigure`) | `"toggleImageCaption"` | none | Adds an empty caption to the selected image figure (cursor in it) or removes it. |
+| — (`ImageFigure`) | `"setImageFigureAttribute"` | `name: "width" \| "imageStyle", value: string \| null` | Sets or clears the figure's width or style; `false` for invalid values. |
 | — (`Image`) | `"uploadImage"` | `File \| File[]` | Uploads the files through the `upload` option with a placeholder at the selection, inserting each image when its upload resolves. `false` without `upload`, a mounted view or an allowed file. |
 | — (`Table`) | `"insertTable"` | `InsertTableOptions?` | Inserts a table (default 3×3 with a header row) with the cursor in its first cell. `false` inside a table. |
 | — (`Table`) | `"addRowBefore"`, `"addRowAfter"`, `"deleteRow"`, `"addColumnBefore"`, `"addColumnAfter"`, `"deleteColumn"`, `"deleteTable"` | none | Row, column and table editing at the selection. |

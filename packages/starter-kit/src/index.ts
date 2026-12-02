@@ -89,8 +89,22 @@ export type {
   LowlightHighlighterOptions,
   LowlightLike
 } from "./extensions/code-highlight.js";
-export { Image, createImageNodeSpec, imageNodeSpec, isSafeImageSrc } from "./extensions/image.js";
-export type { ImageAttributes, ImageOptions } from "./extensions/image.js";
+export {
+  Image,
+  createImageNodeSpec,
+  imageDimensionAttributes,
+  imageDimensionsOf,
+  imageNodeSpec,
+  isSafeImageSrc,
+  readImageDimensions
+} from "./extensions/image.js";
+export type { ImageAttributes, ImageDimensions, ImageOptions } from "./extensions/image.js";
+export { ImageCaption, ImageFigure, ImageFigureImage } from "./extensions/image-figure.js";
+export type {
+  ImageFigureAttributes,
+  ImageFigureImageOptions,
+  ImageStyle
+} from "./extensions/image-figure.js";
 export {
   CellSelection,
   Table,
