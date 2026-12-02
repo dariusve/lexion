@@ -1,5 +1,5 @@
 import type { Node as DocNode, NodeSpec, NodeType, Schema } from "prosemirror-model";
-import { TextSelection, type Command } from "prosemirror-state";
+import { TextSelection, type Command, type Transaction } from "prosemirror-state";
 import {
   CellSelection,
   TableMap,
@@ -104,6 +104,18 @@ export const createTable = (schema: Schema, options: InsertTableOptions = {}): D
   return types.table.create(null, tableRows);
 };
 
+/** Smallest position, in `tr.doc`, of any range the transaction's steps replaced. */
+const changedRangeStart = (tr: Transaction): number | null => {
+  let start: number | null = null;
+  tr.mapping.maps.forEach((map, index) => {
+    map.forEach((_oldStart, _oldEnd, newStart) => {
+      const mapped = tr.mapping.slice(index + 1).map(newStart, -1);
+      start = start === null ? mapped : Math.min(start, mapped);
+    });
+  });
+  return start;
+};
+
 const insertTable: CommandHandler = (context, input) => {
   if (isInTable(context.state)) {
     // Nested tables are allowed by the schema but rarely wanted from a toolbar.
@@ -115,13 +127,22 @@ const insertTable: CommandHandler = (context, input) => {
   } catch {
     return false;
   }
-  const tr = context.state.tr.replaceSelectionWith(table);
+  // No mark inheritance: a table takes no marks, and `replaceSelectionWith` would otherwise
+  // copy it with the cursor's marks (bold, font size…).
+  const tr = context.state.tr.replaceSelectionWith(table, false);
+  // The inserted node can still be a copy (ProseMirror may rebuild it while fitting), so find
+  // it by position: the first table at or after the start of the changed range. The selection
+  // was not in a table, so no older table sits between that point and the new one.
+  const start = changedRangeStart(tr);
+  if (start === null) {
+    return false;
+  }
   let tablePos: number | null = null;
-  tr.doc.descendants((node, pos) => {
+  tr.doc.nodesBetween(start, tr.doc.content.size, (node, pos) => {
     if (tablePos !== null) {
       return false;
     }
-    if (node === table) {
+    if (node.type === table.type && pos >= start) {
       tablePos = pos;
       return false;
     }

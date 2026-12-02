@@ -7,9 +7,15 @@ import {
 import { TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import { LexionEditor, type JSONDocument, type LexionExtension } from "@lexion-rte/core";
+import {
+  LexionEditor,
+  type JSONDocument,
+  type JSONObject,
+  type LexionExtension
+} from "@lexion-rte/core";
 import {
   CellSelection,
+  FontSize,
   StarterKit,
   Table,
   TableCell,
@@ -17,6 +23,7 @@ import {
   TableRow,
   TaskItem,
   TaskList,
+  TextStyle,
   createTable
 } from "@lexion-rte/starter-kit";
 import {
@@ -237,6 +244,124 @@ describe("Table commands", () => {
     ]);
     // Not inside an existing table.
     expect(editor.can().insertTable()).toBe(false);
+  });
+
+  // Regression: `replaceSelectionWith` copied the table with the cursor's marks, so the
+  // `node === table` lookup failed and `can()` / the command returned false.
+  describe("insertTable returns true and can() agrees wherever the cursor is", () => {
+    const text = (value: string, marks?: JSONObject[]): JSONObject => ({
+      type: "text",
+      text: value,
+      ...(marks ? { marks } : {})
+    });
+    const styledKit: LexionExtension[] = [...tableKit, TextStyle, FontSize];
+    const cases: ReadonlyArray<
+      readonly [string, JSONDocument, (doc: DocNode) => TextSelection | null]
+    > = [
+      ["empty document", { type: "doc", content: [paragraph()] }, () => null],
+      [
+        "start of text",
+        { type: "doc", content: [paragraph("hello")] },
+        (doc) => TextSelection.create(doc, 1)
+      ],
+      [
+        "middle of text",
+        { type: "doc", content: [paragraph("hello")] },
+        (doc) => TextSelection.create(doc, 3)
+      ],
+      [
+        "end of text",
+        { type: "doc", content: [paragraph("hello")] },
+        (doc) => TextSelection.create(doc, 6)
+      ],
+      [
+        "text range",
+        { type: "doc", content: [paragraph("hello world")] },
+        (doc) => TextSelection.create(doc, 2, 8)
+      ],
+      [
+        "bold text",
+        {
+          type: "doc",
+          content: [{ type: "paragraph", content: [text("bold", [{ type: "strong" }])] }]
+        },
+        (doc) => TextSelection.create(doc, 3)
+      ],
+      [
+        "text with a font size",
+        {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [text("big", [{ type: "textStyle", attrs: { fontSize: "14pt" } }])]
+            }
+          ]
+        },
+        (doc) => TextSelection.create(doc, 4)
+      ],
+      [
+        "heading",
+        {
+          type: "doc",
+          content: [{ type: "heading", attrs: { level: 1 }, content: [text("Title")] }]
+        },
+        (doc) => TextSelection.create(doc, 3)
+      ],
+      [
+        "list item",
+        {
+          type: "doc",
+          content: [
+            { type: "bullet_list", content: [{ type: "list_item", content: [paragraph("item")] }] }
+          ]
+        },
+        (doc) => TextSelection.create(doc, 4)
+      ],
+      [
+        "blockquote",
+        { type: "doc", content: [{ type: "blockquote", content: [paragraph("quote")] }] },
+        (doc) => TextSelection.create(doc, 3)
+      ]
+    ];
+
+    test.each(cases)("%s", (_name, doc, select) => {
+      const editor = new LexionEditor({ doc, extensions: styledKit });
+      const selection = select(editor.doc);
+      if (selection) {
+        editor.dispatchTransaction(editor.state.tr.setSelection(selection));
+      }
+      expect(editor.can().insertTable({ rows: 2, cols: 2, withHeaderRow: false })).toBe(true);
+      expect(editor.can("insertTable", { rows: 2, cols: 2, withHeaderRow: false })).toBe(true);
+      expect(editor.commands.insertTable({ rows: 2, cols: 2, withHeaderRow: false })).toBe(true);
+
+      let tables = 0;
+      editor.doc.descendants((node) => {
+        if (node.type.name === "table") {
+          tables += 1;
+        }
+      });
+      expect(tables).toBe(1);
+      // Cursor in the first cell, which carries no marks.
+      expect(editor.state.selection.$from.node(-1).type.name).toBe("table_cell");
+      const firstCell = editor.state.selection.$from.node(-1);
+      expect(firstCell.textContent).toBe("");
+      // Now inside the new table: no nested insert.
+      expect(editor.can().insertTable()).toBe(false);
+    });
+
+    test("stored marks at an empty cursor", () => {
+      const editor = new LexionEditor({
+        doc: { type: "doc", content: [paragraph()] },
+        extensions: styledKit
+      });
+      editor.dispatchTransaction(
+        editor.state.tr.addStoredMark(editor.schema.marks["strong"]!.create())
+      );
+      expect(editor.can().insertTable()).toBe(true);
+      expect(editor.commands.insertTable()).toBe(true);
+      expect(editor.state.selection.$from.node(-1).type.name).toBe("table_header");
+    });
   });
 
   test("add and delete rows and columns", () => {
