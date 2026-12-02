@@ -12,6 +12,11 @@ export interface LexionHTMLHints {
    */
   readonly unwrapSingleParagraph?: boolean;
   /**
+   * With `unwrapSingleParagraph`: node types that may follow the paragraph, such as nested
+   * lists (`<li>text<ul>…</ul></li>`). They are written after the paragraph's content.
+   */
+  readonly paragraphFollowers?: readonly string[];
+  /**
    * For a table whose content hole is inside a section (`["table", ["tbody", 0]]`): leading
    * rows made only of header cells (`tableRole: "header_cell"`) go in a `<thead>` before it.
    */
@@ -21,10 +26,21 @@ export interface LexionHTMLHints {
 export const htmlHints = (node: DocNode): LexionHTMLHints =>
   ((node.type.spec as { lexionHTML?: LexionHTMLHints }).lexionHTML ?? {}) as LexionHTMLHints;
 
-/** The node's only child when it is a paragraph, else `null`. */
-export const soleParagraph = (node: DocNode): DocNode | null => {
-  const child = node.childCount === 1 ? node.firstChild : null;
-  return child && child.type.name === "paragraph" && child.type.spec.toDOM ? child : null;
+/**
+ * The node's only child when it is a paragraph, else `null`. With `followers`, the paragraph
+ * may be followed by nodes of those types (and no other paragraph).
+ */
+export const soleParagraph = (node: DocNode, followers: readonly string[] = []): DocNode | null => {
+  const child = node.firstChild;
+  if (!child || child.type.name !== "paragraph" || !child.type.spec.toDOM) {
+    return null;
+  }
+  for (let index = 1; index < node.childCount; index += 1) {
+    if (!followers.includes(node.child(index).type.name)) {
+      return null;
+    }
+  }
+  return child;
 };
 
 const isHeaderRow = (row: DocNode): boolean => {
@@ -83,7 +99,9 @@ export const createHTMLSerializer = (schema: Schema, doc: Document): DOMSerializ
         return { dom };
       }
       const hints = htmlHints(node);
-      const paragraph = hints.unwrapSingleParagraph ? soleParagraph(node) : null;
+      const paragraph = hints.unwrapSingleParagraph
+        ? soleParagraph(node, hints.paragraphFollowers)
+        : null;
       const paragraphRender = paragraph && base.nodes[paragraph.type.name];
       if (paragraph && paragraphRender) {
         const rendered = DOMSerializer.renderSpec(doc, paragraphRender(paragraph));
@@ -92,6 +110,9 @@ export const createHTMLSerializer = (schema: Schema, doc: Document): DOMSerializ
           (rendered.dom as Element).attributes.length === 0
         ) {
           serializer.serializeFragment(paragraph.content, options, contentDOM);
+          if (node.childCount > 1) {
+            serializer.serializeFragment(node.content.cut(paragraph.nodeSize), options, contentDOM);
+          }
           return { dom };
         }
       }

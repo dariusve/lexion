@@ -11,6 +11,7 @@ import {
   FontFamily,
   FontSize,
   Highlight,
+  ListStyles,
   StarterKit,
   Subscript,
   Superscript,
@@ -45,6 +46,7 @@ const extensions = [
   StarterKit.configure({
     image: { allowBase64: true, dimensions: true, figure: true },
     italic: { tag: "i" },
+    listItem: { bareParagraphs: true },
     trailingNode: false
   }),
   Subscript,
@@ -62,6 +64,7 @@ const extensions = [
   Highlight.configure({ classes: ckeditorHighlightClasses }),
   TextAlign,
   BlockStyles,
+  ListStyles,
   TableKit.configure({
     styles: true,
     scope: true,
@@ -81,12 +84,7 @@ const compareOptions: CompareHTMLOptions = {
 
 /** Fixture → what Lexion does not round-trip yet. */
 const knownGaps: Readonly<Record<string, string>> = {
-  "html-support.html":
-    "extra classes, attributes, styles and <div> are lost (General HTML Support)",
-  "kitchen-sink-ct.html": "bare <li> text",
-  "kitchen-sink-us.html": "list-style-type, bare <li> text",
-  "list-properties.html": "list-style-type, start/reversed, bare <li> text",
-  "lists.html": "list items are written as <li><p>…</p></li>, CKEditor writes <li>…</li>"
+  "html-support.html": "extra classes, attributes, styles and <div> are lost (General HTML Support)"
 };
 
 /**

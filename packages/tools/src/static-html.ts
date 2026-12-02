@@ -198,7 +198,9 @@ const parentOf = (root: StaticNode, target: StaticElement): StaticElement | null
 /** Renders the content of `node` into `content`, following the node's `lexionHTML` hints. */
 const renderContent = (node: DocNode, root: StaticNode, content: StaticElement): void => {
   const hints = htmlHints(node);
-  const paragraph = hints.unwrapSingleParagraph ? soleParagraph(node) : null;
+  const paragraph = hints.unwrapSingleParagraph
+    ? soleParagraph(node, hints.paragraphFollowers)
+    : null;
   if (paragraph) {
     const rendered = renderSpec(paragraph.type.spec.toDOM!(paragraph));
     if (
@@ -207,6 +209,9 @@ const renderContent = (node: DocNode, root: StaticNode, content: StaticElement):
       rendered.node.attrs.length === 0
     ) {
       renderFragment(paragraph.content, content);
+      if (node.childCount > 1) {
+        renderFragment(node.content.cut(paragraph.nodeSize), content);
+      }
       return;
     }
   }

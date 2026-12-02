@@ -38,7 +38,8 @@ import {
   HorizontalRule,
   ListItem,
   OrderedList,
-  type HeadingOptions
+  type HeadingOptions,
+  type ListItemOptions
 } from "./extensions/nodes.js";
 import { CodeBlock, type CodeBlockOptions } from "./extensions/code-block.js";
 import { Image, type ImageOptions } from "./extensions/image.js";
@@ -59,7 +60,7 @@ export interface StarterKitOptions {
   readonly image?: Toggle<ImageOptions>;
   readonly orderedList?: Toggle<HTMLAttributesOptions>;
   readonly bulletList?: Toggle<HTMLAttributesOptions>;
-  readonly listItem?: Toggle<HTMLAttributesOptions>;
+  readonly listItem?: Toggle<ListItemOptions>;
   readonly link?: Toggle<LinkOptions>;
   readonly italic?: Toggle<ItalicOptions>;
   readonly bold?: Toggle<HTMLAttributesOptions>;

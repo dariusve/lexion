@@ -172,11 +172,33 @@ export const BulletList = Node.create<HTMLAttributesOptions>({
   ]
 });
 
+export interface ListItemOptions extends HTMLAttributesOptions {
+  /**
+   * Write an item that holds one plain paragraph (optionally followed by nested lists) without
+   * the `<p>`: `<li>text</li>`, `<li>text<ul>…</ul></li>`, as CKEditor 5 writes lists. HTML
+   * output only (the `lexionHTML` hint of `@lexion-rte/tools`); the document and the editor's
+   * DOM keep the paragraph. Default `false`.
+   */
+  readonly bareParagraphs: boolean;
+}
+
+/** Node types that may follow an item's unwrapped paragraph (see `bareParagraphs`). */
+const nestedListTypes = ["bullet_list", "ordered_list", "task_list"];
+
 /** List item node with the `liftListItem` / `sinkListItem` commands. Keys live in `ListKeymap`. */
-export const ListItem = Node.create<HTMLAttributesOptions>({
+export const ListItem = Node.create<ListItemOptions>({
   name: "list_item",
-  addOptions: defaultHTMLAttributes,
-  spec: ({ options }) => withHTMLAttributes(starterKitNodeSpecs.list_item, options.HTMLAttributes),
+  addOptions: () => ({ bareParagraphs: false, HTMLAttributes: {} }),
+  spec: ({ options }) =>
+    withHTMLAttributes(
+      options.bareParagraphs
+        ? {
+            ...starterKitNodeSpecs.list_item,
+            lexionHTML: { unwrapSingleParagraph: true, paragraphFollowers: nestedListTypes }
+          }
+        : starterKitNodeSpecs.list_item,
+      options.HTMLAttributes
+    ),
   addCommands: ({ name }) => ({
     [starterKitCommandNames.liftListItem]: (context) =>
       pmLiftListItem(getNodeType(name, context.schema))(context.state, context.dispatch),
