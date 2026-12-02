@@ -74,6 +74,8 @@ export type {
   TextStyleOptions,
   TextAlignment
 } from "./extensions/text-formatting.js";
+export { BlockStyles, blockIndentOf, lineHeightOf } from "./extensions/block-styles.js";
+export type { BlockStylesOptions } from "./extensions/block-styles.js";
 export {
   CodeBlock,
   codeBlockNodeSpec,

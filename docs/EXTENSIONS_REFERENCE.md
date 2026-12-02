@@ -36,6 +36,8 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `TableOptions`, `InsertTableOptions` | `type` | `Table` options (`resizable`, `handleWidth`, `cellMinWidth`, `lastColumnResizable`, `allowTableNodeSelection`, `HTMLAttributes`, and `TableContentOptions`) and `insertTable` arguments (`rows`, `cols`, `withHeaderRow`). |
 | `Placeholder` | `LexionExtensionDefinition` | Hint text in empty nodes through a `data-placeholder` decoration (`placeholder` text or per-node function, `showOnlyCurrent`, `showOnlyWhenEditable`, `includeChildren`, `emptyNodeClass`, `emptyEditorClass`). Not in `StarterKit`. |
 | `TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript` | `LexionExtensionDefinition` | Text formatting: the `textStyle` mark with `color` / `fontFamily` / `fontSize`, the `highlight` mark (optional `multicolor`, `==text==`), the `textAlign` attribute on paragraphs and headings, `subscript` / `superscript` marks. Not in `StarterKit`. |
+| `BlockStyles` | `LexionExtensionDefinition` | Block styles on paragraphs, headings, blockquotes and list items (`types`): `margin-left` as `indent` (CKEditor 5 block indent), `line-height` as `lineHeight`, and allowlisted classes as `blockClass` (`classes`, empty by default). Values are validated when read and written. Not in `StarterKit`. |
+| `BlockStylesOptions`, `blockIndentOf`, `lineHeightOf` | `type` / `function` | `BlockStyles` options (`types`, `indent`, `lineHeight`, `classes`) and the value checks (a safe non-negative length / line height, or `null`). |
 | `isSafeCssValue` | `function` | The style value check used by the text formatting extensions in commands, JSON, parsing and rendering. |
 | `TaskList`, `TaskItem`, `taskCheckboxLabel` | `LexionExtensionDefinition` / `function` | Task lists (`task_list`, `task_item` with `checked`), `[ ]` / `[x]` input rules and a checkbox node view that works in every adapter. `taskCheckboxLabel` is the default accessible name (`Task: <text>`). Not in `StarterKit`. |
 | `Mention` | `LexionExtensionDefinition` | Inline `mention` node (`id`, `label`) with an `@` suggestion. Not in `StarterKit`. |
@@ -101,6 +103,8 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | — (`Highlight`) | `"setHighlight"`, `"toggleHighlight"` | `{ color?: string }` (optional) | Applies or toggles the highlight mark (`color` needs `multicolor`). |
 | — (`Highlight`) | `"unsetHighlight"` | none | Removes the highlight. |
 | — (`TextAlign`) | `"setTextAlign"`, `"unsetTextAlign"` | `"left" \| "center" \| "right" \| "justify"` / none | Sets or resets the alignment of the selected blocks. |
+| — (`BlockStyles`) | `"setBlockIndent"`, `"setLineHeight"` | `string \| null` | Sets or clears `margin-left` / `line-height` on the selected blocks (or the closest allowed ancestor); `false` for invalid values. |
+| — (`BlockStyles`) | `"toggleBlockClass"` | `name: string` | Adds an allowlisted class to the selected blocks, or removes it when all have it. |
 | — (`Subscript`, `Superscript`) | `"toggleSubscript"`, `"toggleSuperscript"` | none | Toggles the mark (each removes the other). |
 | `undo` | `"undo"` | none | Executes history undo. |
 | `redo` | `"redo"` | none | Executes history redo. |
