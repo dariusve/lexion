@@ -8,6 +8,16 @@ import {
   withHTMLAttributes,
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
+import { ImageCaption, ImageFigure, ImageFigureImage } from "./image-figure.js";
+import { imageDimensionAttributes, isSafeImageSrc, readImageDimensions } from "./image-helpers.js";
+
+export {
+  imageDimensionAttributes,
+  imageDimensionsOf,
+  isSafeImageSrc,
+  readImageDimensions,
+  type ImageDimensions
+} from "./image-helpers.js";
 
 /** Attributes of the image node. */
 export interface ImageAttributes {
@@ -22,6 +32,18 @@ export interface ImageOptions extends HTMLAttributesOptions {
   /** Accept `data:image/…;base64` sources. Default `false`. */
   readonly allowBase64: boolean;
   /**
+   * Keep the image's size: `width` / `height` attributes, CSS `aspect-ratio`, and a resized
+   * CSS `width` / `height` (written with CKEditor's `image_resized` class). See
+   * `ImageDimensions`. Every value is validated when read and when written. Default `false`.
+   */
+  readonly dimensions: boolean;
+  /**
+   * Also add block images: `<figure class="image">` with an editable caption, a resized
+   * width and an `image-style-*` placement (`ImageFigure`, `ImageFigureImage`,
+   * `ImageCaption`), as CKEditor 5 writes them. Default `false`.
+   */
+  readonly figure: boolean;
+  /**
    * Uploads a pasted, dropped or `uploadImage`-inserted file and resolves to its URL. A
    * placeholder is shown at the insert position meanwhile. Default `null`: files are not
    * handled.
@@ -33,36 +55,15 @@ export interface ImageOptions extends HTMLAttributesOptions {
   readonly onUploadError: ((error: unknown, file: File) => void) | null;
 }
 
-// C0 controls, space, DEL and C1 controls; see `isSafeLinkHref`.
-const ignoredUrlCharacters = /[\u0000- \u007f-\u009f]/g;
-const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
-// Raster formats only: an SVG data URL is left out on purpose.
-const base64ImagePattern = /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp);base64,[a-z0-9+/=]+$/i;
-
-/**
- * Returns `true` when `src` is safe as an image source: a relative URL, an `http:` /
- * `https:` URL, or (with `allowBase64`) a base64 `data:image/png|jpeg|gif|webp|avif|bmp`
- * URL. Case, whitespace and control characters do not get around the check.
- */
-export const isSafeImageSrc = (src: unknown, { allowBase64 = false } = {}): boolean => {
-  if (typeof src !== "string") {
-    return false;
-  }
-  const normalized = src.replace(ignoredUrlCharacters, "");
-  if (normalized.length === 0) {
-    return false;
-  }
-  const scheme = schemePattern.exec(normalized)?.[1]?.toLowerCase();
-  if (scheme === undefined) {
-    return true;
-  }
-  if (scheme === "http" || scheme === "https") {
-    return true;
-  }
-  return scheme === "data" && allowBase64 && base64ImagePattern.test(normalized);
-};
-
 const stringOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
+const dimensionAttributeSpecs = {
+  width: { default: null },
+  height: { default: null },
+  aspectRatio: { default: null },
+  resizedWidth: { default: null },
+  resizedHeight: { default: null }
+} as const;
 
 /**
  * The image node spec: `img[src]` with `src`, `alt`, `title`. Images with an unsafe `src`
@@ -70,15 +71,21 @@ const stringOrNull = (value: unknown): string | null => (typeof value === "strin
  */
 export const createImageNodeSpec = ({
   inline = true,
-  allowBase64 = false
-}: { readonly inline?: boolean; readonly allowBase64?: boolean } = {}): NodeSpec => ({
+  allowBase64 = false,
+  dimensions = false
+}: {
+  readonly inline?: boolean;
+  readonly allowBase64?: boolean;
+  readonly dimensions?: boolean;
+} = {}): NodeSpec => ({
   inline,
   group: inline ? "inline" : "block",
   draggable: true,
   attrs: {
     src: { validate: "string" },
     alt: { default: null, validate: "string|null" },
-    title: { default: null, validate: "string|null" }
+    title: { default: null, validate: "string|null" },
+    ...(dimensions ? dimensionAttributeSpecs : {})
   },
   parseDOM: [
     {
@@ -88,7 +95,12 @@ export const createImageNodeSpec = ({
         if (!isSafeImageSrc(src, { allowBase64 })) {
           return false;
         }
-        return { src, alt: dom.getAttribute("alt"), title: dom.getAttribute("title") };
+        return {
+          src,
+          alt: dom.getAttribute("alt"),
+          title: dom.getAttribute("title"),
+          ...(dimensions ? readImageDimensions(dom) : {})
+        };
       }
     }
   ],
@@ -106,7 +118,10 @@ export const createImageNodeSpec = ({
     if (title !== null) {
       attributes["title"] = title;
     }
-    return ["img", attributes];
+    return [
+      "img",
+      dimensions ? { ...attributes, ...imageDimensionAttributes(node.attrs) } : attributes
+    ];
   }
 });
 
@@ -274,6 +289,8 @@ export const Image = Node.create<ImageOptions>({
   addOptions: () => ({
     inline: true,
     allowBase64: false,
+    dimensions: false,
+    figure: false,
     upload: null,
     allowedMimeTypes: ["image/*"],
     onUploadError: null,
@@ -281,9 +298,19 @@ export const Image = Node.create<ImageOptions>({
   }),
   spec: ({ options }) =>
     withHTMLAttributes(
-      options.inline && !options.allowBase64 ? imageNodeSpec : createImageNodeSpec(options),
+      options.inline && !options.allowBase64 && !options.dimensions
+        ? imageNodeSpec
+        : createImageNodeSpec(options),
       options.HTMLAttributes
     ),
+  addExtensions: ({ options }) =>
+    options.figure
+      ? [
+          ImageFigure.configure({ allowBase64: options.allowBase64 }),
+          ImageFigureImage.configure({ allowBase64: options.allowBase64 }),
+          ImageCaption
+        ]
+      : [],
   addCommands: ({ name, options }) => ({
     setImage: (context, attributes) => {
       const attrs = (attributes ?? {}) as Partial<ImageAttributes>;

@@ -37,7 +37,10 @@ const fixturesDir = path.join(
 const extensions = [
   // `trailingNode` adds an empty paragraph after a final heading or table while editing;
   // CKEditor does not, so it is off here to compare content only.
-  StarterKit.configure({ image: { allowBase64: true }, trailingNode: false }),
+  StarterKit.configure({
+    image: { allowBase64: true, dimensions: true, figure: true },
+    trailingNode: false
+  }),
   Subscript,
   Superscript,
   TextStyle,
@@ -71,11 +74,8 @@ const knownGaps: Readonly<Record<string, string>> = {
   "highlight.html": "marker-*/pen-* highlight classes are lost",
   "html-support.html":
     "extra classes, attributes, styles and <div> are lost (General HTML Support)",
-  "image-block.html": "block images: <figure class=image>, <figcaption>, figure width",
-  "image-inline.html": "width/height on <img> are lost",
-  "image-styles.html": "image style classes and block figures",
   "indent-block.html": "margin-left block indent is lost",
-  "kitchen-sink-ct.html": "block images, highlight, block indent, <i>, bare <li> text",
+  "kitchen-sink-ct.html": "highlight, block indent, <i>, bare <li> text",
   "kitchen-sink-us.html": "list-style-type, bare <li> text, nested spans",
   "list-properties.html": "list-style-type, start/reversed, bare <li> text",
   "lists.html": "list items are written as <li><p>…</p></li>, CKEditor writes <li>…</li>"
