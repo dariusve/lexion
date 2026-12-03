@@ -67,7 +67,7 @@ interface FieldElements {
 
 let fieldCount = 0;
 
-const createField = (
+export const createField = (
   documentNode: Document,
   label: string,
   name: string,
@@ -99,7 +99,7 @@ const createField = (
   return { wrapper, input };
 };
 
-const createButton = (
+export const createButton = (
   documentNode: Document,
   label: string,
   type: "submit" | "button",
@@ -115,7 +115,7 @@ const createButton = (
 };
 
 /** A form with an error line wired to its first input (`aria-describedby`, `aria-invalid`). */
-const createForm = (documentNode: Document) => {
+export const createForm = (documentNode: Document) => {
   const form = documentNode.createElement("form");
   form.className = lexionFormClassNames.form;
   form.noValidate = true;
@@ -142,11 +142,11 @@ const createForm = (documentNode: Document) => {
   return { form, error, actions, showError };
 };
 
-const editorState = (editor: LexionToolbarEditor | null) =>
+export const editorState = (editor: LexionToolbarEditor | null) =>
   resolveToolbarStateSource(editor)?.state ?? editor?.state ?? null;
 
 /** Runs a command, then closes the popover and gives focus back to the editor. */
-const runAndClose = (
+export const runAndClose = (
   context: LexionToolbarPopoverContext,
   command: string,
   ...args: readonly unknown[]

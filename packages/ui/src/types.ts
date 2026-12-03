@@ -115,6 +115,8 @@ export interface LexionToolbarItemInput {
    * exposed as `aria-keyshortcuts`. Needs an editor with a mounted view.
    */
   readonly shortcut?: string;
+  /** Pressed-state check for this item, used instead of the check for its command. */
+  readonly isActive?: LexionToolbarActiveCheck;
 }
 
 export interface LexionToolbarDropdownOptionInput {
@@ -132,6 +134,8 @@ export interface LexionToolbarDropdownOptionInput {
    * active check.
    */
   readonly active?: boolean;
+  /** Checked-state check for this option, used instead of the check for its command. */
+  readonly isActive?: LexionToolbarActiveCheck;
 }
 
 export interface LexionToolbarItem {
@@ -150,6 +154,7 @@ export interface LexionToolbarItem {
   readonly enabledWhenReadOnly?: boolean;
   readonly showActiveLabel?: boolean;
   readonly shortcut?: string;
+  readonly isActive?: LexionToolbarActiveCheck;
 }
 
 export interface LexionToolbarDropdownOption {
@@ -162,6 +167,7 @@ export interface LexionToolbarDropdownOption {
   readonly state: LexionToolbarItemState;
   readonly onClick?: LexionToolbarItemAction;
   readonly active?: boolean;
+  readonly isActive?: LexionToolbarActiveCheck;
 }
 
 export type ToolbarItemRecord = {
@@ -184,6 +190,7 @@ export interface LexionToolbarItemUpdate {
   readonly enabledWhenReadOnly?: boolean | null;
   readonly showActiveLabel?: boolean | null;
   readonly shortcut?: string | null;
+  readonly isActive?: LexionToolbarActiveCheck | null;
 }
 
 export interface LexionToolbarOptions {

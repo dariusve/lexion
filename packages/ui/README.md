@@ -318,6 +318,7 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 - `showActiveLabel?: boolean` on dropdowns: the trigger shows the checked option's label (for example "Heading 1"), and its accessible name becomes "Block format: Heading 1".
 - `popover?: (context) => { element, label?, initialFocus?, className?, align?, onClose? }`: the button opens a popover instead of running a command (see [Popovers](#popovers))
 - `enabledWhenReadOnly?: boolean`: keep the item usable while the toolbar is read-only
+- `isActive?: (state, args) => boolean` on items and dropdown options: their own pressed / checked check, used instead of the check for their command
 - `shortcut?: string`: a shortcut in ProseMirror notation (`"Mod-k"`) that triggers the item while focus is in the editor; shown in the tooltip and as `aria-keyshortcuts`
 
 ### `LexionToolbarItemState`
@@ -418,6 +419,49 @@ createLexionToolbar({
 `createImageUrlToolbarItem(options?)` asks for an image URL and a text alternative and runs `command` (default `"setImage"`; use `"insertImageFigure"` for block images) with `{ src, alt }`. Only `http:`, `https:` and relative URLs pass (`isSafeImageSrc`); the `Image` extension checks again.
 
 `createStarterKitToolbarItems()` now includes the link popover as its `link` item. Pass `linkAttributes` to get the earlier fixed "Set Link" / "Unset Link" buttons instead.
+
+### Colors, font size and block format
+
+```ts
+import {
+  TextStyle,
+  Color,
+  BackgroundColor,
+  FontSize,
+  StarterKit
+} from "@lexion-rte/starter-kit";
+import {
+  createBlockFormatToolbarItem,
+  createColorToolbarItem,
+  createFontSizeToolbarItem
+} from "@lexion-rte/ui";
+
+const editor = new LexionEditor({
+  extensions: [
+    StarterKit,
+    TextStyle.configure({ styleProperties: ["color", "background-color", "font-size"] }),
+    Color,
+    BackgroundColor,
+    FontSize
+  ]
+});
+
+createLexionToolbar({
+  element,
+  editor,
+  items: [
+    createBlockFormatToolbarItem(),
+    createFontSizeToolbarItem(),
+    createColorToolbarItem(),
+    createColorToolbarItem({ type: "backgroundColor" })
+  ]
+});
+```
+
+- `createColorToolbarItem(options?)`: a popover with a palette (`colors`, default `ckeditorColorPalette`, written as CKEditor 5 writes it, e.g. `hsl(0,75%,60%)`), "Remove color" and a hex field (`customColor`, default `true`). The color at the selection is marked with `aria-pressed`; the palette is one Tab stop and arrow keys move by column and row (`columns`, default `5`). `type: "backgroundColor"` uses `setBackgroundColor` / `unsetBackgroundColor`. The button is disabled when the extension is missing.
+- `createFontSizeToolbarItem(options?)`: "Default" (`unsetFontSize`) plus `sizes` (default CKEditor 5's 9, 11, 13, 17, 19, 21 px). The size at the selection is checked and shown on the trigger.
+- `createBlockFormatToolbarItem(options?)`: Paragraph and Heading 1–3 (`formats`). Shows the current format on the trigger; choosing the current heading keeps it instead of toggling it off.
+- All take `id`, `state` and `labels` for translations.
 
 ### Icons
 
