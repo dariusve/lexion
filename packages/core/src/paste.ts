@@ -123,15 +123,35 @@ const pasteEvent = (view: EditorView): ClipboardEvent | undefined => {
   return EventClass ? (new EventClass("paste") as ClipboardEvent) : undefined;
 };
 
-const snapshotOf = (data: ClipboardDataLike): LexionClipboardSnapshot => {
-  const types = Array.from(data.types);
+/** Tolerates partial clipboard objects (old engines, synthetic events). */
+const snapshotOf = (data: Partial<ClipboardDataLike>): LexionClipboardSnapshot => {
+  const types = Array.from(data.types ?? []);
   const strings: Record<string, string> = {};
   for (const type of types) {
-    if (type !== "Files") {
+    if (type !== "Files" && typeof data.getData === "function") {
       strings[type] = data.getData(type);
     }
   }
-  return { types, data: strings, files: Array.from(data.files) };
+  return { types, data: strings, files: Array.from(data.files ?? []) };
+};
+
+interface PasteContent {
+  html: string | null;
+  text: string | null;
+}
+
+const isPromiseLike = (value: unknown): value is PromiseLike<LexionBeforePasteResult> =>
+  typeof (value as { then?: unknown } | null)?.then === "function";
+
+const applyResult = (content: PasteContent, result: LexionBeforePasteResult): void => {
+  if (result && typeof result === "object") {
+    if (result.html !== undefined) {
+      content.html = result.html;
+    }
+    if (result.text !== undefined) {
+      content.text = result.text;
+    }
+  }
 };
 
 /**
@@ -241,57 +261,94 @@ export class PasteController {
       // Files only: left to the upload handlers.
       return false;
     }
+    const content = { html, text };
     const paste: PendingPaste = {
       bookmark: this.host.state().selection.getBookmark(),
       controller: new AbortController()
     };
-    this.pending.add(paste);
-    void this.runHooks(view, paste, hooks, clipboard, html, text);
+    const currentEvent = (): LexionBeforePasteEvent => ({
+      editor: this.host.editor,
+      view,
+      clipboard,
+      html: content.html,
+      text: content.text,
+      signal: paste.controller.signal
+    });
+    // Hooks that answer synchronously are handled synchronously; the paste only waits once
+    // a hook returns a promise.
+    for (let index = 0; index < hooks.length; index += 1) {
+      let result: LexionBeforePasteResult | Promise<LexionBeforePasteResult>;
+      try {
+        result = hooks[index]!(currentEvent());
+      } catch (error) {
+        this.host.reportError(error);
+        continue;
+      }
+      if (isPromiseLike(result)) {
+        this.pending.add(paste);
+        void this.finishAsync(view, paste, hooks.slice(index + 1), result, content, currentEvent);
+        return true;
+      }
+      if (result === false) {
+        return true;
+      }
+      applyResult(content, result);
+    }
+    if (content.html === html && content.text === text) {
+      // Unchanged: ProseMirror pastes as usual.
+      return false;
+    }
+    if (content.html !== null || content.text !== null) {
+      this.paste(view, content.html, content.text);
+    }
     return true;
   }
 
-  private async runHooks(
+  private async finishAsync(
     view: EditorView,
     paste: PendingPaste,
-    hooks: readonly LexionBeforePasteHook[],
-    clipboard: LexionClipboardSnapshot,
-    initialHtml: string | null,
-    initialText: string | null
+    rest: readonly LexionBeforePasteHook[],
+    first: PromiseLike<LexionBeforePasteResult>,
+    content: PasteContent,
+    event: () => LexionBeforePasteEvent
   ): Promise<void> {
-    let html = initialHtml;
-    let text = initialText;
     const { signal } = paste.controller;
     try {
-      for (const hook of hooks) {
+      let next: PromiseLike<LexionBeforePasteResult> | null = first;
+      let index = 0;
+      while (next !== null) {
         let result: LexionBeforePasteResult;
         try {
-          result = await hook({
-            editor: this.host.editor,
-            view,
-            clipboard,
-            html,
-            text,
-            signal
-          });
+          result = await next;
         } catch (error) {
+          result = undefined;
           if (!signal.aborted) {
             this.host.reportError(error);
           }
-          continue;
         }
         if (signal.aborted || result === false) {
           return;
         }
-        if (result && typeof result === "object") {
-          if (result.html !== undefined) {
-            html = result.html;
-          }
-          if (result.text !== undefined) {
-            text = result.text;
+        applyResult(content, result);
+        next = null;
+        while (next === null && index < rest.length) {
+          try {
+            const value = rest[index]!(event());
+            index += 1;
+            if (isPromiseLike(value)) {
+              next = value;
+            } else if (value === false) {
+              return;
+            } else {
+              applyResult(content, value);
+            }
+          } catch (error) {
+            index += 1;
+            this.host.reportError(error);
           }
         }
       }
-      if (signal.aborted || (html === null && text === null)) {
+      if (signal.aborted || (content.html === null && content.text === null)) {
         return;
       }
       // The view the paste happened in, or the current one when it was unmounted.
@@ -301,7 +358,7 @@ export class PasteController {
       }
       const state = this.host.state();
       this.host.dispatch(state.tr.setSelection(paste.bookmark.resolve(state.doc)));
-      this.paste(target, html, text);
+      this.paste(target, content.html, content.text);
     } finally {
       this.pending.delete(paste);
     }

@@ -153,6 +153,25 @@ describe("beforePaste", () => {
     expect(toHTML(editor)).toBe("<p>a<strong>X</strong>b</p>");
   });
 
+  test("synchronous hooks paste right away; hooks that change nothing leave the paste to ProseMirror", () => {
+    const replacing = setup("<p>ab</p>", { beforePaste: ({ html }) => ({ html: `${html}!` }) });
+    cursor(replacing.editor, 2);
+    paste(replacing.editor, { "text/html": "<em>X</em>" });
+    expect(toHTML(replacing.editor)).toBe("<p>a<em>X</em>!b</p>");
+
+    let seen = 0;
+    const idle = setup("<p>ab</p>", {
+      beforePaste: () => {
+        seen += 1;
+      }
+    });
+    cursor(idle.editor, 2);
+    const event = paste(idle.editor, { "text/html": "<strong>X</strong>" });
+    expect(seen).toBe(1);
+    expect(event.defaultPrevented).toBe(true);
+    expect(toHTML(idle.editor)).toBe("<p>a<strong>X</strong>b</p>");
+  });
+
   test("gets a clipboard snapshot, waits for an async hook and pastes its HTML", async () => {
     const gate = deferred<void>();
     const calls: LexionBeforePasteEvent[] = [];

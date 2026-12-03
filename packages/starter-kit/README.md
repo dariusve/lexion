@@ -184,11 +184,30 @@ With a cursor, the style applies to the next typed text; unsetting the last styl
 
 `PasteCleanup` (in `StarterKit`) cleans pasted HTML before it is parsed:
 
-- **Word / Outlook**: list paragraphs (`mso-list`) become real nested `<ul>` / `<ol>` (numbered when the marker is `1.`, `a)`…), their bullet glyphs are removed, `mso-*` styles and `Mso*` classes are dropped, and Word's empty spacer paragraphs removed.
+- **Word / Outlook**: list paragraphs (`mso-list`) become real nested `<ul>` / `<ol>` (numbered when the marker is `1.`, `a)`…), their bullet glyphs are removed, `mso-*` styles and `Mso*` classes are dropped, and Word's empty spacer paragraphs removed. A paragraph's or heading's `font-size` (`<p style="font-size:14.0pt">`) moves into a span around its text, so it becomes a `textStyle` font size with `TextStyle` and `FontSize`; spans with their own size keep it.
 - **Google Docs**: the `<b id="docs-internal-guid-…">` wrapper around the whole clipboard (which would otherwise risk bolding everything) is removed; Docs' inline styles stay and map to marks (bold, italic, color…).
 - **Any source**: comments (including Word's conditional comments), `<style>`, `<script>`, `<meta>`, `<title>` and Office XML tags (`<o:p>`) are removed; their text is kept where there is text.
 
 Options: `word`, `googleDocs`, `removeEmptyParagraphs` (all `true`), `transform(html)` (a last step of your own). `StarterKit.configure({ pasteCleanup: false })` turns it off. `cleanPastedHTML(html, document, options?)` runs the same cleanup on its own (parsing in an inert document), e.g. before `fromHTML`.
+
+### Word images
+
+Word desktop pastes images as `<img src="file:///…/clip_image001.png">`, which the browser cannot read, and puts the pictures in the clipboard's `text/rtf`. `Image` (option `wordImages`, default `true`) takes them from there with a `beforePaste` hook:
+
+```ts
+StarterKit.configure({
+  image: {
+    allowBase64: true, // embed as data: URLs…
+    upload: async (file) => (await api.upload(file)).url // …or upload them (wins over base64)
+  }
+});
+```
+
+- The PNG and JPEG pictures of the RTF (`extractRtfImages` from `@lexion-rte/image-tools`) replace the local images in document order. They are uploaded with `upload` (the paste waits for the uploads), or become `data:` URLs with `allowBase64`. Without either, they are dropped.
+- When the RTF has a different number of pictures than the HTML has local images (WMF or EMF pictures, for example), no image is matched, as in CKEditor 5.
+- Pictures over `maxWordImageBytes` (5 MB) are dropped. A failed upload calls `onUploadError` and drops that image.
+- `replaceWordImages(html, rtf, options)` does the same on its own.
+- When the clipboard has HTML, pasted files (the picture of the copied content that Word and Excel add) are not uploaded: the HTML is pasted.
 
 ## Character Count, Typography and Focus
 
@@ -259,7 +278,7 @@ editor.commands.uploadImage(fileInput.files[0]); // e.g. from an <input type="fi
 
 - **Safe sources**: `src` must pass `isSafeImageSrc(src, { allowBase64 })`: a relative or `http(s):` URL, or with `allowBase64: true` a base64 `data:image/png|jpeg|gif|webp|avif|bmp` URL (never SVG). `setImage` refuses others, parsed or pasted `<img>`s with an unsafe `src` are dropped, and an unsafe `src` from JSON is never written to the DOM.
 - **Uploads**: each pasted or dropped file whose type matches `allowedMimeTypes` (default `["image/*"]`) gets a placeholder (`<span class="lexion-image-uploading" data-uploading="name.png">`) at the paste or drop position. When `upload(file)` resolves, the image replaces it in one undo step; files dropped together keep their order. When it rejects or resolves to an unsafe URL, the placeholder is removed and `onUploadError(error, file)` is called. If the text around a placeholder is deleted meanwhile, the image is not inserted. Without `upload`, files are left to the browser and `uploadImage` returns `false`; it also needs a mounted view.
-- **Options**: `inline` (`true`; `false` makes images blocks), `allowBase64` (`false`), `upload` (`null`), `allowedMimeTypes`, `onUploadError`, `HTMLAttributes`. Use `StarterKit.configure({ image: false })` with `Image.configure(…)` to register it separately.
+- **Options**: `inline` (`true`; `false` makes images blocks), `allowBase64` (`false`), `upload` (`null`), `allowedMimeTypes`, `onUploadError`, `wordImages` (`true`, see [Word images](#word-images)), `maxWordImageBytes` (5 MB), `HTMLAttributes`. Use `StarterKit.configure({ image: false })` with `Image.configure(…)` to register it separately.
 - The default `@lexion-rte/web` stylesheet keeps images within the editor width, outlines a selected image and animates the upload placeholder (`--lexion-image-uploading-color`).
 
 ## Tables
@@ -369,6 +388,7 @@ new LexionEditor({
 - `starterKitCommandNames`
 - `CharacterCount`, `Typography`, `Focus`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`
+- `replaceWordImages(html, rtf, options?)`, `hasLocalImages(html)`, `WordImagesOptions`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
 - `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`

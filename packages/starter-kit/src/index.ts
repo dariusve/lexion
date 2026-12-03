@@ -57,6 +57,8 @@ export {
   defaultPasteCleanupOptions
 } from "./extensions/paste-cleanup.js";
 export type { PasteCleanupOptions } from "./extensions/paste-cleanup.js";
+export { hasLocalImages, replaceWordImages } from "./extensions/word-images.js";
+export type { WordImagesOptions } from "./extensions/word-images.js";
 export { CharacterCount } from "./extensions/character-count.js";
 export type {
   CharacterCountMode,

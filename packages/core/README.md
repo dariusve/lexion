@@ -283,6 +283,7 @@ editor.on("pasteError", ({ error }) => console.error(error));
 
 - `clipboard` is a snapshot of every clipboard type (`types`, `data` by type including `text/rtf`, and `files`), because the browser's `clipboardData` cannot be read once the paste event ends.
 - Hooks run in extension priority order, then the option. Each sees the `html` and `text` the previous one returned. Return nothing to keep them, `{ html?, text? }` to replace them (`null` removes one), or `false` to cancel.
+- Hooks that return synchronously do not delay the paste, and when none of them changes anything ProseMirror pastes as usual. The paste waits only once a hook returns a promise.
 - The paste lands where the selection was when the user pasted, mapped through any changes made while the hooks ran.
 - `signal` aborts when the paste can no longer happen (`setJSON()` or `destroy()`), and the paste is dropped.
 - A hook that throws or rejects is skipped and reported with the `pasteError` event.

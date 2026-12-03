@@ -16,6 +16,7 @@ import {
   setImageStyle
 } from "./image-figure.js";
 import { imageDimensionAttributes, isSafeImageSrc, readImageDimensions } from "./image-helpers.js";
+import { hasLocalImages, replaceWordImages } from "./word-images.js";
 
 export {
   imageDimensionAttributes,
@@ -59,6 +60,14 @@ export interface ImageOptions extends HTMLAttributesOptions {
   readonly allowedMimeTypes: readonly string[];
   /** Called when `upload` rejects or resolves to an unsafe URL. The placeholder is removed. */
   readonly onUploadError: ((error: unknown, file: File) => void) | null;
+  /**
+   * Word desktop images: when pasted HTML has `<img src="file:///…">` and the clipboard has
+   * `text/rtf`, the pictures are taken from the RTF and uploaded with `upload`, or embedded
+   * as `data:` URLs with `allowBase64`. Without either they are dropped. Default `true`.
+   */
+  readonly wordImages: boolean;
+  /** Largest Word image kept, in bytes. Default 5 MB. */
+  readonly maxWordImageBytes: number;
 }
 
 const stringOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
@@ -300,6 +309,8 @@ export const Image = Node.create<ImageOptions>({
     upload: null,
     allowedMimeTypes: ["image/*"],
     onUploadError: null,
+    wordImages: true,
+    maxWordImageBytes: 5 * 1024 * 1024,
     HTMLAttributes: {}
   }),
   spec: ({ options }) =>
@@ -357,6 +368,19 @@ export const Image = Node.create<ImageOptions>({
       return true;
     }
   }),
+  // Synchronous unless there are Word images to fetch, so other pastes are not delayed.
+  beforePaste: ({ options, clipboard, html }) => {
+    const rtf = clipboard.data["text/rtf"];
+    if (!options.wordImages || html === null || !rtf || !hasLocalImages(html)) {
+      return undefined;
+    }
+    return replaceWordImages(html, rtf, {
+      upload: options.upload,
+      allowBase64: options.allowBase64,
+      maxBytes: options.maxWordImageBytes,
+      onUploadError: options.onUploadError
+    }).then((replaced) => ({ html: replaced }));
+  },
   addEditorPlugins: ({ name, schema, options }) => {
     if (!options.upload) {
       return [];
@@ -365,6 +389,12 @@ export const Image = Node.create<ImageOptions>({
     return [
       createUploadPlugin({
         handlePaste: (view, event) => {
+          // With HTML (Word, Excel, web pages), files are a picture of the copied content:
+          // paste the HTML instead, as CKEditor 5 does.
+          const data = event.clipboardData;
+          if (typeof data?.getData === "function" && data.getData("text/html")) {
+            return false;
+          }
           const files = filesOf(event.clipboardData?.files, options);
           if (files.length === 0) {
             return false;

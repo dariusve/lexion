@@ -574,6 +574,9 @@ importers:
       '@lexion-rte/core':
         specifier: workspace:^
         version: link:../core
+      '@lexion-rte/image-tools':
+        specifier: workspace:^
+        version: link:../image-tools
       prosemirror-commands:
         specifier: ^1.6.2
         version: 1.7.1
