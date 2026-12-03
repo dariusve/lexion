@@ -1,0 +1,48 @@
+{
+  "name": "@lexion-rte/wproofreader",
+  "version": "0.0.0",
+  "description": "WebSpellChecker WProofreader (spelling and grammar checking) for the Lexion editor: one extension that follows the editor's views and read-only mode.",
+  "private": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dariusve/lexion.git",
+    "directory": "packages/wproofreader"
+  },
+  "homepage": "https://github.com/dariusve/lexion/tree/main/packages/wproofreader",
+  "bugs": {
+    "url": "https://github.com/dariusve/lexion/issues"
+  },
+  "keywords": [
+    "lexion",
+    "editor",
+    "rich-text",
+    "prosemirror",
+    "spellcheck",
+    "grammar",
+    "wproofreader",
+    "webspellchecker"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@lexion-rte/core": "workspace:^",
+    "prosemirror-state": "^1.4.3",
+    "prosemirror-view": "^1.37.2"
+  }
+}

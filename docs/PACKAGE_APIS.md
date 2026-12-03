@@ -813,6 +813,19 @@ const value = ref<JSONDocument>(doc);
 - Types come from the bytes (magic numbers), never from names or declared MIME types; SVG is never accepted. A declared image type that differs from the bytes is rejected.
 - Every URL it makes passes `isSafeImageSrc(src, { allowBase64: true })`, which the editor still applies. See the [package README](../packages/image-tools/README.md).
 
+## `@lexion-rte/wproofreader`
+
+### Exports
+- `WProofreader`: the extension (`WProofreader.configure({ serviceId, lang, autocorrect, … })`), type `WProofreaderOptions`, `WProofreaderServiceOptions`
+- Commands `toggleWProofreader(enabled?)`, `openWProofreaderDialog()`, `openWProofreaderSettings()`
+- `getWProofreader(view)`, `isWProofreaderEnabled(state)`, `wproofreaderPluginKey`, types `WProofreaderInstance`, `WProofreaderPluginState`
+- `loadWebSpellChecker(options?)`, `WPROOFREADER_BUNDLE_URL`, types `LoadWebSpellCheckerOptions`, `WebSpellCheckerGlobal`
+- `createWProofreaderToolbarItems(options?)`, `defaultWProofreaderToolbarLabels`, types `WProofreaderToolbarItem`, `WProofreaderToolbarItemName`, `WProofreaderToolbarItemsOptions`, `WProofreaderToolbarLabels`
+
+### Notes
+- One instance per mounted view, started in the browser once the bundle loads and destroyed with the view; disabled while the view is read-only (`disableWhenReadOnly`).
+- Needs your own WebSpellChecker license. See the [package README](../packages/wproofreader/README.md) and [WProofreader with Lexion](WPROOFREADER.md).
+
 ## `@lexion-rte/tools`
 
 ### Exports
