@@ -1,6 +1,7 @@
 import { starterKitCommandNames } from "@lexion-rte/starter-kit";
 
 import { lexionToolbarIcons } from "./icons.js";
+import { createLinkToolbarItem } from "./popover-items.js";
 import type {
   LexionStarterKitToolbarPresetOptions,
   LexionTableToolbarPresetOptions,
@@ -18,11 +19,6 @@ export const createToolbarSeparatorItem = (
   state
 });
 
-const defaultStarterKitLinkAttributes = {
-  href: "https://lexion.app",
-  title: "Lexion"
-} as const;
-
 const withStarterKitLabel = (
   label: string,
   withLabels: boolean | undefined
@@ -36,7 +32,27 @@ export const createStarterKitToolbarItems = (
 ): readonly LexionToolbarItemInput[] => {
   const state = options.state ?? "enabled";
   const withLabels = options.withLabels ?? true;
-  const linkAttributes = options.linkAttributes ?? defaultStarterKitLinkAttributes;
+  const linkAttributes = options.linkAttributes;
+  const linkItems: readonly LexionToolbarItemInput[] =
+    linkAttributes === undefined
+      ? [createLinkToolbarItem({ state, withLabel: withLabels })]
+      : [
+          {
+            id: "set-link",
+            iconClass: lexionToolbarIcons.link,
+            command: starterKitCommandNames.setLink,
+            args: [linkAttributes],
+            state,
+            ...withStarterKitLabel("Set Link", withLabels)
+          },
+          {
+            id: "unset-link",
+            iconClass: lexionToolbarIcons.unlink,
+            command: starterKitCommandNames.unsetLink,
+            state,
+            ...withStarterKitLabel("Unset Link", withLabels)
+          }
+        ];
 
   return [
     {
@@ -147,21 +163,7 @@ export const createStarterKitToolbarItems = (
       state,
       ...withStarterKitLabel("Indent", withLabels)
     },
-    {
-      id: "set-link",
-      iconClass: lexionToolbarIcons.link,
-      command: starterKitCommandNames.setLink,
-      args: [linkAttributes],
-      state,
-      ...withStarterKitLabel("Set Link", withLabels)
-    },
-    {
-      id: "unset-link",
-      iconClass: lexionToolbarIcons.unlink,
-      command: starterKitCommandNames.unsetLink,
-      state,
-      ...withStarterKitLabel("Unset Link", withLabels)
-    },
+    ...linkItems,
     {
       id: "horizontal-rule",
       iconClass: lexionToolbarIcons.horizontalRule,

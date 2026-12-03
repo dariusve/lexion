@@ -89,7 +89,8 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `liftListItem` | `"liftListItem"` | none | Lifts current list item one level. |
 | `sinkListItem` | `"sinkListItem"` | none | Sinks current list item one level. |
 | — (`ListStyles`) | `"setListStyleType"`, `"toggleListReversed"`, `"setListStart"` | style or `null` / none / `number` | Change the innermost list around the selection: its style (checked against the list type), `reversed`, or start number (ordered lists only). |
-| `setLink` | `"setLink"` | `LinkAttributes` | Applies link mark to non-empty selection. Returns `false` for an unsafe `href` (see `isSafeLinkHref`). |
+| `setLink` | `"setLink"` | `LinkAttributes` | Applies the link mark to the selection, or with an empty selection changes the whole link around the cursor. Returns `false` for an unsafe `href` (see `isSafeLinkHref`) or a cursor outside a link. |
+| `insertLink` | `"insertLink"` | `InsertLinkAttributes` (`href`, `title?`, `text?`) | Replaces the selection with linked `text` (default: the `href`). Returns `false` for an unsafe `href` or where links are not allowed. |
 | `unsetLink` | `"unsetLink"` | none | Removes the link around the cursor (empty selection) or the links in the selection. Returns `false` when there is none. |
 | `insertHorizontalRule` | `"insertHorizontalRule"` | none | Inserts `horizontal_rule` node at selection. |
 | `insertHardBreak` | `"insertHardBreak"` | none | Inserts `hard_break` node at selection. |

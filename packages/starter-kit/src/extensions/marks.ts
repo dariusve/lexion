@@ -293,16 +293,18 @@ export const Link = Mark.create<LinkOptions>({
     [starterKitCommandNames.setLink]: (context, linkValue) => {
       const link = getMarkType(name, context.schema);
       const attributes = asLinkAttributes(linkValue);
-      if (
-        !attributes ||
-        !isSafeLinkHref(attributes.href, options.protocols) ||
-        context.state.selection.empty
-      ) {
+      if (!attributes || !isSafeLinkHref(attributes.href, options.protocols)) {
+        return false;
+      }
+      // A cursor inside a link edits the whole link; otherwise the selection is linked.
+      const { empty, $from } = context.state.selection;
+      const range = empty ? findMarkRange($from, link) : context.state.selection;
+      if (!range) {
         return false;
       }
 
       if (context.dispatch) {
-        const { from, to } = context.state.selection;
+        const { from, to } = range;
         const transaction = context.state.tr
           .removeMark(from, to, link)
           .addMark(from, to, link.create(attributes));
@@ -324,6 +326,27 @@ export const Link = Mark.create<LinkOptions>({
       }
 
       context.dispatch?.(context.state.tr.removeMark(range.from, range.to, link).scrollIntoView());
+      return true;
+    },
+
+    [starterKitCommandNames.insertLink]: (context, value) => {
+      const link = getMarkType(name, context.schema);
+      const attributes = asLinkAttributes(value);
+      const rawText = (value as { readonly text?: unknown } | null)?.text;
+      const text = typeof rawText === "string" && rawText.length > 0 ? rawText : attributes?.href;
+      if (!attributes || !text || !isSafeLinkHref(attributes.href, options.protocols)) {
+        return false;
+      }
+      const { $from } = context.state.selection;
+      if (!$from.parent.inlineContent || !$from.parent.type.allowsMarkType(link)) {
+        return false;
+      }
+      if (context.dispatch) {
+        // Keep the formatting at the cursor (bold, color…), replacing any other link.
+        const marks = link.create(attributes).addToSet(context.state.storedMarks ?? $from.marks());
+        const tr = context.state.tr.replaceSelectionWith(context.schema.text(text, marks), false);
+        context.dispatch(tr.removeStoredMark(link).scrollIntoView());
+      }
       return true;
     }
   }),

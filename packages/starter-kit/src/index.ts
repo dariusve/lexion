@@ -201,4 +201,4 @@ export {
   urlPattern,
   urlToHref
 } from "./link.js";
-export type { HeadingAttributes, LinkAttributes } from "./types.js";
+export type { HeadingAttributes, InsertLinkAttributes, LinkAttributes } from "./types.js";

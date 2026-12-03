@@ -111,9 +111,19 @@ describe("@lexion-rte/ui", () => {
     expect(boldItem?.label).toBeUndefined();
     expect(boldItem?.title).toBe("Bold");
 
-    const linkItem = items.find((item) => item.id === "set-link");
-    expect(linkItem).toBeDefined();
-    expect(linkItem?.args).toEqual([{ href: "https://lexion.app", title: "Lexion" }]);
+    // Without linkAttributes, one "Link" button opens the link popover.
+    const linkItem = items.find((item) => item.id === "link");
+    expect(linkItem?.popover).toBeTypeOf("function");
+    expect(linkItem?.shortcut).toBe("Mod-k");
+    expect(linkItem?.state).toBe("disabled");
+    expect(items.some((item) => item.id === "set-link")).toBe(false);
+
+    const fixed = createStarterKitToolbarItems({ linkAttributes: { href: "https://a.test" } });
+    expect(fixed.find((item) => item.id === "set-link")?.args).toEqual([
+      { href: "https://a.test" }
+    ]);
+    expect(fixed.some((item) => item.id === "unset-link")).toBe(true);
+    expect(fixed.some((item) => item.id === "link")).toBe(false);
   });
 
   test("supports dropdown groups with icon + command name items", () => {

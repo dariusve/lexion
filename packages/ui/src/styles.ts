@@ -1,4 +1,5 @@
 import { lexionToolbarAppearance } from "./appearance.js";
+import { lexionPopoverFormStyles } from "./popover-items.js";
 import { lexionPopoverStyles } from "./popover.js";
 import type { LexionToolbarStyleInjectionOptions } from "./types.js";
 
@@ -232,7 +233,7 @@ svg.${lexionToolbarAppearance.iconClassName} {
 .${lexionToolbarAppearance.readOnlyClassName} {
   opacity: 0.85;
 }
-${lexionPopoverStyles}`;
+${lexionPopoverStyles}${lexionPopoverFormStyles}`;
 
 export const injectLexionToolbarStyles = (
   options: LexionToolbarStyleInjectionOptions = {}

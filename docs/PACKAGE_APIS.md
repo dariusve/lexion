@@ -197,7 +197,8 @@ The full list, with options and commands, is in the [Extensions Reference](EXTEN
 
 ### Command Behavior
 - `toggleHeading(level)`: sets the selected textblocks to that heading level, or back to paragraphs when they all already are that level. `toggleCodeBlock` works the same way.
-- `setLink({ href, title? })`: needs a non-empty selection and a safe `href` (see below); returns `false` otherwise.
+- `setLink({ href, title? })`: links the selection, or with an empty selection changes the whole link around the cursor; needs a safe `href` (see below). Returns `false` with a cursor outside a link.
+- `insertLink({ href, title?, text? })`: replaces the selection with `text` (default: the `href`) linked to `href`, keeping the formatting at the cursor. Returns `false` for an unsafe `href` or where links are not allowed (code blocks).
 - `unsetLink()`: with an empty selection, removes the whole link around the cursor; with a selection, removes links inside it. Returns `false` when there is no link to remove.
 - Every command supports `editor.can()` (it never dispatches when `dispatch` is undefined).
 
@@ -238,6 +239,7 @@ The starter kit keeps an empty paragraph at the end of the document so the curso
 - `sinkListItem`
 - `setLink`
 - `unsetLink`
+- `insertLink`
 - `insertHorizontalRule`
 - `insertHardBreak`
 - `undo`
@@ -386,6 +388,13 @@ controller.destroy(); // destroys the editor only if the controller created it
 ### Item Options
 - `popover?: (context) => { element, label?, initialFocus?, className?, align?, onClose? }`: open an accessible popover anchored to the button instead of running a command; `context.close()` closes it. `toolbar.openItemPopover(id)`, `toolbar.closePopover()`, `toolbar.openPopoverId`.
 - `enabledWhenReadOnly?: boolean`: stays usable while the toolbar is read-only.
+- `shortcut?: string` (`"Mod-k"`): triggers the item while focus is in the editor; exposed as `aria-keyshortcuts`. Helpers: `matchesShortcut`, `toAriaKeyShortcut`, `formatShortcut`.
+
+### Popover Items
+- `createLinkToolbarItem(options?)`: "Link" button (`Mod-k`) with a popover to add (`setLink` / `insertLink`), edit, open or remove (`unsetLink`) the link at the selection. Options: `id`, `state`, `withLabel`, `shortcut`, `labels`, `defaultProtocol`, `protocols`, `markName`. The starter-kit preset uses it unless `linkAttributes` is passed.
+- `createImageUrlToolbarItem(options?)`: image-from-URL popover (URL and text alternative) running `command` (default `"setImage"`) with `{ src, alt }`; only `http:`, `https:` and relative URLs.
+- `normalizeLinkHref(value, { defaultProtocol?, protocols? })`: typed text to a safe `href` or `null`.
+- `lexionPopoverFormStyles`, `lexionFormClassNames`, `defaultLinkPopoverLabels`, `defaultImageUrlPopoverLabels`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
 - `active?: boolean` on dropdown options: rendered as `menuitemradio` with `aria-checked`; computed automatically for commands with an active check.
 
@@ -445,7 +454,7 @@ const toolbar = createLexionToolbar({
 });
 
 toolbar.disableItem("undo");
-toolbar.hideItem("unset-link");
+toolbar.hideItem("link");
 ```
 
 ### Example: Grouped Dropdown Toolbar
