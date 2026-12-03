@@ -11,7 +11,7 @@ import {
   StarterKit,
   TextStyle,
   TextTransform,
-  ckeditorHighlightClasses,
+  markerHighlightClasses,
   namedFontSizes,
   type HighlightOptions
 } from "@lexion-rte/starter-kit";
@@ -31,7 +31,7 @@ const textKit = (highlight: Partial<HighlightOptions> = {}): LexionExtension[] =
   FontFamily,
   FontSize.configure({ namedSizes: true }),
   TextTransform,
-  Highlight.configure({ classes: ckeditorHighlightClasses, ...highlight })
+  Highlight.configure({ classes: markerHighlightClasses, ...highlight })
 ];
 
 const roundTrip = (html: string, extensions = textKit()): string =>
@@ -166,7 +166,7 @@ describe("<font> and named sizes", () => {
     ).toBe("<p>x</p>");
   });
 
-  test("CKEditor named sizes round-trip as classes", () => {
+  test("named sizes round-trip as classes", () => {
     for (const name of namedFontSizes) {
       const html = `<p><span class="${name}">x</span></p>`;
       expect(roundTrip(html)).toBe(html);
@@ -206,8 +206,8 @@ describe("<font> and named sizes", () => {
 });
 
 describe("highlight classes", () => {
-  test("CKEditor markers and pens round-trip; other classes are dropped", () => {
-    for (const name of Object.keys(ckeditorHighlightClasses)) {
+  test("markers and pens round-trip; other classes are dropped", () => {
+    for (const name of Object.keys(markerHighlightClasses)) {
       const html = `<p><mark class="${name}">x</mark></p>`;
       expect(roundTrip(html)).toBe(html);
     }

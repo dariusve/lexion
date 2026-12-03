@@ -11,7 +11,7 @@ import {
   starterKitExtension
 } from "@lexion-rte/starter-kit";
 import {
-  ckeditorColorPalette,
+  lexionColorPalette,
   createBlockFormatToolbarItem,
   createColorToolbarItem,
   createFontSizeToolbarItem,
@@ -133,7 +133,7 @@ describe("color picker", () => {
       "Font colors"
     );
     expect(dialog()?.querySelectorAll('[role="group"] button')).toHaveLength(
-      ckeditorColorPalette.length
+      lexionColorPalette.length
     );
     // "hsl(0, 75%, 60%)" in the document matches the palette's "hsl(0,75%,60%)".
     expect(swatch("Red").getAttribute("aria-pressed")).toBe("true");
@@ -143,7 +143,7 @@ describe("color picker", () => {
     expect(swatch("Blue").tabIndex).toBe(-1);
   });
 
-  test("applies a color in CKEditor's format and closes", () => {
+  test("applies a color in the palette's format and closes", () => {
     const { editor, host, toolbar } = setup([createColorToolbarItem()]);
     select(editor, 8, 13);
     button(host, "font-color").click();

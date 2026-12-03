@@ -22,7 +22,7 @@ import { imageDimensionAttributes, isSafeImageSrc, readImageDimensions } from ".
 import type { ImageAttributes } from "./image.js";
 
 /**
- * Placement of a block image, as CKEditor 5 writes it (`image-style-*` classes): `side`
+ * Placement of a block image, written as `image-style-*` classes: `side`
  * floats it to the side, `alignLeft` / `alignRight` wrap text around it, `alignCenter`
  * centers it, `blockLeft` / `blockRight` place it without wrapping. `null` is a centered
  * block (no class).
@@ -320,7 +320,7 @@ export const getSelectedImage = (
 };
 
 /**
- * `<figure class="image">`, a block image as CKEditor 5 writes it: holds an
+ * `<figure class="image">`, a block image in its common HTML form: holds an
  * `ImageFigureImage` and an optional `ImageCaption`, the figure's resized `width` and its
  * `imageStyle` (see `ImageStyle`; other classes are dropped). Enable all three with
  * `Image.configure({ figure: true })`. Images outside a figure stay inline images.
@@ -378,7 +378,7 @@ export const ImageFigure = Node.create<HTMLAttributesOptions & { readonly allowB
 
 /**
  * The `<img>` of an `ImageFigure`: `src`, `alt`, `title`, and the `width` / `height`
- * attributes and CSS `aspect-ratio` CKEditor writes (validated when read and written).
+ * attributes and CSS `aspect-ratio` commonly written (validated when read and written).
  */
 export const ImageFigureImage = Node.create<ImageFigureImageOptions>({
   name: "image_figure_image",

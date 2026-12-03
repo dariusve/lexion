@@ -22,7 +22,7 @@ const unpack = (packed: string): SpecialCharacter[] =>
   });
 
 /**
- * The built-in categories, close to CKEditor 5's special characters plus the units and
+ * The built-in categories, common special character sets plus the units and
  * symbols clinical reports use (`medical`).
  */
 export const specialCharacterCategories: readonly SpecialCharacterCategory[] = [

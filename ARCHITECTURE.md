@@ -8,7 +8,7 @@ Lexion is a pnpm monorepo: a headless editor core, feature extensions, and thin 
         ┌───────────────┼──────────────────┐
  @lexion-rte/starter-kit  @lexion-rte/tools   @lexion-rte/ui
    (features)         (HTML/text/Markdown/   (toolbar, menus,
-                       Tiptap JSON I/O)       drag handle)
+                       camelCase JSON I/O)    drag handle)
                         ▲
                  @lexion-rte/web           LexionViewController + vanilla LexionWebEditor
                         ▲
@@ -33,7 +33,7 @@ Lexion is a pnpm monorepo: a headless editor core, feature extensions, and thin 
 
 ## Tools and UI (`packages/tools`, `packages/ui`)
 
-- `@lexion-rte/tools`: document conversion. HTML and text (`toHTML`, `fromHTML`, `toText`, `fromText`), DOM-free HTML for servers (`generateHTML`, and `generateJSON` / `setHTML` in `@lexion-rte/tools/server`), Markdown (`@lexion-rte/tools/markdown`) and Tiptap JSON.
+- `@lexion-rte/tools`: document conversion. HTML and text (`toHTML`, `fromHTML`, `toText`, `fromText`), DOM-free HTML for servers (`generateHTML`, and `generateJSON` / `setHTML` in `@lexion-rte/tools/server`), Markdown (`@lexion-rte/tools/markdown`) and camelCase JSON.
 - `@lexion-rte/ui`: framework-agnostic DOM UI that drives the editor through its commands: `LexionToolbar`, `BubbleMenu` / `FloatingMenu`, the suggestion menu and `DragHandle`. Because views subscribe to the editor, toolbar commands update every mounted view.
 
 ## Framework Adapters

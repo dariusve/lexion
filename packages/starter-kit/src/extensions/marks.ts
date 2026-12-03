@@ -109,7 +109,7 @@ const createToggleMark = <Options extends HTMLAttributesOptions = HTMLAttributes
 
 export interface ItalicOptions extends HTMLAttributesOptions {
   /**
-   * Element written for italic text: `"em"` (default) or `"i"`, as CKEditor 5 writes it.
+   * Element written for italic text: `"em"` (default) or `"i"`.
    * Both are read either way. The mark is still called `em` in JSON.
    */
   readonly tag: "em" | "i";

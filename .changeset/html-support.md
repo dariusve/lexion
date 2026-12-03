@@ -3,7 +3,7 @@
 "@lexion-rte/starter-kit": minor
 ---
 
-`HtmlSupport` (opt-in, not in `StarterKit`) keeps extra attributes, classes and styles on known elements, like CKEditor 5's General HTML Support. They are stored as `htmlAttributes` (`{ attributes, classes, styles }`).
+`HtmlSupport` (opt-in, not in `StarterKit`) keeps extra attributes, classes and styles on known elements. They are stored as `htmlAttributes` (`{ attributes, classes, styles }`).
 
 - Nothing is kept until `allow` rules say so, and `disallow` always wins. A rule has `name`, `attributes`, `classes` and `styles`, each `true` or a list of names / patterns.
 - Some things are always dropped: event handlers, URL-loading attributes (`href`, `src`…) and attributes that change editing.

@@ -59,7 +59,7 @@ Documents are JSON (`editor.getJSON()` / `setJSON()`); use `@lexion-rte/tools` f
 - [Adapter Examples](ADAPTER_EXAMPLES.md): the same setup in Vue, Angular, Svelte, Solid, Astro, Next, Nuxt and plain DOM
 - [Extensions Reference](EXTENSIONS_REFERENCE.md): every built-in extension and command
 - [Package APIs](PACKAGE_APIS.md): the editor API, the toolbar and conversion tools
-- [Migrating From Tiptap](MIGRATING_FROM_TIPTAP.md), if you are coming from Tiptap
+- [Migrating to Lexion](MIGRATING.md), if you are moving documents or extensions from another ProseMirror-based editor
 
 ## Work on This Repository
 
@@ -123,7 +123,7 @@ pnpm dev:api
 - `packages/astro`: Astro client-mount adapter.
 - `packages/next`: Next.js adapter.
 - `packages/nuxt`: Nuxt adapter.
-- `packages/tools`: format conversion (HTML, text, Markdown, Tiptap JSON), including DOM-free server helpers.
+- `packages/tools`: format conversion (HTML, text, Markdown, camelCase JSON), including DOM-free server helpers.
 - `packages/ui`: framework-agnostic, accessible toolbar, bubble/floating menus, suggestion menu and drag handle.
 - `tests/`: Vitest suites for core, starter-kit, every adapter, the API and repo hygiene; `tests/bench/` holds the large-document benchmark.
 - `e2e/`: Playwright browser, touch, IME and accessibility tests against the built docs site.

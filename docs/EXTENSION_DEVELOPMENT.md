@@ -71,7 +71,7 @@ const editor = new LexionEditor({ extensions: [starterKitExtension, calloutExten
 
 ## Authoring With `Node`, `Mark` and `Extension`
 
-The factories build a `LexionExtension` from hooks, Tiptap-style. The `name` is the extension key and, for `Node` / `Mark`, the type name.
+The factories build a `LexionExtension` from hooks. The `name` is the extension key and, for `Node` / `Mark`, the type name.
 
 ```ts
 import { Extension, Mark, Node } from "@lexion-rte/core";

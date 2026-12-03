@@ -6,7 +6,7 @@ The public surface of every community package. For extension details see [Extens
 | --- | --- |
 | [`@lexion-rte/core`](#lexion-rtecore) | Headless editor: state, schema composition, commands, extensions, events |
 | [`@lexion-rte/starter-kit`](#lexion-rtestarter-kit) | Community editing features as extensions |
-| [`@lexion-rte/tools`](#lexion-rtetools) | HTML, text, Markdown and Tiptap JSON conversion, in the browser and on servers |
+| [`@lexion-rte/tools`](#lexion-rtetools) | HTML, text, Markdown and camelCase JSON conversion, in the browser and on servers |
 | [`@lexion-rte/ui`](#lexion-rteui) | Toolbar, bubble/floating menus, suggestion menu, drag handle |
 | [`@lexion-rte/web`](#lexion-rteweb) | Plain DOM editor and the view controller every adapter is built on |
 | [`react`](#lexion-rtereact), [`vue`](#lexion-rtevue), [`vue2`](#lexion-rtevue2), [`angular`](#lexion-rteangular), [`svelte`](#lexion-rtesvelte), [`solid`](#lexion-rtesolid), [`astro`](#lexion-rteastro), [`next`](#lexion-rtenext), [`nuxt`](#lexion-rtenuxt) | Framework adapters |
@@ -95,7 +95,7 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `destroy()`
 
 ### Extension Authoring
-- `Extension.create`, `Node.create`, `Mark.create`: Tiptap-style factories that return a `LexionExtensionDefinition` with `configure(options)`, `extend(config)` and `storageOf(editor)`. See [Extension Development](EXTENSION_DEVELOPMENT.md#authoring-with-node-mark-and-extension).
+- `Extension.create`, `Node.create`, `Mark.create`: factories that return a `LexionExtensionDefinition` with `configure(options)`, `extend(config)` and `storageOf(editor)`. See [Extension Development](EXTENSION_DEVELOPMENT.md#authoring-with-node-mark-and-extension).
 - Rules: `InputRule`, `textblockTypeInputRule`, `wrappingInputRule`, `undoInputRule` (re-exported from `prosemirror-inputrules`), `markInputRule`, `PasteRule`, `markPasteRule`, `createPasteRulesPlugin`.
 - Schema: `composeSchema(extensions, explicitSchema?)`, `coreSchema` / `createCoreSchema()`, `sortExtensionsByPriority`, `flattenExtensions`, `DEFAULT_EXTENSION_PRIORITY`, `mergeDOMOutputAttributes`.
 
@@ -400,19 +400,19 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createLinkToolbarItem(options?)`: "Link" button (`Mod-k`) with a popover to add (`setLink` / `insertLink`), edit, open or remove (`unsetLink`) the link at the selection. Options: `id`, `state`, `withLabel`, `shortcut`, `labels`, `defaultProtocol`, `protocols`, `markName`. The starter-kit preset uses it unless `linkAttributes` is passed.
 - `createImageUrlToolbarItem(options?)`: image-from-URL popover (URL and text alternative) running `command` (default `"setImage"`) with `{ src, alt }`; only `http:`, `https:` and relative URLs.
 - `normalizeLinkHref(value, { defaultProtocol?, protocols? })`: typed text to a safe `href` or `null`.
-- `createColorToolbarItem({ type?, colors?, columns?, customColor?, labels?, ... })`: font color (or `type: "backgroundColor"`) popover with a palette (`ckeditorColorPalette`), "Remove color" and a hex field; arrow keys move between swatches.
+- `createColorToolbarItem({ type?, colors?, columns?, customColor?, labels?, ... })`: font color (or `type: "backgroundColor"`) popover with a palette (`lexionColorPalette`), "Remove color" and a hex field; arrow keys move between swatches.
 - `createFontSizeToolbarItem({ sizes?, labels?, ... })`: "Default" plus `defaultFontSizes` (9–21 px); the current size is checked and shown on the trigger.
 - `createBlockFormatToolbarItem({ formats?, labels?, ... })`: Paragraph / Heading 1–3 (`defaultBlockFormats`); choosing the current heading keeps it.
 - `isActive?: (state, args) => boolean` on items and dropdown options: their own pressed / checked check.
 - `createInsertTableToolbarItem({ rows?, cols?, withHeaderRow?, labels?, ... })`: insert-table size grid popover (10 × 10 by default).
 - `createTablePropertiesToolbarItem(options?)` / `createCellPropertiesToolbarItem(options?)`: table and cell properties panels (border, background, size, padding, alignment); only changed fields are applied, through `setTableAttributes` / `setCellAttributes` and `setTableFigureAttribute`.
-- `createTableContextToolbarItems(options?)`: CKEditor 5-style table toolbar (Column, Row, Merge, properties, caption, delete); `tableMenuShouldShow` for a `BubbleMenu`.
+- `createTableContextToolbarItems(options?)`: table toolbar (Column, Row, Merge, properties, caption, delete); `tableMenuShouldShow` for a `BubbleMenu`.
 - `createImageToolbarItems(options?)`: image toolbar (in line, wrap left, wrap right, break text, caption, alternative text, size presets); `imageMenuShouldShow` for a `BubbleMenu`.
 - `ImageResize` (extension, `minWidth`): mouse/touch corner handles on a selected block image; sets a percentage `width` on release.
 - `createSpecialCharactersToolbarItem({ categories?, columns?, labels?, ... })`: special characters popover (search, category select, keyboard grid) over `editor.storage.specialCharacters`; inserts with `insertSpecialCharacter`.
 - `createListPropertiesToolbarItem({ bulletStyles?, orderedStyles?, labels?, ... })`: list style, start number and reversed order panel (`setListStyleType`, `setListStart`, `toggleListReversed`).
 - `createEditingToolbarItems({ items?, indent?, labels?, ... })`: indent, outdent, block quote, horizontal line, strikethrough, subscript and superscript buttons; `indent: "list"` uses `sinkListItem` / `liftListItem`.
-- `ckeditorTableColorPalette`, `tableBorderStyles`, `defaultTablePropertiesLabels`, `defaultInsertTableLabels`.
+- `lexionTableColorPalette`, `tableBorderStyles`, `defaultTablePropertiesLabels`, `defaultInsertTableLabels`.
 - `lexionPopoverFormStyles`, `lexionFormClassNames`, `defaultLinkPopoverLabels`, `defaultImageUrlPopoverLabels`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
 - `active?: boolean` on dropdown options: rendered as `menuitemradio` with `aria-checked`; computed automatically for commands with an active check.
@@ -835,7 +835,7 @@ const value = ref<JSONDocument>(doc);
 - `fromText(editor, text)`
 - `renderHTML(node | fragment)`, `generateHTML(json, extensions | schema)`: HTML without a DOM (`toHTML` falls back to it when there is no `document`)
 - From `@lexion-rte/tools/server`: `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)`, `setHTML(editor, html)`, `createServerDocument()` (linkedom-based, no jsdom)
-- Tiptap JSON: `fromTiptapJSON(json, options?)`, `toTiptapJSON(json, options?)`, `setTiptapJSON(editor, json, options?)`, `getTiptapJSON(editor, options?)`, and the name maps `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames` (see [Migrating From Tiptap](MIGRATING_FROM_TIPTAP.md))
+- camelCase JSON (ProseMirror JSON with camelCase type names, as several editors store it): `fromCamelCaseJSON(json, options?)`, `toCamelCaseJSON(json, options?)`, `setCamelCaseJSON(editor, json, options?)`, `getCamelCaseJSON(editor, options?)`, type `CamelCaseJSONOptions`, and the name maps `camelCaseNodeNames`, `camelCaseMarkNames`, `camelCaseAttributeNames` (see [Migrating to Lexion](MIGRATING.md)). The names from before 0.3 are deprecated aliases.
 - From `@lexion-rte/tools/compare`: `compareHTML(expected, actual, options?)`, `normalizeHTML(html, options?)`, `expandStyle(style)`, `formatHTMLDifferences(result)`, types `CompareHTMLOptions`, `HTMLComparison`, `HTMLDifference`, `HTMLDifferenceKind`: HTML equivalence for round-trip tests, ignoring attribute, class and style order and expanding style shorthands (see the [tools README](../packages/tools/README.md#comparing-html))
 - From `@lexion-rte/tools/markdown`: `toMarkdown(editor, options?)`, `fromMarkdown(editor, markdown, options?)`, `serializeMarkdown(node, options?)`, `parseMarkdown(schema, markdown, options?)`, types `MarkdownOptions`, `MarkdownNodeSpec`, `MarkdownMarkSpec` (see the [tools README](../packages/tools/README.md#markdown))
 

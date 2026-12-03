@@ -21,8 +21,8 @@ export interface CompareHTMLOptions {
   readonly whitespace?: "collapse" | "preserve";
   /**
    * Treat a `<span>` whose only child is another `<span>` as one span with both styles
-   * (inner declarations win), when neither has attributes other than `style`. CKEditor
-   * writes one span per font feature (`<span style="color:red"><span
+   * (inner declarations win), when neither has attributes other than `style`. Some
+   * editors write one span per font feature (`<span style="color:red"><span
    * style="font-size:12pt">`); Lexion writes one `textStyle` span. Default `false`.
    */
   readonly mergeNestedSpans?: boolean;
@@ -681,7 +681,7 @@ const compareNodes = (
  * position), so a missing or extra element is one difference, not a shift of its siblings.
  *
  * ```ts
- * const result = compareHTML(ckeditorHTML, generateHTML(json, extensions), {
+ * const result = compareHTML(storedHTML, generateHTML(json, extensions), {
  *   ignoreAttributes: ["data-list-item-id"]
  * });
  * if (!result.equal) console.log(formatHTMLDifferences(result));

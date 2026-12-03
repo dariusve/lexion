@@ -462,8 +462,8 @@ createLexionToolbar({
 });
 ```
 
-- `createColorToolbarItem(options?)`: a popover with a palette (`colors`, default `ckeditorColorPalette`, written as CKEditor 5 writes it, e.g. `hsl(0,75%,60%)`), "Remove color" and a hex field (`customColor`, default `true`). The color at the selection is marked with `aria-pressed`; the palette is one Tab stop and arrow keys move by column and row (`columns`, default `5`). `type: "backgroundColor"` uses `setBackgroundColor` / `unsetBackgroundColor`. The button is disabled when the extension is missing.
-- `createFontSizeToolbarItem(options?)`: "Default" (`unsetFontSize`) plus `sizes` (default CKEditor 5's 9, 11, 13, 17, 19, 21 px). The size at the selection is checked and shown on the trigger.
+- `createColorToolbarItem(options?)`: a popover with a palette (`colors`, default `lexionColorPalette`, in the common `hsl(0,75%,60%)` format), "Remove color" and a hex field (`customColor`, default `true`). The color at the selection is marked with `aria-pressed`; the palette is one Tab stop and arrow keys move by column and row (`columns`, default `5`). `type: "backgroundColor"` uses `setBackgroundColor` / `unsetBackgroundColor`. The button is disabled when the extension is missing.
+- `createFontSizeToolbarItem(options?)`: "Default" (`unsetFontSize`) plus `sizes` (default 9, 11, 13, 17, 19, 21 px). The size at the selection is checked and shown on the trigger.
 - `createBlockFormatToolbarItem(options?)`: Paragraph and Heading 1–3 (`formats`). Shows the current format on the trigger; choosing the current heading keeps it instead of toggling it off.
 - All take `id`, `state` and `labels` for translations.
 
@@ -496,10 +496,10 @@ editor.use(BubbleMenu.configure({ element: tableMenu, shouldShow: tableMenuShoul
 ```
 
 - `createInsertTableToolbarItem(options?)`: a size grid (`rows` × `cols`, default 10 × 10) in a popover. Hover or arrow keys choose the size, and click or Enter inserts it. `withHeaderRow` defaults to `true`. Disabled inside a table.
-- `createTableContextToolbarItems(options?)`: Column, Row and Merge menus, table and cell properties, caption toggle and delete, like CKEditor 5's table toolbar. `tableMenuShouldShow` keeps a `BubbleMenu` open while the cursor is in a table, even while a panel has focus.
+- `createTableContextToolbarItems(options?)`: Column, Row and Merge menus, table and cell properties, caption toggle and delete. `tableMenuShouldShow` keeps a `BubbleMenu` open while the cursor is in a table, even while a panel has focus.
 - `createTablePropertiesToolbarItem(options?)`: border style, color and width, background color, width, height and (with `TableFigure`) alignment.
 - `createCellPropertiesToolbarItem(options?)`: the same for the selected cells, plus padding and horizontal and vertical alignment.
-- The panels are prefilled from the selection and apply only the fields you changed, in one undo step (figure width, height and alignment are separate steps). Values are validated with the same rules the HTML writer uses. Invalid fields get `aria-invalid` and are named in an announced error. Color fields offer `ckeditorTableColorPalette` swatches (`hsl(0, 0%, 60%)`, as CKEditor writes table colors).
+- The panels are prefilled from the selection and apply only the fields you changed, in one undo step (figure width, height and alignment are separate steps). Values are validated with the same rules the HTML writer uses. Invalid fields get `aria-invalid` and are named in an announced error. Color fields offer `lexionTableColorPalette` swatches (`hsl(0, 0%, 60%)`, the common table color format).
 - The panels need `TableKit.configure({ styles: true })`; without it they are disabled.
 
 ### Images
@@ -527,7 +527,7 @@ editor.use(BubbleMenu.configure({ element: imageMenu, shouldShow: imageMenuShoul
   - The alternative text popover writes `alt=""` (a decorative image) when left empty, never a missing `alt`.
   - Size presets (`sizes`, default 25%, 50% and 75%, plus Original) are the keyboard and screen-reader path for resizing.
   - Caption and size apply to block images only and are disabled for inline images.
-- `ImageResize`: corner handles on a selected block image. Dragging previews the size, and releasing sets the width once, as a percentage of the editor width (`width: 48.5%`, as CKEditor 5 writes it). Mouse and touch only; the handles are `aria-hidden`.
+- `ImageResize`: corner handles on a selected block image. Dragging previews the size, and releasing sets the width once, as a percentage of the editor width (`width: 48.5%`). Mouse and touch only; the handles are `aria-hidden`.
 - `imageMenuShouldShow` shows a `BubbleMenu` while an image is selected.
 
 ### Special characters, list properties and editing buttons

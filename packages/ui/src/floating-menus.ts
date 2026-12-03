@@ -213,7 +213,7 @@ const createMenuPlugin = (
 };
 
 /**
- * A menu over selected text (bold, italic, link…), Tiptap's BubbleMenu. Put any element in
+ * A menu over selected text (bold, italic, link…): a bubble menu. Put any element in
  * it, for example a `LexionToolbar`:
  *
  * ```ts
@@ -234,7 +234,7 @@ export const BubbleMenu = Extension.create<BubbleMenuOptions>({
 });
 
 /**
- * A menu next to an empty line (insert a heading, a list, an image…), Tiptap's FloatingMenu.
+ * A menu next to an empty line (insert a heading, a list, an image…): a floating menu.
  * Works like `BubbleMenu`.
  */
 export const FloatingMenu = Extension.create<FloatingMenuOptions>({

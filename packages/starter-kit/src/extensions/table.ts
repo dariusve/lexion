@@ -76,13 +76,13 @@ export interface TableContentOptions {
   readonly headerRowsInThead: boolean;
   /**
    * Write a cell that holds one paragraph without attributes as `<td>text</td>` instead of
-   * `<td><p>text</p></td>`, as CKEditor does. Reading accepts both. Default `false`.
+   * `<td><p>text</p></td>`. Reading accepts both. Default `false`.
    */
   readonly bareCellParagraphs: boolean;
   /**
    * Keep `<colgroup>` column widths (`<col style="width: 30%">`, px or %) as the table's
-   * `columnWidths` attribute and write them back, with the `ck-table-resized` class that
-   * CKEditor's content CSS uses for fixed column widths. Default `false`.
+   * `columnWidths` attribute and write them back, with the `ck-table-resized` class
+   * that common content stylesheets use for fixed column widths. Default `false`.
    */
   readonly columnWidths: boolean;
 }
@@ -95,7 +95,7 @@ const defaultContentOptions: TableContentOptions = {
   columnWidths: false
 };
 
-/** Class written on tables with `columnWidths`, as CKEditor does. */
+/** Class written on tables with `columnWidths`. */
 export const resizedTableClass = "ck-table-resized";
 
 const isColumnWidth = (value: unknown): value is string =>
@@ -385,7 +385,7 @@ const insertTable: CommandHandler = (context, input) => {
   } catch {
     return false;
   }
-  // With `TableFigure` in the schema, new tables go in a figure, as CKEditor writes them.
+  // With `TableFigure` in the schema, new tables go in a figure.
   const figureType = context.schema.nodes["table_figure"];
   // No mark inheritance: a table takes no marks, and `replaceSelectionWith` would otherwise
   // copy it with the cursor's marks (bold, font size…).
@@ -656,7 +656,7 @@ export const TableCell = tablePartNode("table_cell");
 export interface TableKitOptions extends TableContentOptions {
   /**
    * Add `TableFigure` and `TableCaption`: `<figure class="table">` with its width, height,
-   * alignment and `<figcaption>`, as CKEditor 5 writes tables. Default `false`.
+   * alignment and `<figcaption>`, a common HTML form of tables. Default `false`.
    */
   readonly figure: boolean;
   /** Options of `Table` (resizing, node selection, `HTMLAttributes`). */

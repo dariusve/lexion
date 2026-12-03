@@ -175,7 +175,7 @@ export const BulletList = Node.create<HTMLAttributesOptions>({
 export interface ListItemOptions extends HTMLAttributesOptions {
   /**
    * Write an item that holds one plain paragraph (optionally followed by nested lists) without
-   * the `<p>`: `<li>text</li>`, `<li>text<ul>…</ul></li>`, as CKEditor 5 writes lists. HTML
+   * the `<p>`: `<li>text</li>`, `<li>text<ul>…</ul></li>`, a common way to write lists. HTML
    * output only (the `lexionHTML` hint of `@lexion-rte/tools`); the document and the editor's
    * DOM keep the paragraph. Default `false`.
    */

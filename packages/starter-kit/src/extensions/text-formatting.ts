@@ -97,7 +97,7 @@ export interface TextStyleOptions extends HTMLAttributesOptions {
    */
   readonly styleProperties: readonly string[];
   /**
-   * Classes that also make a `<span>` a `textStyle` mark, e.g. CKEditor 5's named font sizes
+   * Classes that also make a `<span>` a `textStyle` mark, e.g. the named font sizes
    * (`text-tiny`, `text-small`, `text-big`, `text-huge`; see `FontSize`'s `namedSizes`).
    * Default `[]`.
    */
@@ -293,13 +293,13 @@ export const FontFamily = createStyleAttribute({
   unsetCommand: "unsetFontFamily"
 });
 
-/** CKEditor 5's named font sizes, written as classes. */
+/** Named font sizes, written as classes. */
 export const namedFontSizes = ["text-tiny", "text-small", "text-big", "text-huge"] as const;
 
 export interface FontSizeOptions {
   readonly types: readonly string[];
   /**
-   * Keep CKEditor 5's named sizes: a `text-tiny`, `text-small`, `text-big` or `text-huge`
+   * Keep named sizes: a `text-tiny`, `text-small`, `text-big` or `text-huge`
    * class is stored as that name (`fontSize: "text-big"`) and written back as the class.
    * Add the classes to `TextStyle`'s `classes` so such spans are read. Default `false`.
    */
@@ -331,8 +331,8 @@ export const FontSize = createStyleAttribute<FontSizeOptions>({
 });
 
 /**
- * Background color of text (`setBackgroundColor("#ffff00")`, `unsetBackgroundColor()`), as
- * CKEditor 5's font background color writes it. Needs `TextStyle` with `background-color` in
+ * Background color of text (`setBackgroundColor("#ffff00")`, `unsetBackgroundColor()`).
+ * Needs `TextStyle` with `background-color` in
  * its `styleProperties`. Only colors are kept.
  */
 export const BackgroundColor = createStyleAttribute({
@@ -366,13 +366,13 @@ export interface HighlightOptions extends HTMLAttributesOptions {
   readonly multicolor: boolean;
   /**
    * Highlight classes to keep (`<mark class="marker-yellow">`), stored as `className`, with
-   * the colors they stand for. `ckeditorHighlightClasses` has CKEditor 5's markers and pens.
+   * the colors they stand for. `markerHighlightClasses` has the common markers and pens.
    * Other classes are dropped. Default `{}`.
    */
   readonly classes: Readonly<Record<string, HighlightClassStyle>>;
   /**
    * Also write a class's colors as an inline `style`, for renderers without the class CSS
-   * (such as PDF renderers). Default `false` (the class only, as CKEditor 5 writes it).
+   * (such as PDF renderers). Default `false` (the class only).
    */
   readonly classStyles: boolean;
 }
@@ -383,8 +383,8 @@ export interface HighlightClassStyle {
   readonly color?: string;
 }
 
-/** CKEditor 5's default highlight markers and pens, with the colors of its content CSS. */
-export const ckeditorHighlightClasses: Readonly<Record<string, HighlightClassStyle>> = {
+/** The common highlight markers and pens (`marker-*` / `pen-*` classes), with their colors. */
+export const markerHighlightClasses: Readonly<Record<string, HighlightClassStyle>> = {
   "marker-yellow": { backgroundColor: "#fdfd77" },
   "marker-green": { backgroundColor: "#62f962" },
   "marker-pink": { backgroundColor: "#fc7899" },

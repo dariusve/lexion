@@ -9,7 +9,7 @@ import {
 
 import { isBlockActive } from "./helpers.js";
 
-/** Extra DOM attributes rendered on a node or mark (Tiptap's `HTMLAttributes`). */
+/** Extra DOM attributes rendered on a node or mark (`HTMLAttributes`). */
 export type HTMLAttributes = Readonly<Record<string, string>>;
 
 export interface HTMLAttributesOptions {

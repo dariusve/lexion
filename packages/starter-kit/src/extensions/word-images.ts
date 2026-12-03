@@ -79,7 +79,7 @@ const sourceFor = async (
  * `data:` URLs with `allowBase64`.
  *
  * When the RTF has a different number of PNG / JPEG pictures than the HTML has local images
- * (WMF or EMF pictures, for example), nothing is matched, as in CKEditor 5. Local images left
+ * (WMF or EMF pictures, for example), nothing is matched. Local images left
  * without a picture are removed.
  */
 export const replaceWordImages = async (

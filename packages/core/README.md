@@ -15,7 +15,7 @@ Headless editor runtime for the Lexion platform.
 - editor state and schema composition from extensions
 - commands: `execute`, typed `editor.commands`, `chain()`, `can()`
 - selection queries (`isActive`, `getAttributes`) and events (`on`, `subscribe`)
-- the extension contract and Tiptap-style factories (`Extension.create`, `Node.create`, `Mark.create`)
+- the extension contract and factories (`Extension.create`, `Node.create`, `Mark.create`)
 - input rules, paste rules, node views and per-extension storage
 - JSON document input/output, validation and repair
 - status bar item aggregation for adapter UIs
@@ -300,6 +300,6 @@ editor.on("pasteError", ({ error }) => console.error(error));
 
 - `@lexion-rte/starter-kit` for community editing features
 - private commercial packages for non-public features
-- `@lexion-rte/tools` for HTML, text, Markdown and Tiptap JSON conversion
+- `@lexion-rte/tools` for HTML, text, Markdown and camelCase JSON conversion
 - `@lexion-rte/ui` for the toolbar and menus
 - adapter packages (`web`, `react`, `vue`, etc.) for UI integration

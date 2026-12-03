@@ -17,7 +17,7 @@
 - Emits change events through `subscribe(listener)` after every state change (transactions, `setJSON()`, extension add/remove), with `docChanged` so consumers can ignore selection-only updates.
 - Composes the schema at construction from the core schema and every extension's `nodes`, `marks` and `globalAttributes` (by `priority`), then fixes it: schema-contributing extensions go in the constructor, and `use()` rejects them.
 - Loads extensions (including nested `extensions`) and turns their hooks into ProseMirror plugins: commands, keyboard shortcuts, input and paste rules, node views, editor plugins, storage and event hooks.
-- Offers Tiptap-style command and query APIs: `commands`, `chain()`, `can()`, `isActive()`, `getAttributes()`, `on()` / `off()`.
+- Offers chainable command and query APIs: `commands`, `chain()`, `can()`, `isActive()`, `getAttributes()`, `on()` / `off()`.
 - Can repair invalid documents instead of throwing (`invalidContent: "recover"`, `repairJSONDocument`).
 - Aggregates status bar items as data (`getStatusBarItems()`), including the optional "Powered by lexion" branding item (`branding` option). Rendering helpers and the status bar stylesheet live in `@lexion-rte/web` (core keeps deprecated re-exports for now).
 - Provides only a minimal fallback schema (`doc`, `paragraph`, `text`, `hard_break`).
@@ -51,7 +51,7 @@
 - Bring your own WebSpellChecker license.
 
 ## `@lexion-rte/tools`
-- Converts editor content to and from HTML, plain text, Markdown (`@lexion-rte/tools/markdown`) and Tiptap JSON.
+- Converts editor content to and from HTML, plain text, Markdown (`@lexion-rte/tools/markdown`) and camelCase JSON.
 - Works with a `LexionEditor`, or with JSON and a schema or extension list (`generateHTML`, `generateJSON`, `serializeMarkdown`).
 - Runs on servers without a browser DOM or jsdom (`@lexion-rte/tools/server`).
 
