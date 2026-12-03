@@ -406,6 +406,9 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createTableContextToolbarItems(options?)`: CKEditor 5-style table toolbar (Column, Row, Merge, properties, caption, delete); `tableMenuShouldShow` for a `BubbleMenu`.
 - `createImageToolbarItems(options?)`: image toolbar (in line, wrap left, wrap right, break text, caption, alternative text, size presets); `imageMenuShouldShow` for a `BubbleMenu`.
 - `ImageResize` (extension, `minWidth`): mouse/touch corner handles on a selected block image; sets a percentage `width` on release.
+- `createSpecialCharactersToolbarItem({ categories?, columns?, labels?, ... })`: special characters popover (search, category select, keyboard grid) over `editor.storage.specialCharacters`; inserts with `insertSpecialCharacter`.
+- `createListPropertiesToolbarItem({ bulletStyles?, orderedStyles?, labels?, ... })`: list style, start number and reversed order panel (`setListStyleType`, `setListStart`, `toggleListReversed`).
+- `createEditingToolbarItems({ items?, indent?, labels?, ... })`: indent, outdent, block quote, horizontal line, strikethrough, subscript and superscript buttons; `indent: "list"` uses `sinkListItem` / `liftListItem`.
 - `ckeditorTableColorPalette`, `tableBorderStyles`, `defaultTablePropertiesLabels`, `defaultInsertTableLabels`.
 - `lexionPopoverFormStyles`, `lexionFormClassNames`, `defaultLinkPopoverLabels`, `defaultImageUrlPopoverLabels`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.

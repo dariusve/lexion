@@ -5,6 +5,7 @@ import { lexionToolbarIcons } from "./icons.js";
 import {
   createButton,
   createField,
+  createSelect,
   createForm,
   editorState,
   lexionFormClassNames,
@@ -247,8 +248,6 @@ export interface TablePropertiesToolbarItemOptions {
   readonly labels?: Partial<TablePropertiesLabels>;
 }
 
-let selectCount = 0;
-
 interface PanelField {
   readonly name: string;
   readonly label: string;
@@ -268,42 +267,6 @@ const styleValidator =
   (name: string) =>
   (value: string): boolean =>
     writeTableStyles({ [name]: value }) !== "";
-
-const createSelect = (
-  documentNode: Document,
-  label: string,
-  name: string,
-  value: string,
-  choices: readonly (readonly [value: string, label: string])[]
-) => {
-  selectCount += 1;
-  const id = `lexion-popover-select-${selectCount}`;
-  const wrapper = documentNode.createElement("div");
-  wrapper.className = lexionFormClassNames.field;
-  const labelElement = documentNode.createElement("label");
-  labelElement.htmlFor = id;
-  labelElement.textContent = label;
-  const select = documentNode.createElement("select");
-  select.id = id;
-  select.name = name;
-  select.className = lexionFormClassNames.input;
-  for (const [optionValue, optionLabel] of choices) {
-    const option = documentNode.createElement("option");
-    option.value = optionValue;
-    option.textContent = optionLabel;
-    select.appendChild(option);
-  }
-  // An unknown stored value stays selectable, so opening and saving never changes it.
-  if (!choices.some(([optionValue]) => optionValue === value)) {
-    const option = documentNode.createElement("option");
-    option.value = value;
-    option.textContent = value;
-    select.appendChild(option);
-  }
-  select.value = value;
-  wrapper.append(labelElement, select);
-  return { wrapper, select };
-};
 
 /** A color text field with swatches that fill it in. */
 const createColorField = (

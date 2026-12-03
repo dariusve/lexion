@@ -526,6 +526,42 @@ editor.use(BubbleMenu.configure({ element: imageMenu, shouldShow: imageMenuShoul
 - `ImageResize`: corner handles on a selected block image. Dragging previews the size, and releasing sets the width once, as a percentage of the editor width (`width: 48.5%`, as CKEditor 5 writes it). Mouse and touch only; the handles are `aria-hidden`.
 - `imageMenuShouldShow` shows a `BubbleMenu` while an image is selected.
 
+### Special characters, list properties and editing buttons
+
+```ts
+import { BlockStyles, ListStyles, StarterKit, Subscript, Superscript } from "@lexion-rte/starter-kit";
+import { SpecialCharacters } from "@lexion-rte/starter-kit/special-characters";
+import {
+  createEditingToolbarItems,
+  createListPropertiesToolbarItem,
+  createSpecialCharactersToolbarItem
+} from "@lexion-rte/ui";
+
+const editor = new LexionEditor({
+  extensions: [StarterKit, SpecialCharacters, ListStyles, BlockStyles, Subscript, Superscript]
+});
+
+createLexionToolbar({
+  element: toolbarElement,
+  editor,
+  items: [
+    ...createEditingToolbarItems(),
+    createListPropertiesToolbarItem(),
+    createSpecialCharactersToolbarItem()
+  ]
+});
+```
+
+- `createSpecialCharactersToolbarItem(options?)`: a popover with a search field, a category select and a grid of characters. It reads the categories from `editor.storage.specialCharacters`, or from `categories` when given.
+  - Arrow keys, Home and End move in the grid (one Tab stop); Down from the search field enters it.
+  - Each character's accessible name is its title ("Degree sign"); the number of matches is announced in a `role="status"` line.
+  - Choosing a character runs `insertSpecialCharacter` and closes the popover.
+- `createListPropertiesToolbarItem(options?)`: a panel for the list around the cursor: the style (bullet styles for bullet lists, numbering styles for numbered lists), and for numbered lists the start number and reversed order. Only changed values are applied, and one undo reverts the panel. Disabled outside a list or without `ListStyles`.
+- `createEditingToolbarItems(options?)`: Decrease indent, Increase indent, Block quote, Horizontal line, Strikethrough, Subscript and Superscript. Pick and order them with `items`.
+  - `indent: "block"` (default) runs `indent` / `outdent` from `BlockStyles` (nest a list item, else move the block); `indent: "list"` runs `sinkListItem` / `liftListItem` and needs no `BlockStyles`.
+  - The block quote and the marks show as pressed; a button whose extension is missing is disabled.
+  - The ids (`indent`, `strike`, `blockquote`…) match those of `createStarterKitToolbarItems`, so use one or the other for these buttons.
+
 ### Icons
 
 Built-in icons are [Remix Icon](https://remixicon.com) classes (`lexionToolbarIcons`), drawn with the Remix Icon font. To avoid loading the font (for example in an Electron app), pass the inline SVG paths from a separate entry:
