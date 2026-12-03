@@ -18,5 +18,6 @@
   "@lexion-rte/ui/svg-icons": 8100,
   "@lexion-rte/vue": 2000,
   "@lexion-rte/vue2": 1200,
-  "@lexion-rte/web": 4700
+  "@lexion-rte/web": 4700,
+  "@lexion-rte/wproofreader": 2300
 }

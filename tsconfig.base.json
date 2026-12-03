@@ -11,6 +11,7 @@
         "packages/starter-kit/dist/special-characters.d.ts"
       ],
       "@lexion-rte/image-tools": ["packages/image-tools/dist/index.d.ts"],
+      "@lexion-rte/wproofreader": ["packages/wproofreader/dist/index.d.ts"],
       "@lexion-rte/tools": ["packages/tools/dist/index.d.ts"],
       "@lexion-rte/tools/server": ["packages/tools/dist/server.d.ts"],
       "@lexion-rte/tools/compare": ["packages/tools/dist/compare.d.ts"],

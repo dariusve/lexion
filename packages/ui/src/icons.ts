@@ -66,5 +66,7 @@ export const lexionToolbarIcons = {
   imageWrapRight: "ri-layout-right-2-line",
   imageBreakText: "ri-layout-row-line",
   altText: "ri-text-snippet",
-  imageSize: "ri-aspect-ratio-line"
+  imageSize: "ri-aspect-ratio-line",
+  spellCheck: "ri-check-double-line",
+  proofread: "ri-file-search-line"
 } as const;

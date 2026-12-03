@@ -709,6 +709,18 @@ importers:
         specifier: ^1.37.2
         version: 1.41.6
 
+  packages/wproofreader:
+    dependencies:
+      '@lexion-rte/core':
+        specifier: workspace:^
+        version: link:../core
+      prosemirror-state:
+        specifier: ^1.4.3
+        version: 1.4.4
+      prosemirror-view:
+        specifier: ^1.37.2
+        version: 1.41.6
+
 packages:
 
   '@ampproject/remapping@2.3.0':

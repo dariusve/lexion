@@ -46,6 +46,10 @@
 - Turns image bytes into safe base64 `data:` URLs (type sniffing, size limits, optional downscaling) and extracts pictures from RTF; an `upload` function for `Image` when documents must carry their images.
 - No dependencies; no DOM needed except for downscaling.
 
+## `@lexion-rte/wproofreader`
+- WebSpellChecker's WProofreader as an extension: a plugin view per mounted view starts and destroys the instance, and keeps it disabled while the view is read-only. No adapter-specific code.
+- Bring your own WebSpellChecker license.
+
 ## `@lexion-rte/tools`
 - Converts editor content to and from HTML, plain text, Markdown (`@lexion-rte/tools/markdown`) and Tiptap JSON.
 - Works with a `LexionEditor`, or with JSON and a schema or extension list (`generateHTML`, `generateJSON`, `serializeMarkdown`).
