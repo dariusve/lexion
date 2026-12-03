@@ -5,6 +5,7 @@ import { lexionEditingItemStyles } from "./editing-items.js";
 import { lexionImageResizeStyles } from "./image-items.js";
 import { lexionTableGridStyles } from "./table-items.js";
 import { lexionColorPickerStyles } from "./text-style-items.js";
+import { markLexionStyledDocument } from "./style-registry.js";
 import type { LexionToolbarStyleInjectionOptions } from "./types.js";
 
 const getDefaultDocument = (): Document => {
@@ -17,7 +18,12 @@ const getDefaultDocument = (): Document => {
   );
 };
 
-export const lexionToolbarStyles = `
+/**
+ * The toolbar, popover and popover form styles that `injectLexionToolbarStyles()` adds. Picker
+ * styles (colors, table grid and properties, special characters, list properties, image
+ * resize) are added by each picker the first time it is used.
+ */
+export const lexionToolbarBaseStyles = `
 .${lexionToolbarAppearance.className} {
   --lexion-toolbar-bg: linear-gradient(180deg, #fdfefe 0%, #eef2f7 100%);
   --lexion-toolbar-border: #cdd5df;
@@ -237,13 +243,21 @@ svg.${lexionToolbarAppearance.iconClassName} {
 .${lexionToolbarAppearance.readOnlyClassName} {
   opacity: 0.85;
 }
-${lexionPopoverStyles}${lexionPopoverFormStyles}${lexionColorPickerStyles}${lexionTableGridStyles}${lexionImageResizeStyles}${lexionEditingItemStyles}`;
+${lexionPopoverStyles}${lexionPopoverFormStyles}`;
+
+/**
+ * Every toolbar style, pickers included: for apps that ship the CSS themselves instead of
+ * calling `injectLexionToolbarStyles()` (for example under a Content Security Policy).
+ */
+export const lexionToolbarStyles = `${lexionToolbarBaseStyles}${lexionColorPickerStyles}${lexionTableGridStyles}${lexionImageResizeStyles}${lexionEditingItemStyles}`;
 
 export const injectLexionToolbarStyles = (
   options: LexionToolbarStyleInjectionOptions = {}
 ): HTMLStyleElement => {
   const documentNode = options.document ?? getDefaultDocument();
   const styleId = options.id ?? "lexion-toolbar-ui-styles";
+  const target = options.target ?? documentNode.head ?? documentNode.documentElement;
+  markLexionStyledDocument(documentNode, target);
   const existing = documentNode.getElementById(styleId);
   if (existing && existing.tagName.toLowerCase() === "style") {
     return existing as HTMLStyleElement;
@@ -251,8 +265,7 @@ export const injectLexionToolbarStyles = (
 
   const style = documentNode.createElement("style");
   style.id = styleId;
-  style.textContent = lexionToolbarStyles;
-  const target = options.target ?? documentNode.head ?? documentNode.documentElement;
+  style.textContent = lexionToolbarBaseStyles;
   target.appendChild(style);
   return style;
 };

@@ -16,6 +16,7 @@
       "import": "./dist/svg-icons.js"
     }
   },
+  "sideEffects": false,
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -374,8 +374,8 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `lexionToolbarIcons`
 - `LexionPopover`, `createPopover(options)`, `lexionPopoverStyles`, `lexionPopoverClassName`: accessible popover (`role="dialog"`) anchored to an element
 - From `@lexion-rte/ui/svg-icons`: `lexionToolbarSvgIcons` (inline SVG paths for every built-in icon, for the `svgIcons` option)
-- `injectLexionToolbarStyles(options?)`
-- `lexionToolbarStyles`
+- `injectLexionToolbarStyles(options?)`: the toolbar and popover styles; each picker adds its own styles the first time it is used in that document
+- `lexionToolbarBaseStyles` (what `injectLexionToolbarStyles` adds), `lexionToolbarStyles` (every style, pickers included, for apps that ship the CSS themselves)
 - `lexionToolbarAppearance`
 
 ### Toolbar Options
