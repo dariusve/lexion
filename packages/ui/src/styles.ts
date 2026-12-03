@@ -1,4 +1,5 @@
 import { lexionToolbarAppearance } from "./appearance.js";
+import { lexionPopoverStyles } from "./popover.js";
 import type { LexionToolbarStyleInjectionOptions } from "./types.js";
 
 const getDefaultDocument = (): Document => {
@@ -199,7 +200,39 @@ export const lexionToolbarStyles = `
   outline: 2px solid var(--lexion-toolbar-focus-ring, #2563eb);
   outline-offset: 1px;
 }
-`;
+
+svg.${lexionToolbarAppearance.iconClassName} {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+
+.${lexionToolbarAppearance.dropdownCaretClassName}.${lexionToolbarAppearance.iconClassName} {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  margin-left: 0;
+}
+
+.${lexionToolbarAppearance.badgeClassName} {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding: 2px 3px;
+  color: #ffffff;
+  background: #1d4ed8;
+}
+
+.${lexionToolbarAppearance.dropdownItemCheckedClassName} {
+  font-weight: 600;
+  background: #e8edf4;
+}
+
+.${lexionToolbarAppearance.readOnlyClassName} {
+  opacity: 0.85;
+}
+${lexionPopoverStyles}`;
 
 export const injectLexionToolbarStyles = (
   options: LexionToolbarStyleInjectionOptions = {}

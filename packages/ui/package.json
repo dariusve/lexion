@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./svg-icons": {
+      "types": "./dist/svg-icons.d.ts",
+      "import": "./dist/svg-icons.js"
     }
   },
   "license": "MIT",
@@ -49,5 +53,8 @@
     "remixicon": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "remixicon": "^4.6.0"
   }
 }

@@ -1,9 +1,50 @@
 import { STATE_CLASS_NAMES, lexionToolbarAppearance } from "./appearance.js";
+import { lexionToolbarIcons } from "./icons.js";
 import type {
   LexionToolbarDropdownOption,
   LexionToolbarItemState,
   ToolbarItemRecord
 } from "./types.js";
+
+/** Toolbar-wide rendering settings. */
+export interface ToolbarRenderOptions {
+  /** Prefix for element ids (dropdown menus), unique per toolbar. */
+  readonly idPrefix: string;
+  /** Badge text on pressed buttons, or `null` for none. */
+  readonly pressedBadge: string | null;
+  readonly svgIcons: Readonly<Record<string, string>> | undefined;
+  /** Whether the item's popover is open. */
+  readonly isPopoverOpen: (itemId: string) => boolean;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** An icon font `<i>`, or inline SVG when `svgIcons` has a path for the class. */
+export const createIconElement = (
+  documentNode: Document,
+  iconClass: string,
+  svgIcons: Readonly<Record<string, string>> | undefined
+): Element => {
+  const path = svgIcons?.[iconClass];
+  if (path !== undefined) {
+    const svg = documentNode.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", `${lexionToolbarAppearance.iconClassName} ${iconClass}`);
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "1em");
+    svg.setAttribute("height", "1em");
+    svg.setAttribute("fill", "currentColor");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const pathElement = documentNode.createElementNS(SVG_NS, "path");
+    pathElement.setAttribute("d", path);
+    svg.appendChild(pathElement);
+    return svg;
+  }
+  const icon = documentNode.createElement("i");
+  icon.className = `${lexionToolbarAppearance.iconClassName} ${iconClass}`;
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+};
 
 export const clearElement = (element: HTMLElement): void => {
   while (element.firstChild) {
@@ -38,7 +79,8 @@ export const applyButtonState = (
 
 export const createButtonElement = (
   documentNode: Document,
-  item: ToolbarItemRecord
+  item: ToolbarItemRecord,
+  render: ToolbarRenderOptions
 ): HTMLButtonElement => {
   if (item.iconClass === undefined) {
     throw new Error(`Toolbar button item "${item.id}" is missing iconClass.`);
@@ -51,10 +93,7 @@ export const createButtonElement = (
   button.setAttribute("aria-label", tooltipText);
   button.setAttribute(lexionToolbarAppearance.tooltipAttribute, tooltipText);
 
-  const icon = documentNode.createElement("i");
-  icon.className = `${lexionToolbarAppearance.iconClassName} ${item.iconClass}`;
-  icon.setAttribute("aria-hidden", "true");
-  button.appendChild(icon);
+  button.appendChild(createIconElement(documentNode, item.iconClass, render.svgIcons));
 
   if (item.label !== undefined) {
     const label = documentNode.createElement("span");
@@ -63,10 +102,24 @@ export const createButtonElement = (
     button.appendChild(label);
   }
 
-  // Toggle buttons expose their state; dropdown triggers use aria-expanded instead.
-  if (item.active !== undefined && item.items === undefined) {
+  // Toggle buttons expose their state; dropdown and popover triggers use aria-expanded instead.
+  if (item.active !== undefined && item.items === undefined && item.popover === undefined) {
     button.setAttribute("aria-pressed", item.active ? "true" : "false");
     button.classList.toggle(lexionToolbarAppearance.buttonActiveClassName, item.active);
+    if (item.active && render.pressedBadge !== null) {
+      const badge = documentNode.createElement("span");
+      badge.className = lexionToolbarAppearance.badgeClassName;
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = render.pressedBadge;
+      button.appendChild(badge);
+    }
+  }
+
+  if (item.popover !== undefined && item.items === undefined) {
+    const open = render.isPopoverOpen(item.id);
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+    button.classList.toggle(lexionToolbarAppearance.buttonActiveClassName, open);
   }
 
   applyButtonState(button, item.state);
@@ -111,12 +164,24 @@ export const applyDropdownOptionState = (
 export const createDropdownOptionButton = (
   documentNode: Document,
   parentId: string,
-  option: LexionToolbarDropdownOption
+  option: LexionToolbarDropdownOption,
+  render: ToolbarRenderOptions,
+  checkable = false
 ): HTMLButtonElement => {
   const button = documentNode.createElement("button");
   button.type = "button";
   button.className = lexionToolbarAppearance.dropdownItemClassName;
-  button.setAttribute("role", "menuitem");
+  if (checkable) {
+    // Options with a checked state (block format, font size) are a single-choice group.
+    button.setAttribute("role", "menuitemradio");
+    button.setAttribute("aria-checked", option.active === true ? "true" : "false");
+    button.classList.toggle(
+      lexionToolbarAppearance.dropdownItemCheckedClassName,
+      option.active === true
+    );
+  } else {
+    button.setAttribute("role", "menuitem");
+  }
   button.tabIndex = -1;
   button.setAttribute(lexionToolbarAppearance.dropdownParentIdAttribute, parentId);
   button.setAttribute(lexionToolbarAppearance.dropdownOptionIdAttribute, option.id);
@@ -124,10 +189,7 @@ export const createDropdownOptionButton = (
   button.setAttribute("aria-label", tooltipText);
   button.setAttribute(lexionToolbarAppearance.tooltipAttribute, tooltipText);
 
-  const icon = documentNode.createElement("i");
-  icon.className = `${lexionToolbarAppearance.iconClassName} ${option.iconClass}`;
-  icon.setAttribute("aria-hidden", "true");
-  button.appendChild(icon);
+  button.appendChild(createIconElement(documentNode, option.iconClass, render.svgIcons));
 
   const label = documentNode.createElement("span");
   label.className = lexionToolbarAppearance.labelClassName;
@@ -140,30 +202,46 @@ export const createDropdownOptionButton = (
 
 export const createDropdownElement = (
   documentNode: Document,
-  item: ToolbarItemRecord
+  item: ToolbarItemRecord,
+  render: ToolbarRenderOptions
 ): HTMLDivElement => {
   const wrapper = documentNode.createElement("div");
   wrapper.className = lexionToolbarAppearance.dropdownClassName;
   wrapper.setAttribute(lexionToolbarAppearance.itemIdAttribute, item.id);
   wrapper.setAttribute(lexionToolbarAppearance.stateAttribute, item.state);
 
-  const trigger = createButtonElement(documentNode, item);
+  const options = item.items ?? [];
+  const activeOption = options.find((option) => option.active === true);
+  const shownItem: ToolbarItemRecord =
+    item.showActiveLabel === true && activeOption !== undefined
+      ? { ...item, label: activeOption.label }
+      : item;
+  const trigger = createButtonElement(documentNode, shownItem, render);
+  const menuId = `${render.idPrefix}-menu-${item.id.replace(/[^\w-]/g, "_")}`;
   trigger.setAttribute("aria-haspopup", "menu");
   trigger.setAttribute("aria-expanded", "false");
-  if (item.items !== undefined) {
-    const caret = documentNode.createElement("span");
-    caret.className = lexionToolbarAppearance.dropdownCaretClassName;
-    caret.textContent = "▾";
-    trigger.appendChild(caret);
+  trigger.setAttribute("aria-controls", menuId);
+  if (shownItem !== item) {
+    // The visible label shows the current value; keep the item name in the accessible name.
+    const name = item.title ?? item.label ?? item.id;
+    trigger.setAttribute("aria-label", `${name}: ${activeOption?.label ?? ""}`);
   }
+  const caret = createIconElement(documentNode, lexionToolbarIcons.dropdownCaret, render.svgIcons);
+  caret.setAttribute(
+    "class",
+    `${caret.getAttribute("class") ?? ""} ${lexionToolbarAppearance.dropdownCaretClassName}`
+  );
+  trigger.appendChild(caret);
   wrapper.appendChild(trigger);
 
   const menu = documentNode.createElement("div");
+  menu.id = menuId;
   menu.className = lexionToolbarAppearance.dropdownMenuClassName;
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", item.title ?? item.label ?? item.id);
-  for (const option of item.items ?? []) {
-    menu.appendChild(createDropdownOptionButton(documentNode, item.id, option));
+  const checkable = options.some((option) => option.active !== undefined);
+  for (const option of options) {
+    menu.appendChild(createDropdownOptionButton(documentNode, item.id, option, render, checkable));
   }
   wrapper.appendChild(menu);
 

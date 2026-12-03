@@ -1,6 +1,7 @@
 import type { LexionEditor } from "@lexion-rte/core";
 
 import type { lexionToolbarIcons } from "./icons.js";
+import type { LexionPopoverCloseOptions, LexionPopoverCloseReason } from "./popover.js";
 import type { LexionToolbar } from "./toolbar.js";
 
 export type LexionToolbarItemState = "enabled" | "disabled" | "hidden";
@@ -56,6 +57,31 @@ export type LexionToolbarItemAction = (
   event: MouseEvent
 ) => boolean | void;
 
+/** Passed to a `popover` factory; `close()` closes the popover. */
+export interface LexionToolbarPopoverContext extends LexionToolbarActionContext {
+  readonly close: (options?: LexionPopoverCloseOptions) => void;
+}
+
+export interface LexionToolbarPopoverContent {
+  readonly element: HTMLElement;
+  /** Accessible name of the popover. Default: the item's title or label. */
+  readonly label?: string;
+  /** Element focused on open. Default: the first focusable element. */
+  readonly initialFocus?: HTMLElement;
+  readonly className?: string;
+  readonly align?: "start" | "end";
+  /** Called once the popover has closed, whatever closed it. */
+  readonly onClose?: (reason: LexionPopoverCloseReason) => void;
+}
+
+/**
+ * Builds the content of a toolbar popover. Called each time the popover opens, so it can read
+ * the current editor state (for example the link under the cursor).
+ */
+export type LexionToolbarPopoverFactory = (
+  context: LexionToolbarPopoverContext
+) => LexionToolbarPopoverContent;
+
 export interface LexionToolbarItemInput {
   readonly id: string;
   readonly iconClass?: LexionToolbarIconClass | LexionToolbarIconValue;
@@ -72,6 +98,15 @@ export interface LexionToolbarItemInput {
    * `aria-pressed` and the active class. Leave undefined for plain action buttons.
    */
   readonly active?: boolean;
+  /**
+   * Opens an accessible popover (`role="dialog"`) anchored to the button instead of running
+   * a command. Clicking the button again, Escape or a click outside closes it.
+   */
+  readonly popover?: LexionToolbarPopoverFactory;
+  /** Keep the item usable while the toolbar is read-only (for example "Export"). */
+  readonly enabledWhenReadOnly?: boolean;
+  /** Dropdowns only: show the label of the active option on the trigger (e.g. "Heading 1"). */
+  readonly showActiveLabel?: boolean;
 }
 
 export interface LexionToolbarDropdownOptionInput {
@@ -83,6 +118,12 @@ export interface LexionToolbarDropdownOptionInput {
   readonly args?: readonly unknown[];
   readonly state?: LexionToolbarItemState;
   readonly onClick?: LexionToolbarItemAction;
+  /**
+   * Checked state. When any option of a dropdown has one, options are rendered as
+   * `menuitemradio` with `aria-checked`. Computed from the editor for commands with an
+   * active check.
+   */
+  readonly active?: boolean;
 }
 
 export interface LexionToolbarItem {
@@ -97,6 +138,9 @@ export interface LexionToolbarItem {
   readonly items?: readonly LexionToolbarDropdownOption[];
   readonly separator?: boolean;
   readonly active?: boolean;
+  readonly popover?: LexionToolbarPopoverFactory;
+  readonly enabledWhenReadOnly?: boolean;
+  readonly showActiveLabel?: boolean;
 }
 
 export interface LexionToolbarDropdownOption {
@@ -108,6 +152,7 @@ export interface LexionToolbarDropdownOption {
   readonly args?: readonly unknown[];
   readonly state: LexionToolbarItemState;
   readonly onClick?: LexionToolbarItemAction;
+  readonly active?: boolean;
 }
 
 export type ToolbarItemRecord = {
@@ -126,6 +171,9 @@ export interface LexionToolbarItemUpdate {
   readonly items?: readonly LexionToolbarDropdownOptionInput[] | null;
   /** `null` removes the toggle state (the button stops exposing `aria-pressed`). */
   readonly active?: boolean | null;
+  readonly popover?: LexionToolbarPopoverFactory | null;
+  readonly enabledWhenReadOnly?: boolean | null;
+  readonly showActiveLabel?: boolean | null;
 }
 
 export interface LexionToolbarOptions {
@@ -146,6 +194,22 @@ export interface LexionToolbarOptions {
   readonly autoUpdate?: boolean;
   /** Extra or replacement active checks, keyed by command name (merged over the starter-kit ones). */
   readonly activeChecks?: Readonly<Record<string, LexionToolbarActiveCheck>>;
+  /**
+   * Disable every item (except those with `enabledWhenReadOnly`), for example while the editor
+   * is read-only. Change it later with `setReadOnly()`.
+   */
+  readonly readOnly?: boolean;
+  /**
+   * Show a visible badge on pressed toggle buttons, in addition to `aria-pressed`: `true` for
+   * "ON", or the text to show. Default `false`.
+   */
+  readonly pressedBadge?: boolean | string;
+  /**
+   * Inline SVG paths (24 x 24 view box) keyed by icon class, drawn instead of the icon font
+   * for the classes they cover. `lexionToolbarSvgIcons` from `@lexion-rte/ui/svg-icons` covers
+   * every built-in icon.
+   */
+  readonly svgIcons?: Readonly<Record<string, string>>;
 }
 
 export interface LexionToolbarStyleInjectionOptions {

@@ -4,7 +4,8 @@ import {
   clearElement,
   createButtonElement,
   createDropdownElement,
-  createSeparatorElement
+  createSeparatorElement,
+  type ToolbarRenderOptions
 } from "./dom.js";
 import {
   assertUniqueIds,
@@ -16,6 +17,7 @@ import {
   normalizeState,
   sanitizeIconClass
 } from "./items.js";
+import { LexionPopover } from "./popover.js";
 import type {
   LexionToolbarActionContext,
   LexionToolbarActiveCheck,
@@ -26,12 +28,21 @@ import type {
   LexionToolbarItemState,
   LexionToolbarItemUpdate,
   LexionToolbarOptions,
+  LexionToolbarPopoverContent,
   LexionToolbarStateSource,
   ToolbarItemRecord
 } from "./types.js";
 
 /** Key of a dropdown option in the automatic state maps. */
 const optionKey = (parentId: string, optionId: string): string => `${parentId}\u0000${optionId}`;
+
+let toolbarCount = 0;
+
+interface OpenPopover {
+  readonly itemId: string;
+  readonly popover: LexionPopover;
+  readonly content: LexionToolbarPopoverContent;
+}
 
 export class LexionToolbar {
   private readonly hostElement: HTMLElement;
@@ -51,6 +62,9 @@ export class LexionToolbar {
   private autoActive: ReadonlyMap<string, boolean> = new Map();
   /** Ids set with `setItemActive()` since the last editor update; they keep the manual value. */
   private readonly manualActive = new Set<string>();
+  private readOnly: boolean;
+  private readonly renderOptions: ToolbarRenderOptions;
+  private openPopover: OpenPopover | null = null;
 
   public constructor(options: LexionToolbarOptions) {
     this.hostElement = options.element;
@@ -61,6 +75,15 @@ export class LexionToolbar {
     this.destroyed = false;
     this.autoUpdate = options.autoUpdate ?? true;
     this.activeChecks = { ...starterKitToolbarActiveChecks, ...(options.activeChecks ?? {}) };
+    this.readOnly = options.readOnly ?? false;
+    toolbarCount += 1;
+    const pressedBadge = options.pressedBadge ?? false;
+    this.renderOptions = {
+      idPrefix: `lexion-toolbar-${toolbarCount}`,
+      pressedBadge: pressedBadge === true ? "ON" : pressedBadge === false ? null : pressedBadge,
+      svgIcons: options.svgIcons,
+      isPopoverOpen: (itemId) => this.openPopover?.itemId === itemId
+    };
 
     this.toolbarElement = this.hostElement.ownerDocument.createElement("div");
     this.toolbarElement.className = options.className
@@ -69,6 +92,7 @@ export class LexionToolbar {
     this.toolbarElement.setAttribute("role", "toolbar");
     this.toolbarElement.setAttribute("aria-orientation", "horizontal");
     this.toolbarElement.setAttribute("aria-label", options.ariaLabel ?? "Editor toolbar");
+    this.applyReadOnlyAttributes();
     this.toolbarElement.addEventListener("keydown", this.handleToolbarKeydown);
     this.toolbarElement.addEventListener("pointerdown", this.handlePointerDown, true);
     this.toolbarElement.addEventListener("mousedown", this.handleMouseDown, true);
@@ -83,6 +107,49 @@ export class LexionToolbar {
 
   public get element(): HTMLDivElement {
     return this.toolbarElement;
+  }
+
+  /** Whether every item is disabled (see the `readOnly` option). */
+  public get isReadOnly(): boolean {
+    return this.readOnly;
+  }
+
+  /**
+   * Disables every item (except those with `enabledWhenReadOnly`) and closes open menus, or
+   * restores them. Call it when the editor becomes read-only or editable again.
+   */
+  public setReadOnly(readOnly: boolean): void {
+    this.assertNotDestroyed();
+    if (this.readOnly === readOnly) {
+      return;
+    }
+    this.readOnly = readOnly;
+    this.applyReadOnlyAttributes();
+    this.renderItems();
+  }
+
+  /** The id of the item whose popover is open, or `null`. */
+  public get openPopoverId(): string | null {
+    return this.openPopover?.itemId ?? null;
+  }
+
+  /** Opens the popover of an item with a `popover` factory (closing any other one). */
+  public openItemPopover(id: string): void {
+    this.assertNotDestroyed();
+    const item = this.findItemById(id);
+    if (!item || item.popover === undefined) {
+      throw new Error(`Toolbar item has no popover: ${id}`);
+    }
+    if (item.state !== "enabled") {
+      return;
+    }
+    this.showPopover(item);
+  }
+
+  /** Closes the open popover, if any. */
+  public closePopover(options: { readonly returnFocus?: boolean } = {}): void {
+    this.assertNotDestroyed();
+    this.openPopover?.popover.close(options);
   }
 
   public setEditor(editor: LexionToolbarEditor | null): void {
@@ -228,6 +295,18 @@ export class LexionToolbar {
       }
     }
 
+    for (const key of ["popover", "enabledWhenReadOnly", "showActiveLabel"] as const) {
+      if (!hasOwn(update, key)) {
+        continue;
+      }
+      const value = update[key];
+      if (value === null) {
+        delete nextItem[key];
+      } else if (value !== undefined) {
+        (nextItem as Record<typeof key, unknown>)[key] = value;
+      }
+    }
+
     if (nextItem.separator !== true && nextItem.iconClass === undefined) {
       throw new Error(`Toolbar item "${id}" requires an iconClass when not a separator.`);
     }
@@ -340,6 +419,7 @@ export class LexionToolbar {
     this.hostElement.ownerDocument.removeEventListener("click", this.handleDocumentClick);
     this.hostElement.ownerDocument.removeEventListener("keydown", this.handleDocumentKeydown);
     this.closeDropdownMenus();
+    this.destroyPopover();
     this.disconnectEditor();
     this.toolbarElement.remove();
     this.items = [];
@@ -402,8 +482,14 @@ export class LexionToolbar {
           active.set(item.id, check(state, item.args ?? []));
         }
         for (const option of item.items ?? []) {
+          const key = optionKey(item.id, option.id);
           if (option.state === "enabled" && cannotRun(option.command, option.args)) {
-            disabled.add(optionKey(item.id, option.id));
+            disabled.add(key);
+          }
+          const optionCheck =
+            option.command !== undefined ? this.activeChecks[option.command] : undefined;
+          if (optionCheck) {
+            active.set(key, optionCheck(state, option.args ?? []));
           }
         }
       }
@@ -421,11 +507,13 @@ export class LexionToolbar {
 
   /** The item as rendered: configured values with the automatic state applied. */
   private toRenderedItem(item: ToolbarItemRecord): ToolbarItemRecord {
-    if (this.autoDisabled.size === 0 && this.autoActive.size === 0) {
+    const readOnlyDisabled =
+      this.readOnly && item.enabledWhenReadOnly !== true && item.state === "enabled";
+    if (this.autoDisabled.size === 0 && this.autoActive.size === 0 && !readOnlyDisabled) {
       return item;
     }
     const rendered: ToolbarItemRecord = { ...item };
-    if (this.autoDisabled.has(item.id)) {
+    if (this.autoDisabled.has(item.id) || readOnlyDisabled) {
       rendered.state = "disabled";
     }
     const active = this.autoActive.get(item.id);
@@ -433,13 +521,89 @@ export class LexionToolbar {
       rendered.active = active;
     }
     if (item.items !== undefined) {
-      rendered.items = item.items.map((option) =>
-        this.autoDisabled.has(optionKey(item.id, option.id))
-          ? { ...option, state: "disabled" }
-          : option
-      );
+      rendered.items = item.items.map((option) => {
+        const key = optionKey(item.id, option.id);
+        const optionActive = this.autoActive.get(key);
+        const optionDisabled = this.autoDisabled.has(key);
+        if (optionActive === undefined && !optionDisabled) {
+          return option;
+        }
+        return {
+          ...option,
+          ...(optionDisabled ? { state: "disabled" as const } : {}),
+          ...(optionActive !== undefined ? { active: optionActive } : {})
+        };
+      });
     }
     return rendered;
+  }
+
+  private applyReadOnlyAttributes(): void {
+    this.toolbarElement.classList.toggle(lexionToolbarAppearance.readOnlyClassName, this.readOnly);
+    if (this.readOnly) {
+      this.toolbarElement.setAttribute("aria-disabled", "true");
+    } else {
+      this.toolbarElement.removeAttribute("aria-disabled");
+    }
+  }
+
+  private showPopover(item: ToolbarItemRecord): void {
+    const factory = item.popover;
+    if (factory === undefined) {
+      return;
+    }
+    this.closeDropdownMenus();
+    this.destroyPopover();
+    const itemId = item.id;
+    let popover: LexionPopover | null = null;
+    const content = factory({
+      toolbar: this,
+      item: cloneItem(item),
+      editor: this.editorInstance,
+      close: (options) => popover?.close(options)
+    });
+    popover = new LexionPopover({
+      anchor: () => this.getItemButton(itemId),
+      content: content.element,
+      label: content.label ?? item.title ?? item.label ?? item.id,
+      container: this.toolbarElement.ownerDocument.body,
+      ...(content.initialFocus !== undefined ? { initialFocus: content.initialFocus } : {}),
+      ...(content.className !== undefined ? { className: content.className } : {}),
+      ...(content.align !== undefined ? { align: content.align } : {}),
+      onClose: (reason) => {
+        if (this.openPopover?.popover === popover) {
+          this.openPopover = null;
+          // Update the button in place: re-rendering here (during a pointerdown elsewhere in
+          // the toolbar) would replace the button the user is clicking.
+          this.getItemButton(itemId)?.classList.remove(
+            lexionToolbarAppearance.buttonActiveClassName
+          );
+        }
+        content.onClose?.(reason);
+      }
+    });
+    this.openPopover = { itemId, popover, content };
+    this.getItemButton(itemId)?.classList.add(lexionToolbarAppearance.buttonActiveClassName);
+    popover.open();
+  }
+
+  /** Closes the open popover without moving focus. */
+  private destroyPopover(): void {
+    const open = this.openPopover;
+    if (open) {
+      open.popover.close({ returnFocus: false });
+    }
+  }
+
+  private getItemButton(id: string): HTMLButtonElement | null {
+    return (
+      Array.from(
+        this.toolbarElement.querySelectorAll<HTMLButtonElement>(
+          `button[${lexionToolbarAppearance.itemIdAttribute}]`
+        )
+      ).find((button) => button.getAttribute(lexionToolbarAppearance.itemIdAttribute) === id) ??
+      null
+    );
   }
 
   private renderItems(): void {
@@ -452,12 +616,26 @@ export class LexionToolbar {
       if (item.separator === true) {
         this.toolbarElement.appendChild(createSeparatorElement(documentNode, item));
       } else if (item.items !== undefined) {
-        this.toolbarElement.appendChild(createDropdownElement(documentNode, item));
+        this.toolbarElement.appendChild(
+          createDropdownElement(documentNode, item, this.renderOptions)
+        );
       } else {
-        this.toolbarElement.appendChild(createButtonElement(documentNode, item));
+        this.toolbarElement.appendChild(
+          createButtonElement(documentNode, item, this.renderOptions)
+        );
       }
     }
     this.closeDropdownMenus();
+    const open = this.openPopover;
+    if (open) {
+      const owner = this.items.find((entry) => entry.id === open.itemId);
+      if (!owner || owner.popover === undefined || this.toRenderedItem(owner).state !== "enabled") {
+        // The item went away or can no longer be used: close its popover.
+        open.popover.close({ returnFocus: false });
+        return;
+      }
+      open.popover.syncAnchor();
+    }
     this.updateRovingTabIndex(focusedId);
     if (focusedId !== null) {
       // Re-rendering replaces the buttons; keep keyboard focus where it was.
@@ -564,12 +742,15 @@ export class LexionToolbar {
         this.focusTopLevelButton(buttons[buttons.length - 1]);
         break;
       case "ArrowDown":
+      case "ArrowUp": {
         if (item?.items === undefined || item.state !== "enabled") {
           return;
         }
         this.closeDropdownMenus(item.id);
-        this.getMenuItems(item.id)[0]?.focus();
+        const menuItems = this.getMenuItems(item.id);
+        (event.key === "ArrowDown" ? menuItems[0] : menuItems[menuItems.length - 1])?.focus();
         break;
+      }
       default:
         return;
     }
@@ -738,6 +919,19 @@ export class LexionToolbar {
 
     if (item.items !== undefined) {
       this.toggleDropdown(item.id);
+      // Opened with Enter or Space (a click with no pointer): move focus into the menu.
+      if (event.detail === 0 && this.openDropdownId === item.id) {
+        this.getMenuItems(item.id)[0]?.focus();
+      }
+      return;
+    }
+
+    if (item.popover !== undefined) {
+      if (this.openPopover?.itemId === item.id) {
+        this.openPopover.popover.close();
+      } else {
+        this.showPopover(item);
+      }
       return;
     }
 
