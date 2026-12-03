@@ -614,6 +614,23 @@ const commands = createStarterKitCommands();
 
 In most app code, `StarterKit` is the simplest option. Passing `schema: starterKitSchema` together with `StarterKit` still works: specs that are already in the schema are not added twice.
 
+## Special Characters
+
+`SpecialCharacters` has its own entry, so editors without a picker do not load its tables:
+
+```ts
+import { SpecialCharacters } from "@lexion-rte/starter-kit/special-characters";
+
+const editor = new LexionEditor({
+  extensions: [StarterKit, SpecialCharacters.configure({ categories: ["medical", "mathematical"] })]
+});
+
+editor.storage.specialCharacters.search("plus minus"); // [{ character: "±", title: "Plus-minus sign" }]
+editor.commands.insertSpecialCharacter("±");
+```
+
+Built-in categories: `medical`, `text`, `mathematical`, `currency`, `arrows`, `latin`. Add your own with `extraCategories`.
+
 ## Migration
 
 If you previously used `@lexion-rte/extensions`, migrate community starter-kit imports like this:

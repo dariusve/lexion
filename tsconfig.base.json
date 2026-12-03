@@ -7,6 +7,9 @@
     "paths": {
       "@lexion-rte/core": ["packages/core/dist/index.d.ts"],
       "@lexion-rte/starter-kit": ["packages/starter-kit/dist/index.d.ts"],
+      "@lexion-rte/starter-kit/special-characters": [
+        "packages/starter-kit/dist/special-characters.d.ts"
+      ],
       "@lexion-rte/image-tools": ["packages/image-tools/dist/index.d.ts"],
       "@lexion-rte/tools": ["packages/tools/dist/index.d.ts"],
       "@lexion-rte/tools/server": ["packages/tools/dist/server.d.ts"],
