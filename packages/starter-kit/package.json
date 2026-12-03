@@ -42,6 +42,7 @@
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
+    "@lexion-rte/image-tools": "workspace:^",
     "prosemirror-commands": "^1.6.2",
     "prosemirror-dropcursor": "^1.8.2",
     "prosemirror-gapcursor": "^1.4.0",

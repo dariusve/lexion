@@ -2,7 +2,10 @@ import { Plugin, PluginKey } from "prosemirror-state";
 import { Extension } from "@lexion-rte/core";
 
 export interface PasteCleanupOptions {
-  /** Clean Microsoft Word / Outlook HTML: real lists from `mso-list` paragraphs, no `mso-*` styles. Default `true`. */
+  /**
+   * Clean Microsoft Word / Outlook HTML: real lists from `mso-list` paragraphs, no `mso-*`
+   * styles, and a paragraph's `font-size` moved onto its text. Default `true`.
+   */
   readonly word: boolean;
   /** Clean Google Docs HTML: drop the bold wrapper Docs puts around everything. Default `true`. */
   readonly googleDocs: boolean;
@@ -153,6 +156,56 @@ const convertWordLists = (root: Element): void => {
   }
 };
 
+const fontSizeDeclaration = /^font-size\s*:\s*(.+)$/i;
+
+/**
+ * Word writes a paragraph's size on the block (`<p style="font-size:14.0pt">`), where the
+ * schema has no place for it. Moves it into a span around the block's content, so it becomes
+ * a `textStyle` font size; inner spans with their own size keep theirs.
+ */
+const moveBlockFontSize = (root: Element): void => {
+  for (const block of Array.from(root.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li"))) {
+    const style = block.getAttribute("style");
+    if (style === null) {
+      continue;
+    }
+    let size: string | null = null;
+    const kept = style
+      .split(";")
+      .map((declaration) => declaration.trim())
+      .filter((declaration) => {
+        const match = fontSizeDeclaration.exec(declaration);
+        if (match) {
+          size = match[1]?.trim() ?? null;
+          return false;
+        }
+        return declaration !== "";
+      });
+    // Blocks that hold other blocks (a list item with paragraphs) are left alone.
+    if (
+      size === null ||
+      (block.textContent ?? "").trim() === "" ||
+      block.querySelector("p, h1, h2, h3, h4, h5, h6, ul, ol, table, div")
+    ) {
+      continue;
+    }
+    if (kept.length > 0) {
+      block.setAttribute("style", kept.join("; "));
+    } else {
+      block.removeAttribute("style");
+    }
+    const span = block.ownerDocument.createElement("span");
+    span.style.setProperty("font-size", size);
+    if (!span.getAttribute("style")) {
+      continue;
+    }
+    while (block.firstChild) {
+      span.appendChild(block.firstChild);
+    }
+    block.appendChild(span);
+  }
+};
+
 /** Drops `mso-*` declarations and `Mso*` classes; empty `style` / `class` attributes go too. */
 const removeWordFormatting = (root: Element): void => {
   for (const element of Array.from(root.querySelectorAll("[style], [class], [lang]"))) {
@@ -220,6 +273,7 @@ export const cleanPastedHTML = (
     cleanGoogleDocs(root);
   }
   if (settings.word && isWordHTML(html)) {
+    moveBlockFontSize(root);
     convertWordLists(root);
     removeWordFormatting(root);
     if (settings.removeEmptyParagraphs) {
