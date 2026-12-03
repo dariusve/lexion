@@ -66,6 +66,27 @@ export {
   lexionImageResizeStyles
 } from "./image-items.js";
 export type { ImageResizeOptions, ImageToolbarLabels, ImageToolbarOptions } from "./image-items.js";
+export {
+  createEditingToolbarItems,
+  createListPropertiesToolbarItem,
+  createSpecialCharactersToolbarItem,
+  defaultEditingToolbarLabels,
+  defaultListPropertiesLabels,
+  defaultSpecialCharactersLabels,
+  lexionEditingItemStyles,
+  lexionSpecialCharactersClassNames
+} from "./editing-items.js";
+export type {
+  EditingToolbarItemName,
+  EditingToolbarItemsOptions,
+  EditingToolbarLabels,
+  ListPropertiesLabels,
+  ListPropertiesToolbarItemOptions,
+  SpecialCharacterCategoryOption,
+  SpecialCharacterOption,
+  SpecialCharactersLabels,
+  SpecialCharactersToolbarItemOptions
+} from "./editing-items.js";
 export type {
   BlockFormatToolbarItemOptions,
   ColorPickerLabels,

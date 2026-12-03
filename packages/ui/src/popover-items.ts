@@ -22,7 +22,8 @@ export const lexionFormClassNames = {
   error: "lexion-popover-form__error",
   actions: "lexion-popover-form__actions",
   button: "lexion-popover-form__button",
-  primaryButton: "lexion-popover-form__button--primary"
+  primaryButton: "lexion-popover-form__button--primary",
+  checkbox: "lexion-popover-form__checkbox"
 } as const;
 
 const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
@@ -97,6 +98,43 @@ export const createField = (
   }
   wrapper.append(labelElement, input);
   return { wrapper, input };
+};
+
+/** A labelled `<select>`; an unknown `value` is added as an extra choice. */
+export const createSelect = (
+  documentNode: Document,
+  label: string,
+  name: string,
+  value: string,
+  choices: readonly (readonly [value: string, label: string])[]
+) => {
+  fieldCount += 1;
+  const id = `lexion-popover-select-${fieldCount}`;
+  const wrapper = documentNode.createElement("div");
+  wrapper.className = lexionFormClassNames.field;
+  const labelElement = documentNode.createElement("label");
+  labelElement.htmlFor = id;
+  labelElement.textContent = label;
+  const select = documentNode.createElement("select");
+  select.id = id;
+  select.name = name;
+  select.className = lexionFormClassNames.input;
+  for (const [optionValue, optionLabel] of choices) {
+    const option = documentNode.createElement("option");
+    option.value = optionValue;
+    option.textContent = optionLabel;
+    select.appendChild(option);
+  }
+  // An unknown stored value stays selectable, so opening and saving never changes it.
+  if (!choices.some(([optionValue]) => optionValue === value)) {
+    const option = documentNode.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
+  }
+  select.value = value;
+  wrapper.append(labelElement, select);
+  return { wrapper, select };
 };
 
 export const createButton = (
