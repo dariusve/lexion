@@ -14,6 +14,7 @@ import type { EditorView } from "prosemirror-view";
 
 import { resolveBrandingStatusItem } from "./branding.js";
 import { combineTransactions, type ChainStep } from "./command-chain.js";
+import { PasteController, type LexionBeforePasteHook } from "./paste.js";
 import { createPasteRulesPlugin } from "./paste-rules.js";
 import { LEXION_INIT_META, parseJSONDocument } from "./document.js";
 import { repairJSONDocument } from "./repair.js";
@@ -107,6 +108,9 @@ export class LexionEditor implements LexionEditorContract {
   private readonly focusedViews: Set<EditorView>;
   /** Internal plugin, always first: tracks mounted views and focus. Created once. */
   private readonly corePlugin: Plugin;
+  /** `beforePaste` hooks and `insertContent` as a paste. Its plugin is always last. */
+  private readonly pasteController: PasteController;
+  private readonly beforePasteOption: LexionBeforePasteHook | undefined;
   private readonly brandingItem: LexionStatusBarItem | null;
   private destroyed: boolean;
   private readonly invalidContent: "throw" | "recover";
@@ -132,6 +136,16 @@ export class LexionEditor implements LexionEditorContract {
     this.destroyed = false;
     this.invalidContent = options.invalidContent ?? "throw";
     this.onContentError = options.onContentError;
+    this.beforePasteOption = options.beforePaste;
+    this.pasteController = new PasteController({
+      editor: this,
+      state: () => this._state,
+      view: () => this.view,
+      views: () => this.mountedViews,
+      hooks: () => this.beforePasteHooks(),
+      dispatch: (transaction) => this.dispatchTransaction(transaction),
+      reportError: (error) => this.emit("pasteError", { editor: this, error })
+    });
 
     this.commandMap.set("focus", (context, position) =>
       this.runFocus(context, position as FocusPosition | undefined)
@@ -151,6 +165,13 @@ export class LexionEditor implements LexionEditorContract {
       context.dispatch?.(context.state.tr.delete(from, to));
       return true;
     });
+    this.commandMap.set("insertContent", (context, content, options) =>
+      this.pasteController.insertContent(
+        context,
+        content,
+        (options ?? {}) as Parameters<PasteController["insertContent"]>[2]
+      )
+    );
     this.registerCommands(options.commands ?? {});
 
     for (const extension of flattenExtensions(optionsExtensions)) {
@@ -233,6 +254,7 @@ export class LexionEditor implements LexionEditorContract {
   public setJSON(document: JSONDocument): void {
     this.assertNotDestroyed();
     const nextDocument = this.parseDocument(document);
+    this.pasteController.abortAll();
     const previousState = this._state;
     this._state = this.initializeState(this.createState(nextDocument));
     const docChanged = !previousState.doc.eq(this._state.doc);
@@ -244,6 +266,7 @@ export class LexionEditor implements LexionEditorContract {
     this.assertNotDestroyed();
     const previousState = this._state;
     this._state = this._state.apply(transaction);
+    this.pasteController.mapThrough(transaction);
     this.emitUpdate("transaction", transaction, previousState, transaction.docChanged);
     this.emit("transaction", { editor: this, transaction });
     this.emitStateEvents(transaction, previousState, transaction.docChanged);
@@ -451,6 +474,7 @@ export class LexionEditor implements LexionEditorContract {
     }
 
     this.emit("destroy", { editor: this });
+    this.pasteController.abortAll();
     const lifecycleContext = this.createPluginLifecycleContext();
     for (const extension of [...this.extensionsByKey.values()].reverse()) {
       extension.onDestroy?.(lifecycleContext);
@@ -507,6 +531,19 @@ export class LexionEditor implements LexionEditorContract {
       );
     }
     return plugins;
+  }
+
+  private beforePasteHooks(): LexionBeforePasteHook[] {
+    const hooks: LexionBeforePasteHook[] = [];
+    for (const extension of sortExtensionsByPriority([...this.extensionsByKey.values()])) {
+      if (extension.beforePaste) {
+        hooks.push(extension.beforePaste);
+      }
+    }
+    if (this.beforePasteOption) {
+      hooks.push(this.beforePasteOption);
+    }
+    return hooks;
   }
 
   private createCorePlugin(): Plugin {
@@ -724,6 +761,8 @@ export class LexionEditor implements LexionEditorContract {
     for (const extension of sortExtensionsByPriority([...this.extensionsByKey.values()])) {
       plugins.push(...(this.extensionPluginsByKey.get(extension.key) ?? []));
     }
+    // Last, so extensions' own paste handlers (file uploads…) run first.
+    plugins.push(this.pasteController.plugin);
     return plugins;
   }
 

@@ -85,9 +85,11 @@ describe("StarterKit bundle", () => {
     );
     // Core's internal plugin first, then History (its key bindings, then the history plugin).
     expect(keys.slice(0, 3)).toEqual(["lexion-core", "plugin", "history"]);
-    // The gap cursor plugin comes after baseKeymap; both sit at the end.
+    // Core's paste plugin is always last. Before it, the gap cursor plugin comes after
+    // baseKeymap; both sit at the end.
+    expect((plugins.at(-1) as unknown as { key: string }).key).toMatch(/^lexion-before-paste/);
     const lastKeys = plugins
-      .slice(-3)
+      .slice(-4, -1)
       .map((plugin) => (plugin as unknown as { key: string }).key.replace(/\$\d*$/, ""));
     expect(lastKeys).toEqual(["plugin", "plugin", "starter-kit-trailing-node"]);
     editor.destroy();

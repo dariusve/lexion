@@ -127,7 +127,7 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `undo` | `"undo"` | none | Executes history undo. |
 | `redo` | `"redo"` | none | Executes history redo. |
 
-Core adds two built-in commands to every editor: `focus(position?)` and `deleteRange({ from, to })`.
+Core adds three built-in commands to every editor: `focus(position?)`, `deleteRange({ from, to })` and `insertContent(content, { format?, asPaste? })`. Extensions can also define a `beforePaste` hook (see the core README).
 
 ### Starter-Kit Types
 
