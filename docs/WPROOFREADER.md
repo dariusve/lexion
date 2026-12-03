@@ -8,7 +8,9 @@ WProofreader works with Lexion as it is, with no adapter: initialize it on the e
 
 - It never changes the editor's content to show errors. Underlines are drawn in a mirror layer (`div.wsc-contenteditable-mirror`) outside the editable element.
 - Accepted suggestions become ordinary ProseMirror transactions: one step each, marks kept (bold, italic, text color), the caret right after the replaced word, and one undo step per replacement.
-- Typing, `setJSON()`, read-only mode and `destroy()` behave correctly, and no transaction is created while it only checks.
+- Typing, autocorrect, `setJSON()` and `destroy()` behave correctly, and no transaction is created while it only checks.
+- It does not follow Lexion's read-only mode: call `disable()` / `enable()` with it (see Setup).
+- Tested in Safari 27.2 (real Safari and WebKit), Chromium and Firefox.
 
 ## Setup
 
@@ -36,6 +38,12 @@ script.onload = () => {
 };
 document.head.appendChild(script);
 
+// Read-only: WProofreader keeps its underlines and menu unless it is disabled too.
+const setReadOnly = (readOnly) => {
+  web.setReadOnly(readOnly);
+  readOnly ? proofreader?.disable() : proofreader?.enable();
+};
+
 // Before the view goes away:
 proofreader?.destroy();
 web.destroy();
@@ -45,10 +53,18 @@ web.destroy();
 - With the npm package `@webspellchecker/wproofreader-sdk-js`, call `WProofreaderSDK.init({ container: view.dom })` instead; it loads the same bundle.
 - In framework adapters (React, Vue…), initialize it after the view is mounted and destroy it before the view unmounts. A view that is mounted again needs a new instance.
 - Use `autoSearch: false` with an explicit `init`, so only the editor is checked, not every editable element on the page.
+- Autocorrect is on by default: common typos (`Teh`, `quik`) are fixed as you type. Pass `autocorrect: false` to `init` to turn it off.
 
 ## What was tested
 
-Chromium (Playwright), the cloud service, the default English dictionary, a Lexion editor with `StarterKit`, `TextStyle` and `Color`.
+The cloud service, the default English dictionary, a Lexion editor with `StarterKit`, `TextStyle` and `Color`. The same 19 automated checks ran in each browser:
+
+| Browser | Driver | Checks |
+| --- | --- | --- |
+| Safari 27.2 (macOS) | safaridriver (WebDriver), a real Safari window | 17 / 19: both misses are autocorrect fixing the test\'s typos before they could be replaced (see below) |
+| WebKit 27.2 (Safari's engine) | Playwright, headed | 19 / 19 |
+| Chromium 159 | Playwright | 19 / 19 |
+| Firefox 159 | Playwright | 19 / 19 |
 
 | Case | Result |
 | --- | --- |
@@ -60,11 +76,14 @@ Chromium (Playwright), the cloud service, the default English dictionary, a Lexi
 | Grammar (`He go to school`) | Flagged and replaced (`He goes to school`) |
 | Typing with checking on | Normal input transactions only; caret unaffected; new errors underlined |
 | `setJSON()` (switching documents) | New content checked; replacements work |
-| Read-only (`setReadOnly(true)`) | Underlines and the menu go away on their own |
+| Read-only (`setReadOnly(true)`) | Underlines and the menu stay; accepting a suggestion changes nothing (document and DOM stay in sync). `disable()` hides them, `enable()` brings them back |
+| Autocorrect while typing (Safari) | `Teh quik` becomes `The quick`; each correction is one step and undoes on its own; `autocorrect: false` turns it off |
 | `applyAllSuggestions()` | Every replacement applied with marks kept; one undo step each |
 | 300-paragraph document | No transactions from checking; underlines appear progressively |
 | `destroy()` | Mirror, menus, badge and the `data-wsc-instance` attribute removed; editing unaffected |
-| Console | No errors or warnings |
+| Console | No errors (Firefox logs font warnings from WebSpellChecker's own icon font) |
+
+Autocorrect only fired in real Safari, where WebDriver sends native key events; Playwright's synthetic typing does not trigger it. Expect it in every browser for real users.
 
 ## How replacements are applied
 
@@ -74,7 +93,8 @@ An integration that wants to apply replacements itself (for example to group the
 
 ## Not covered
 
-- Firefox, Safari, mobile browsers and IME input.
+- Mobile browsers (iOS Safari, Android Chrome) and IME input (Chinese, Japanese, Korean).
+- Windows and Linux builds of the browsers above.
 - Keyboard access to WProofreader's own menus and dialog ("Proofread in dialog"), and how screen readers announce them. They are WebSpellChecker's UI, not Lexion's.
 - The self-hosted WebSpellChecker server.
 - Content Security Policy: the page must allow scripts from and connections to `svc.webspellchecker.net` (or your own server). Electron apps need the same in their CSP.
@@ -82,4 +102,4 @@ An integration that wants to apply replacements itself (for example to group the
 
 ## Should Lexion ship an adapter?
 
-Not for correctness: the setup above is a few lines and needs no workaround. A small `@lexion-rte/wproofreader` package would only be a convenience: creating and destroying the instance with the view in each framework adapter, typed options, and enable / disable commands. WebSpellChecker's own Tiptap extension (`@webspellchecker/wproofreader-tiptap`) is exactly that: it calls `init({ container: view.dom })` and wraps `enable`, `disable` and `destroy`.
+Not for correctness: the setup above is a few lines and needs no workaround. A small `@lexion-rte/wproofreader` package would only be a convenience: creating and destroying the instance with the view in each framework adapter, keeping `disable()` / `enable()` in step with read-only mode, typed options, and enable / disable commands. WebSpellChecker's own Tiptap extension (`@webspellchecker/wproofreader-tiptap`) is exactly that: it calls `init({ container: view.dom })` and wraps `enable`, `disable` and `destroy`.
