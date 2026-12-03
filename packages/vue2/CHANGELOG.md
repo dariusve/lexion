@@ -1,5 +1,16 @@
 # @lexion-rte/vue2
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [70bbcd2]
+- Updated dependencies [e0b92c6]
+- Updated dependencies [81e3c49]
+- Updated dependencies [db26cdf]
+  - @lexion-rte/core@0.5.0
+  - @lexion-rte/web@0.4.1
+
 ## 0.2.2
 
 ### Patch Changes

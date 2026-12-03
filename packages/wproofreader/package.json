@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/wproofreader",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "WebSpellChecker WProofreader (spelling and grammar checking) for the Lexion editor: one extension that follows the editor's views and read-only mode.",
   "private": false,
   "type": "module",

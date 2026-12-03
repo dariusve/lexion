@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/vue",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Vue 3 adapter for the Lexion editor platform.",
   "private": false,
   "type": "module",

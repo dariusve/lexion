@@ -1,5 +1,42 @@
 # @lexion-rte/docs
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [88782a8]
+- Updated dependencies [db9d7eb]
+- Updated dependencies [b42d20e]
+- Updated dependencies [f60422f]
+- Updated dependencies [70bbcd2]
+- Updated dependencies [aa4a128]
+- Updated dependencies [e0b92c6]
+- Updated dependencies [122e9eb]
+- Updated dependencies [122e9eb]
+- Updated dependencies [37a7ad1]
+- Updated dependencies [cd3e208]
+- Updated dependencies [e0518d5]
+- Updated dependencies [e0518d5]
+- Updated dependencies [14d417c]
+- Updated dependencies [81e3c49]
+- Updated dependencies [db26cdf]
+- Updated dependencies [cdd7374]
+- Updated dependencies [494f8eb]
+- Updated dependencies [bf30e31]
+- Updated dependencies [b9074ee]
+- Updated dependencies [a92ab46]
+- Updated dependencies [bf30e31]
+- Updated dependencies [c5d4d0a]
+- Updated dependencies [88aa9d6]
+- Updated dependencies [d4040f0]
+- Updated dependencies [db26cdf]
+- Updated dependencies [50ee830]
+  - @lexion-rte/starter-kit@0.6.0
+  - @lexion-rte/tools@0.3.0
+  - @lexion-rte/ui@0.5.0
+  - @lexion-rte/core@0.5.0
+  - @lexion-rte/web@0.4.1
+
 ## 0.1.1
 
 ### Patch Changes

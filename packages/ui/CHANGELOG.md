@@ -1,5 +1,77 @@
 # @lexion-rte/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- f60422f: Text style controls:
+
+  - `createColorToolbarItem()`: font color and (with `type: "backgroundColor"`) font background color popovers with a default palette (`lexionColorPalette`, in the common `hsl(0,75%,60%)` format), "Remove color" and a hex field. The current color is pressed, and arrow keys move between swatches.
+  - `createFontSizeToolbarItem()`: a dropdown with "Default" and 9–21 px sizes; the size at the selection is checked and shown on the trigger.
+  - `createBlockFormatToolbarItem()`: Paragraph / Heading 1–3, showing the current format; choosing the current heading keeps it.
+  - Items and dropdown options accept `isActive(state, args)`, their own pressed / checked check.
+  - Popovers skip `tabindex="-1"` elements when keeping Tab inside, so a grid with one Tab stop no longer lets focus escape.
+
+- aa4a128: Special characters picker, list properties and editing buttons:
+
+  - `createSpecialCharactersToolbarItem()`: search, category select and a keyboard grid over the `SpecialCharacters` extension's categories (or your own `categories`). Each character is named by its title and the number of matches is announced.
+  - `createListPropertiesToolbarItem()`: list style, start number and reversed order for the list around the cursor, through the `ListStyles` commands. Only changed values are applied, as one undo step.
+  - `createEditingToolbarItems()`: Decrease indent, Increase indent, Block quote, Horizontal line, Strikethrough, Subscript and Superscript, with pressed states. `indent: "list"` works without `BlockStyles`.
+  - `lexionFormClassNames.checkbox` for checkbox rows in popover forms.
+
+- 122e9eb: Image toolbar:
+
+  - `createImageToolbarItems()`: In line / Wrap text left / Wrap text right / Break text (with the current placement pressed), caption toggle, an alternative text popover (empty means `alt=""`), and size presets (Original, 25%, 50%, 75%) as the keyboard path for resizing. `imageMenuShouldShow` is for a `BubbleMenu`.
+  - `ImageResize`: mouse and touch corner handles on a selected block image. The document changes once, on release, with a percentage width.
+  - New icons: `imageInline`, `imageWrapLeft`, `imageWrapRight`, `imageBreakText`, `altText`, `imageSize`.
+
+- e0518d5: Link and image-from-URL popovers:
+
+  - `createLinkToolbarItem()`: a "Link" button (`Mod-k`) whose popover adds, edits, opens (new tab, `noopener`) or removes the link at the selection. Typed addresses get `https://` or `mailto:` (`normalizeLinkHref`), and links outside the allowed protocols are refused with an announced error. Labels can be translated.
+  - `createImageUrlToolbarItem()`: asks for an image URL and a text alternative; only `http:`, `https:` and relative URLs are accepted. Runs `setImage` by default (`command: "insertImageFigure"` for block images).
+  - Items accept a `shortcut` (`"Mod-k"`) that triggers them while focus is in the editor, shown in the tooltip and as `aria-keyshortcuts`.
+  - `createStarterKitToolbarItems()` now has one `link` item with the popover instead of `set-link` / `unset-link` with a placeholder `href`. Pass `linkAttributes` to keep the old buttons.
+
+- bf30e31: Table UI:
+
+  - `createInsertTableToolbarItem()`: an insert-table size grid (10 × 10 by default) driven by mouse or arrow keys, with a `withHeaderRow` option (default `true`).
+  - `createTablePropertiesToolbarItem()` / `createCellPropertiesToolbarItem()`: table and cell properties panels (border style, color and width, background, width, height, padding, alignment). They are prefilled from the selection, apply only changed fields in one step, validate values with the HTML writer's rules, and offer the default palette in the table color format (`lexionTableColorPalette`).
+  - `createTableContextToolbarItems()`: a table toolbar (Column, Row and Merge menus, properties, caption toggle, delete), with `tableMenuShouldShow` for a `BubbleMenu`.
+  - New icons: `tableProperties`, `cellProperties`.
+
+- 88aa9d6: Smaller bundles for apps that do not use every picker. The package declares `"sideEffects": false`, so bundlers drop unused modules. `injectLexionToolbarStyles()` now adds only the toolbar and popover styles (new export `lexionToolbarBaseStyles`); the color, table, special characters, list properties and image resize pickers add their own styles the first time they are used, in documents where `injectLexionToolbarStyles()` ran. `lexionToolbarStyles` still holds every style, for apps that ship the CSS themselves. A toolbar with the starter-kit items is about 2 kB smaller gzipped.
+- d4040f0: Toolbar primitives for the editing UI:
+
+  - `readOnly` option and `toolbar.setReadOnly()`: every item renders disabled (the toolbar gets `aria-disabled`), open popovers close, and items with `enabledWhenReadOnly` stay usable. Configured item states are kept.
+  - Popovers: an item with `popover` opens an accessible `role="dialog"` anchored to its button (focus moved in, Tab kept inside, `Escape` returns focus, closes on an outside click). `LexionPopover` / `createPopover()` is the same primitive for use outside the toolbar.
+  - Dropdowns: `aria-controls` on the trigger, `Enter` / `Space` open on the first item and `ArrowUp` on the last, options with `active` render as `menuitemradio` with `aria-checked` (computed from the editor for known commands), and `showActiveLabel` shows the checked option on the trigger.
+  - `pressedBadge` option: a visible "ON" (or custom text) on pressed buttons, in addition to `aria-pressed`.
+  - Icons: new `lexionToolbarIcons` keys for the upcoming items (colors, font size, alignment, sub/superscript, special characters, image, caption, list properties…), the dropdown caret is an icon, and `@lexion-rte/ui/svg-icons` exports `lexionToolbarSvgIcons` for the new `svgIcons` option, which draws inline SVG instead of loading the Remix Icon font.
+
+- 50ee830: New package `@lexion-rte/wproofreader`: WebSpellChecker's WProofreader (spelling and grammar checking) as one extension, `WProofreader.configure({ serviceId, lang })`. It loads the bundle once per page in the browser only, starts an instance on every mounted view and destroys it with the view (so every adapter works, including when a framework re-creates the view), and disables WProofreader while the view is read-only. Commands `toggleWProofreader`, `openWProofreaderDialog` and `openWProofreaderSettings`; `createWProofreaderToolbarItems()` for the `@lexion-rte/ui` toolbar; `getWProofreader(view)`, `isWProofreaderEnabled(state)` and `loadWebSpellChecker()`. Options for self-hosted servers, CSP nonces and custom loading. Bring your own WebSpellChecker license. `@lexion-rte/ui` adds the `spellCheck` and `proofread` icons.
+
+### Patch Changes
+
+- Updated dependencies [88782a8]
+- Updated dependencies [db9d7eb]
+- Updated dependencies [70bbcd2]
+- Updated dependencies [e0b92c6]
+- Updated dependencies [122e9eb]
+- Updated dependencies [37a7ad1]
+- Updated dependencies [cd3e208]
+- Updated dependencies [e0518d5]
+- Updated dependencies [14d417c]
+- Updated dependencies [81e3c49]
+- Updated dependencies [db26cdf]
+- Updated dependencies [494f8eb]
+- Updated dependencies [bf30e31]
+- Updated dependencies [b9074ee]
+- Updated dependencies [a92ab46]
+- Updated dependencies [c5d4d0a]
+- Updated dependencies [db26cdf]
+  - @lexion-rte/starter-kit@0.6.0
+  - @lexion-rte/core@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
