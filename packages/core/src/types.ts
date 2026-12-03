@@ -361,7 +361,7 @@ export type ChainedCommands = {
   command: <C extends string>(name: C, ...args: LexionCommandArgs<C>) => ChainedCommands;
   /**
    * Runs the chain. Returns `true` when every step succeeded. Steps that succeed are applied
-   * even when another one fails (as in Tiptap); for an all-or-nothing chain, check
+   * even when another one fails; for an all-or-nothing chain, check
    * `editor.can().chain()…run()` first.
    */
   run: () => boolean;

@@ -1,8 +1,12 @@
 import type { JSONDocument, LexionEditor } from "@lexion-rte/core";
 import type { Schema } from "prosemirror-model";
 
-/** Tiptap node name → Lexion node name, for the nodes whose names differ. */
-export const tiptapNodeNames: Readonly<Record<string, string>> = {
+/**
+ * camelCase node name → Lexion node name, for the nodes whose names differ. camelCase JSON is the
+ * ProseMirror JSON shape several editors use: camelCase node types (`bulletList`, `codeBlock`…),
+ * `bold` / `italic` marks and `orderedList.start`.
+ */
+export const camelCaseNodeNames: Readonly<Record<string, string>> = {
   bulletList: "bullet_list",
   orderedList: "ordered_list",
   listItem: "list_item",
@@ -16,29 +20,29 @@ export const tiptapNodeNames: Readonly<Record<string, string>> = {
   tableCell: "table_cell"
 };
 
-/** Tiptap mark name → Lexion mark name, for the marks whose names differ. */
-export const tiptapMarkNames: Readonly<Record<string, string>> = {
+/** camelCase JSON mark name → Lexion mark name, for the marks whose names differ. */
+export const camelCaseMarkNames: Readonly<Record<string, string>> = {
   bold: "strong",
   italic: "em"
 };
 
-/** Per Lexion type name: Tiptap attribute name → Lexion attribute name. */
-export const tiptapAttributeNames: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+/** Per Lexion type name: camelCase JSON attribute name → Lexion attribute name. */
+export const camelCaseAttributeNames: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ordered_list: { start: "order" }
 };
 
-export interface TiptapJSONOptions {
+export interface CamelCaseJSONOptions {
   /**
    * The Lexion schema (`editor.schema`). With it, names the schema already has are kept (a
    * custom `codeBlock` node keeps its name), and attributes the target type does not declare
-   * (Tiptap's image `width`, link `target`…) are dropped.
+   * (an image `width`, a link `target`…) are dropped.
    */
   readonly schema?: Schema;
-  /** Extra Tiptap → Lexion node names; they win over `tiptapNodeNames`. */
+  /** Extra camelCase → Lexion node names; they win over `camelCaseNodeNames`. */
   readonly nodes?: Readonly<Record<string, string>>;
-  /** Extra Tiptap → Lexion mark names; they win over `tiptapMarkNames`. */
+  /** Extra camelCase → Lexion mark names; they win over `camelCaseMarkNames`. */
   readonly marks?: Readonly<Record<string, string>>;
-  /** Extra attribute renames per Lexion type name; they win over `tiptapAttributeNames`. */
+  /** Extra attribute renames per Lexion type name; they win over `camelCaseAttributeNames`. */
   readonly attributes?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
@@ -61,10 +65,10 @@ const isRecord = (value: unknown): value is JSONRecord =>
 const invert = (map: NameMap): Record<string, string> =>
   Object.fromEntries(Object.entries(map).map(([key, value]) => [value, key]));
 
-const mappingFor = (options: TiptapJSONOptions, direction: Mapping["direction"]): Mapping => {
-  const nodes = { ...tiptapNodeNames, ...options.nodes };
-  const marks = { ...tiptapMarkNames, ...options.marks };
-  const attributes: Record<string, NameMap> = { ...tiptapAttributeNames };
+const mappingFor = (options: CamelCaseJSONOptions, direction: Mapping["direction"]): Mapping => {
+  const nodes = { ...camelCaseNodeNames, ...options.nodes };
+  const marks = { ...camelCaseMarkNames, ...options.marks };
+  const attributes: Record<string, NameMap> = { ...camelCaseAttributeNames };
   for (const [type, renames] of Object.entries(options.attributes ?? {})) {
     attributes[type] = { ...attributes[type], ...renames };
   }
@@ -84,7 +88,7 @@ const mappingFor = (options: TiptapJSONOptions, direction: Mapping["direction"])
 
 /**
  * The target name of `name`. With a schema, names that are already types of it are kept, so
- * custom types named like Tiptap's keep working.
+ * custom types with camelCase names keep working.
  */
 const rename = (
   name: string,
@@ -173,34 +177,54 @@ const convertNode = (node: unknown, mapping: Mapping): unknown => {
 };
 
 /**
- * Tiptap JSON (`editor.getJSON()` in Tiptap) → Lexion JSON: renames camelCase node types
+ * camelCase JSON → Lexion JSON: renames camelCase node types
  * (`bulletList` → `bullet_list`…), `bold`/`italic` → `strong`/`em` and `orderedList.start` →
  * `ordered_list.order`. Types and attributes without a mapping are kept as they are. The input
  * is not modified.
  */
-export const fromTiptapJSON = (json: unknown, options: TiptapJSONOptions = {}): JSONDocument =>
-  convertNode(json, mappingFor(options, "import")) as JSONDocument;
+export const fromCamelCaseJSON = (
+  json: unknown,
+  options: CamelCaseJSONOptions = {}
+): JSONDocument => convertNode(json, mappingFor(options, "import")) as JSONDocument;
 
 /**
- * Lexion JSON → Tiptap JSON: the reverse of `fromTiptapJSON` (same `nodes` / `marks` /
+ * Lexion JSON → camelCase JSON: the reverse of `fromCamelCaseJSON` (same `nodes` / `marks` /
  * `attributes` options, inverted; `schema` is not used). Attributes are kept as they are.
  */
-export const toTiptapJSON = (
+export const toCamelCaseJSON = (
   json: JSONDocument,
-  options: Omit<TiptapJSONOptions, "schema"> = {}
+  options: Omit<CamelCaseJSONOptions, "schema"> = {}
 ): JSONRecord => convertNode(json, mappingFor(options, "export")) as JSONRecord;
 
-/** Loads Tiptap JSON into the editor (`fromTiptapJSON` with the editor's schema). */
-export const setTiptapJSON = (
+/** Loads camelCase JSON into the editor (`fromCamelCaseJSON` with the editor's schema). */
+export const setCamelCaseJSON = (
   editor: LexionEditor,
   json: unknown,
-  options: Omit<TiptapJSONOptions, "schema"> = {}
+  options: Omit<CamelCaseJSONOptions, "schema"> = {}
 ): void => {
-  editor.setJSON(fromTiptapJSON(json, { ...options, schema: editor.schema }));
+  editor.setJSON(fromCamelCaseJSON(json, { ...options, schema: editor.schema }));
 };
 
-/** The editor's document as Tiptap JSON. */
-export const getTiptapJSON = (
+/** The editor's document as camelCase JSON. */
+export const getCamelCaseJSON = (
   editor: LexionEditor,
-  options: Omit<TiptapJSONOptions, "schema"> = {}
-): JSONRecord => toTiptapJSON(editor.getJSON(), options);
+  options: Omit<CamelCaseJSONOptions, "schema"> = {}
+): JSONRecord => toCamelCaseJSON(editor.getJSON(), options);
+
+// Names before 0.3. Removed before 1.0.
+/** @deprecated Use `camelCaseNodeNames`. */
+export const tiptapNodeNames = camelCaseNodeNames;
+/** @deprecated Use `camelCaseMarkNames`. */
+export const tiptapMarkNames = camelCaseMarkNames;
+/** @deprecated Use `camelCaseAttributeNames`. */
+export const tiptapAttributeNames = camelCaseAttributeNames;
+/** @deprecated Use `CamelCaseJSONOptions`. */
+export type TiptapJSONOptions = CamelCaseJSONOptions;
+/** @deprecated Use `fromCamelCaseJSON`. */
+export const fromTiptapJSON = fromCamelCaseJSON;
+/** @deprecated Use `toCamelCaseJSON`. */
+export const toTiptapJSON = toCamelCaseJSON;
+/** @deprecated Use `setCamelCaseJSON`. */
+export const setTiptapJSON = setCamelCaseJSON;
+/** @deprecated Use `getCamelCaseJSON`. */
+export const getTiptapJSON = getCamelCaseJSON;

@@ -61,7 +61,7 @@ export interface ImageToolbarOptions {
 const placementOf = (state: EditorState): ImagePlacement | undefined => getImagePlacement(state);
 
 /**
- * The items of CKEditor 5's image toolbar: in line / wrap left / wrap right / break text
+ * Image toolbar items: in line / wrap left / wrap right / break text
  * (converting between inline images and image figures with `setImageStyle`), caption toggle,
  * alternative text (popover) and width presets, the keyboard and screen-reader path for
  * resizing. Show them while an image is selected, e.g. in a `BubbleMenu` with
@@ -204,7 +204,7 @@ const selectedFigure = (state: EditorState): { readonly pos: number } | null => 
 /**
  * Corner handles on the selected block image (`image_figure`): dragging one resizes the
  * image and, on release, sets its width as a percentage of the editor width
- * (`setImageFigureAttribute("width", "48.5%")`), as CKEditor 5 writes it. Mouse and touch
+ * (`setImageFigureAttribute("width", "48.5%")`). Mouse and touch
  * only; the image toolbar's size presets are the keyboard path.
  */
 export const ImageResize = Extension.create<ImageResizeOptions>({

@@ -13,7 +13,7 @@ import {
   runAndClose
 } from "./popover-items.js";
 import {
-  ckeditorColorPalette,
+  lexionColorPalette,
   lexionColorPickerClassNames,
   lexionColorPickerStyles
 } from "./text-style-items.js";
@@ -166,8 +166,8 @@ export const createInsertTableToolbarItem = (
 // Properties panels
 // ---------------------------------------------------------------------------
 
-/** CKEditor 5's palette as it writes table colors (`hsl(0, 0%, 60%)`, with spaces). */
-export const ckeditorTableColorPalette = ckeditorColorPalette.map((entry) => ({
+/** `lexionColorPalette` in the table color format (`hsl(0, 0%, 60%)`, with spaces). */
+export const lexionTableColorPalette = lexionColorPalette.map((entry) => ({
   ...entry,
   color: entry.color.replace(/,\s*/g, ", ")
 }));
@@ -249,7 +249,7 @@ export interface TablePropertiesToolbarItemOptions {
   readonly id?: string;
   readonly state?: LexionToolbarItemState;
   readonly withLabel?: boolean;
-  /** Swatches offered under color fields. Default `ckeditorTableColorPalette`. */
+  /** Swatches offered under color fields. Default `lexionTableColorPalette`. */
   readonly colors?: readonly { readonly color: string; readonly label: string }[];
   readonly labels?: Partial<TablePropertiesLabels>;
 }
@@ -328,7 +328,7 @@ const propertiesPopover = (
   ensureLexionPickerStyles(documentNode, "table", lexionTableGridStyles);
   ensureLexionPickerStyles(documentNode, "color-picker", lexionColorPickerStyles);
   const state = editorState(context.editor);
-  const colors = options.colors ?? ckeditorTableColorPalette;
+  const colors = options.colors ?? lexionTableColorPalette;
   const hasFigure = state?.schema.nodes["table_figure"] !== undefined && kind === "table";
   const attrs = state
     ? kind === "table"
@@ -595,7 +595,7 @@ const defaultContextLabels: Readonly<Record<TableContextLabelKey, string>> = {
 };
 
 /**
- * The items of CKEditor 5's table toolbar: Column, Row and Merge menus, table and cell
+ * Table toolbar items: Column, Row and Merge menus, table and cell
  * properties, caption toggle and delete. Show them while the cursor is in a table, e.g. in a
  * `BubbleMenu` with `tableMenuShouldShow`. Options the selection does not allow are disabled.
  */

@@ -12,7 +12,7 @@ import {
 export interface BlockStylesOptions {
   /** Node types that get the attributes. Default paragraphs, headings, blockquotes, list items. */
   readonly types: readonly string[];
-  /** Keep `margin-left` as the `indent` attribute (CKEditor 5's block indent). Default `true`. */
+  /** Keep `margin-left` as the `indent` attribute (block indent). Default `true`. */
   readonly indent: boolean;
   /** Keep `line-height` as the `lineHeight` attribute. Default `true`. */
   readonly lineHeight: boolean;
@@ -23,7 +23,7 @@ export interface BlockStylesOptions {
   readonly classes: readonly string[];
   /**
    * How far `indent` / `outdent` move a block that is not in a list: a positive length such as
-   * `"40px"` (CKEditor 5's default) or `"2em"`. Default `"40px"`.
+   * `"40px"` (the usual default) or `"2em"`. Default `"40px"`.
    */
   readonly indentStep: string;
   /**
@@ -42,8 +42,7 @@ const splitLength = (value: string): [number, string] | null => {
 };
 
 /**
- * The next `margin-left` after one `indent` (`direction` 1) or `outdent` (-1) step, as
- * CKEditor 5's block indent does it: values in the step's unit move by one step (down to
+ * The next `margin-left` after one `indent` (`direction` 1) or `outdent` (-1) step: values in the step's unit move by one step (down to
  * none); a value in another unit becomes one step on `indent` and none on `outdent`.
  */
 export const nextBlockIndent = (
@@ -225,7 +224,7 @@ const setBlockAttribute = (
 };
 
 /**
- * Block-level styles as CKEditor 5 writes them, on paragraphs, headings, blockquotes and list
+ * Block-level styles as rich text editors commonly write them, on paragraphs, headings, blockquotes and list
  * items: `margin-left` (block indent, the `indent` attribute), `line-height` (`lineHeight`)
  * and an allowlist of classes (`blockClass`). Values are validated when read and written;
  * `null` is unset.

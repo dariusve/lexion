@@ -30,7 +30,7 @@ export type {
 } from "./popover-items.js";
 export { formatShortcut, matchesShortcut, toAriaKeyShortcut } from "./shortcuts.js";
 export {
-  ckeditorColorPalette,
+  lexionColorPalette,
   createBlockFormatToolbarItem,
   createColorToolbarItem,
   createFontSizeToolbarItem,
@@ -42,7 +42,7 @@ export {
   lexionColorPickerStyles
 } from "./text-style-items.js";
 export {
-  ckeditorTableColorPalette,
+  lexionTableColorPalette,
   createCellPropertiesToolbarItem,
   createInsertTableToolbarItem,
   createTableContextToolbarItems,

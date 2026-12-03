@@ -76,7 +76,7 @@ export {
   FontSize,
   Highlight,
   TextTransform,
-  ckeditorHighlightClasses,
+  markerHighlightClasses,
   namedFontSizes,
   Subscript,
   Superscript,

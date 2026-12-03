@@ -6,7 +6,7 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 
 - **One editor core, any framework.** Adapters for plain DOM, React, Vue 3, Vue 2, Angular, Svelte, Solid, Astro, Next.js and Nuxt share a single view implementation.
 - **Everything is an extension.** `StarterKit` gives a complete editor (headings, lists, links, images, code blocks, history, Markdown shortcuts, paste cleanup); tables, task lists, mentions, slash commands, placeholders, text formatting and code highlighting are opt-in.
-- **Tiptap-style API.** `Node.create` / `Mark.create` / `Extension.create`, `editor.chain()`, `editor.can()`, `isActive()`, events, and [Tiptap JSON interop](docs/MIGRATING_FROM_TIPTAP.md).
+- **Familiar extension API.** `Node.create` / `Mark.create` / `Extension.create`, `editor.chain()`, `editor.can()`, `isActive()`, events, and [camelCase JSON interop](docs/MIGRATING.md) for documents from other ProseMirror-based editors.
 - **JSON in, JSON out.** Convert to HTML, text and Markdown in the browser or on a server without jsdom.
 
 ## Usage
@@ -53,7 +53,7 @@ Other frameworks follow the same pattern; see [Getting Started](docs/GETTING_STA
 - [Extensions Reference](docs/EXTENSIONS_REFERENCE.md)
 - [Adapter Examples](docs/ADAPTER_EXAMPLES.md)
 - [Backend Services](docs/BACKEND_SERVICES.md)
-- [Migrating From Tiptap](docs/MIGRATING_FROM_TIPTAP.md)
+- [Migrating to Lexion](docs/MIGRATING.md)
 - [WProofreader](docs/WPROOFREADER.md)
 
 ## Working on This Repository
@@ -130,7 +130,7 @@ Community packages (MIT):
 | --- | --- |
 | [`@lexion-rte/core`](packages/core/README.md) | Headless editor: state, schema composition, commands, extensions, events |
 | [`@lexion-rte/starter-kit`](packages/starter-kit/README.md) | `StarterKit` and opt-in editing extensions |
-| [`@lexion-rte/tools`](packages/tools/README.md) | HTML, text, Markdown and Tiptap JSON conversion, browser and server |
+| [`@lexion-rte/tools`](packages/tools/README.md) | HTML, text, Markdown and camelCase JSON conversion, browser and server |
 | [`@lexion-rte/ui`](packages/ui/README.md) | Toolbar, bubble/floating menus, suggestion menu, drag handle |
 | [`@lexion-rte/web`](packages/web/README.md) | Plain DOM editor and the shared view controller |
 | [`react`](packages/react/README.md), [`vue`](packages/vue/README.md), [`vue2`](packages/vue2/README.md), [`angular`](packages/angular/README.md), [`svelte`](packages/svelte/README.md), [`solid`](packages/solid/README.md), [`astro`](packages/astro/README.md), [`next`](packages/next/README.md), [`nuxt`](packages/nuxt/README.md) | Framework adapters (`@lexion-rte/<name>`) |

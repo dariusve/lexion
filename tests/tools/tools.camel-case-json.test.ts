@@ -17,11 +17,17 @@ import {
   TextStyle
 } from "@lexion-rte/starter-kit";
 import {
+  fromCamelCaseJSON,
+  getCamelCaseJSON,
+  setCamelCaseJSON,
+  toCamelCaseJSON,
+  renderHTML,
+  camelCaseNodeNames,
   fromTiptapJSON,
   getTiptapJSON,
   setTiptapJSON,
-  toTiptapJSON,
-  renderHTML
+  tiptapNodeNames,
+  toTiptapJSON
 } from "@lexion-rte/tools";
 import { generateJSON } from "@lexion-rte/tools/server";
 
@@ -46,8 +52,8 @@ const text = (value: string, marks?: unknown[]) => ({
   ...(marks ? { marks } : {})
 });
 
-/** What Tiptap's StarterKit + common extensions produce from `editor.getJSON()`. */
-const tiptapDoc = {
+/** camelCase JSON as other ProseMirror-based editors store it, with common extensions. */
+const camelCaseDoc = {
   type: "doc",
   content: [
     {
@@ -151,9 +157,9 @@ const names = (json: unknown, found = new Set<string>()): Set<string> => {
   return found;
 };
 
-describe("fromTiptapJSON", () => {
-  test("renames Tiptap nodes, marks and attributes to Lexion names", () => {
-    const json = fromTiptapJSON(tiptapDoc);
+describe("fromCamelCaseJSON", () => {
+  test("renames camelCase nodes, marks and attributes to Lexion names", () => {
+    const json = fromCamelCaseJSON(camelCaseDoc);
     const found = names(json);
     for (const name of [
       "bullet_list",
@@ -184,14 +190,14 @@ describe("fromTiptapJSON", () => {
   });
 
   test("does not modify its input", () => {
-    const copy = structuredClone(tiptapDoc);
-    fromTiptapJSON(tiptapDoc);
-    expect(tiptapDoc).toEqual(copy);
+    const copy = structuredClone(camelCaseDoc);
+    fromCamelCaseJSON(camelCaseDoc);
+    expect(camelCaseDoc).toEqual(copy);
   });
 
   test("with a schema, drops attributes Lexion does not declare and loads into an editor", () => {
     const editor = new LexionEditor({ extensions });
-    const json = fromTiptapJSON(tiptapDoc, { schema: editor.schema });
+    const json = fromCamelCaseJSON(camelCaseDoc, { schema: editor.schema });
     const content = json["content"] as Record<string, unknown>[];
     expect(content[3]).toEqual(expect.objectContaining({ attrs: { order: 3 } }));
     expect(JSON.stringify(json)).not.toContain('"width"');
@@ -209,10 +215,10 @@ describe("fromTiptapJSON", () => {
     expect(html).toContain('<a href="https://lexion.dev"');
   });
 
-  test("setTiptapJSON loads into the editor; getTiptapJSON round-trips", () => {
+  test("setCamelCaseJSON loads into the editor; getCamelCaseJSON round-trips", () => {
     const editor = new LexionEditor({ extensions });
-    setTiptapJSON(editor, tiptapDoc);
-    const back = getTiptapJSON(editor);
+    setCamelCaseJSON(editor, camelCaseDoc);
+    const back = getCamelCaseJSON(editor);
     const found = names(back);
     expect(found).toContain("bulletList");
     expect(found).toContain("bold");
@@ -222,9 +228,9 @@ describe("fromTiptapJSON", () => {
     const content = back["content"] as Record<string, unknown>[];
     expect(content[3]).toEqual(expect.objectContaining({ attrs: { start: 3 } }));
 
-    // Lexion → Tiptap → Lexion keeps the document.
+    // Lexion → camelCase → Lexion keeps the document.
     const again = new LexionEditor({ extensions });
-    setTiptapJSON(again, back);
+    setCamelCaseJSON(again, back);
     expect(again.getJSON()).toEqual(editor.getJSON());
   });
 
@@ -234,7 +240,7 @@ describe("fromTiptapJSON", () => {
       spec: () => ({ group: "block", content: "text*", code: true, toDOM: () => ["pre", 0] })
     });
     const editor = new LexionEditor({ extensions: [StarterKit, CustomCodeBlock] });
-    const json = fromTiptapJSON(
+    const json = fromCamelCaseJSON(
       { type: "doc", content: [{ type: "codeBlock", content: [text("x")] }] },
       { schema: editor.schema }
     );
@@ -242,7 +248,7 @@ describe("fromTiptapJSON", () => {
   });
 
   test("custom name and attribute mappings", () => {
-    const tiptap = {
+    const stored = {
       type: "doc",
       content: [{ type: "callOut", attrs: { tone: "warn" }, content: [] }]
     };
@@ -250,25 +256,25 @@ describe("fromTiptapJSON", () => {
       nodes: { callOut: "callout" },
       attributes: { callout: { tone: "variant" } }
     };
-    const json = fromTiptapJSON(tiptap, options);
+    const json = fromCamelCaseJSON(stored, options);
     expect(json).toEqual({
       type: "doc",
       content: [{ type: "callout", attrs: { variant: "warn" }, content: [] }]
     });
-    expect(toTiptapJSON(json as JSONDocument, options)).toEqual(tiptap);
+    expect(toCamelCaseJSON(json as JSONDocument, options)).toEqual(stored);
   });
 
   test("leaves non-node values alone", () => {
-    expect(fromTiptapJSON(null)).toBeNull();
-    expect(fromTiptapJSON({ type: "doc", content: [42, { text: "x" }] })).toEqual({
+    expect(fromCamelCaseJSON(null)).toBeNull();
+    expect(fromCamelCaseJSON({ type: "doc", content: [42, { text: "x" }] })).toEqual({
       type: "doc",
       content: [42, { text: "x" }]
     });
   });
 });
 
-describe("Tiptap HTML", () => {
-  test("parses Tiptap's HTML output", () => {
+describe("stored HTML", () => {
+  test("parses HTML with task list data attributes", () => {
     const html =
       '<h2 style="text-align: center">T</h2><ol start="3"><li><p>a</p></li></ol>' +
       '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>done</p></div></li></ul>' +
@@ -286,5 +292,15 @@ describe("Tiptap HTML", () => {
     expect(content[1]?.["attrs"]).toMatchObject({ order: 3 });
     expect(JSON.stringify(content[2])).toContain('"checked":true');
     expect(content[3]?.["attrs"]).toMatchObject({ language: "ts" });
+  });
+});
+
+describe("names from before 0.3", () => {
+  test("are aliases of the camelCase functions", () => {
+    expect(fromTiptapJSON).toBe(fromCamelCaseJSON);
+    expect(toTiptapJSON).toBe(toCamelCaseJSON);
+    expect(setTiptapJSON).toBe(setCamelCaseJSON);
+    expect(getTiptapJSON).toBe(getCamelCaseJSON);
+    expect(tiptapNodeNames).toBe(camelCaseNodeNames);
   });
 });

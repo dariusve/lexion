@@ -496,7 +496,7 @@ const typeActive =
 
 /**
  * Indent, outdent, block quote, horizontal line, strikethrough, subscript and superscript
- * buttons, as CKEditor 5's toolbar has them. Marks and the block quote show as pressed.
+ * buttons. Marks and the block quote show as pressed.
  * Subscript and superscript need the starter-kit `Subscript` / `Superscript` marks, and
  * `indent: "block"` needs `BlockStyles`; a button whose command is missing is disabled.
  */

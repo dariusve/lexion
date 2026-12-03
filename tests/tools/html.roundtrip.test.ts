@@ -20,7 +20,7 @@ import {
   TextAlign,
   TextStyle,
   TextTransform,
-  ckeditorHighlightClasses,
+  markerHighlightClasses,
   namedFontSizes
 } from "@lexion-rte/starter-kit";
 import { fromHTML, generateHTML, toHTML } from "@lexion-rte/tools";
@@ -31,19 +31,19 @@ import {
 } from "@lexion-rte/tools/compare";
 import { createServerDocument, generateJSON } from "@lexion-rte/tools/server";
 
-// Round trip of CKEditor 5 output (see tests/fixtures/ckeditor5/README.md): parse each
+// Round trip of HTML saved by an existing editor (see tests/fixtures/roundtrip-html/README.md): parse each
 // fixture with Lexion, write it back, and compare with the original. Fixtures listed in
 // `knownGaps` are expected to fail until the feature lands; when one starts passing, the
 // test fails and asks for its entry to be removed.
 
 const fixturesDir = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../fixtures/ckeditor5"
+  "../fixtures/roundtrip-html"
 );
 
 const extensions = [
   // `trailingNode` adds an empty paragraph after a final heading or table while editing;
-  // CKEditor does not, so it is off here to compare content only.
+  // the fixtures do not have it, so it is off here to compare content only.
   StarterKit.configure({
     image: { allowBase64: true, dimensions: true, figure: true },
     italic: { tag: "i" },
@@ -62,11 +62,11 @@ const extensions = [
   FontFamily,
   FontSize.configure({ namedSizes: true }),
   TextTransform,
-  Highlight.configure({ classes: ckeditorHighlightClasses }),
+  Highlight.configure({ classes: markerHighlightClasses }),
   TextAlign,
   BlockStyles,
   ListStyles,
-  // As the fixtures' CKEditor build: allow everything, except event handlers (always
+  // As the editor that saved the fixtures: allow everything, except event handlers (always
   // dropped here anyway).
   HtmlSupport.configure({
     allow: [{ name: /.*/, attributes: true, classes: true, styles: true }],
@@ -84,9 +84,9 @@ const extensions = [
 ];
 
 const compareOptions: CompareHTMLOptions = {
-  // CKEditor's list item ids are random and carry no content.
+  // The fixtures' list item ids are random and carry no content.
   ignoreAttributes: ["data-list-item-id"],
-  // CKEditor nests one span per font feature; Lexion writes one `textStyle` span.
+  // The fixtures nest one span per font feature; Lexion writes one `textStyle` span.
   mergeNestedSpans: true
 };
 
@@ -138,7 +138,7 @@ const expectRoundTrip = (
   expect(result.equal, formatHTMLDifferences(result)).toBe(true);
 };
 
-describe("CKEditor 5 round trip", () => {
+describe("HTML round trip", () => {
   test("has fixtures, and every known gap names one", () => {
     expect(fixtures.length).toBeGreaterThan(0);
     expect(Object.keys(knownGaps).filter((name) => !fixtures.includes(name))).toEqual([]);

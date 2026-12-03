@@ -40,14 +40,14 @@ export interface ImageOptions extends HTMLAttributesOptions {
   readonly allowBase64: boolean;
   /**
    * Keep the image's size: `width` / `height` attributes, CSS `aspect-ratio`, and a resized
-   * CSS `width` / `height` (written with CKEditor's `image_resized` class). See
+   * CSS `width` / `height` (written with the `image_resized` class). See
    * `ImageDimensions`. Every value is validated when read and when written. Default `false`.
    */
   readonly dimensions: boolean;
   /**
    * Also add block images: `<figure class="image">` with an editable caption, a resized
    * width and an `image-style-*` placement (`ImageFigure`, `ImageFigureImage`,
-   * `ImageCaption`), as CKEditor 5 writes them. Default `false`.
+   * `ImageCaption`), the common HTML form of block images. Default `false`.
    */
   readonly figure: boolean;
   /**
@@ -390,7 +390,7 @@ export const Image = Node.create<ImageOptions>({
       createUploadPlugin({
         handlePaste: (view, event) => {
           // With HTML (Word, Excel, web pages), files are a picture of the copied content:
-          // paste the HTML instead, as CKEditor 5 does.
+          // paste the HTML instead.
           const data = event.clipboardData;
           if (typeof data?.getData === "function" && data.getData("text/html")) {
             return false;

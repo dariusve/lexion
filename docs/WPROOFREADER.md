@@ -90,7 +90,7 @@ The `@lexion-rte/wproofreader` extension ran the same checks, with the read-only
 | Errors in plain, bold, italic and colored text | All underlined; editor DOM and document unchanged; no transactions |
 | Accepting a suggestion | One transaction with one step; marks kept; caret after the word |
 | Undo after three replacements | Three undo steps, back to the original document exactly |
-| Word split across marks (`<strong>misp</strong>eled`) | Replaced word takes the first part's marks (`<strong>misspelled</strong>`), as in CKEditor 5 |
+| Word split across marks (`<strong>misp</strong>eled`) | Replaced word takes the first part's marks (`<strong>misspelled</strong>`) |
 | List item, blockquote | Replacements work |
 | Grammar (`He go to school`) | Flagged and replaced (`He goes to school`) |
 | Typing with checking on | Normal input transactions only; caret unaffected; new errors underlined |

@@ -171,7 +171,7 @@ describe("table properties panel", () => {
     });
   });
 
-  test("swatches fill a color field in CKEditor's table format", () => {
+  test("swatches fill a color field in the table color format", () => {
     const { editor, host } = setup([createTablePropertiesToolbarItem()]);
     cursorIn(editor, "a");
     button(host, "table-properties").click();

@@ -1,10 +1,10 @@
 import type { Node as DocNode } from "prosemirror-model";
 import { Extension, parseStyle, type EditorCommandContext } from "@lexion-rte/core";
 
-/** Bullet styles CKEditor 5's list properties offer. */
+/** Bullet styles offered by default (`list-style-type` values). */
 export const bulletListStyleTypes = ["disc", "circle", "square"] as const;
 
-/** Numbering styles CKEditor 5's list properties offer. */
+/** Numbering styles offered by default (`list-style-type` values). */
 export const orderedListStyleTypes = [
   "decimal",
   "decimal-leading-zero",
@@ -123,7 +123,7 @@ const setListAttribute = (
 };
 
 /**
- * List properties as CKEditor 5 writes them: `list-style-type` on `<ul>` / `<ol>`
+ * List properties as rich text editors commonly write them: `list-style-type` on `<ul>` / `<ol>`
  * (`listStyleType`; legacy `type` attributes are read too) and `reversed` on `<ol>`. The
  * start number is the ordered list's existing `order` attribute (`start`). Only the allowed
  * style keywords are kept.

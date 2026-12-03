@@ -7,6 +7,15 @@ import { renderHTML } from "./static-html.js";
 export { generateHTML, renderHTML } from "./static-html.js";
 export type { LexionHTMLHints } from "./html-hints.js";
 export {
+  camelCaseAttributeNames,
+  camelCaseMarkNames,
+  camelCaseNodeNames,
+  fromCamelCaseJSON,
+  getCamelCaseJSON,
+  setCamelCaseJSON,
+  toCamelCaseJSON,
+  type CamelCaseJSONOptions,
+  // Deprecated names.
   fromTiptapJSON,
   getTiptapJSON,
   setTiptapJSON,
@@ -15,7 +24,7 @@ export {
   tiptapNodeNames,
   toTiptapJSON,
   type TiptapJSONOptions
-} from "./tiptap.js";
+} from "./camel-case-json.js";
 
 export interface ToolsDOMContext {
   readonly document?: Document;

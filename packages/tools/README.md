@@ -18,7 +18,7 @@ Conversion utilities for Lexion editor documents.
 - `fromHTML(editor, html, context?)`
 - `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions)` / `setHTML(editor, html)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
-- `setTiptapJSON(editor, json)` / `getTiptapJSON(editor)` and `fromTiptapJSON` / `toTiptapJSON` (see [Tiptap JSON](#tiptap-json))
+- `setCamelCaseJSON(editor, json)` / `getCamelCaseJSON(editor)` and `fromCamelCaseJSON` / `toCamelCaseJSON` (see [camelCase JSON](#camelcase-json))
 - `compareHTML(expected, actual, options?)` / `normalizeHTML(html)` from `@lexion-rte/tools/compare`: HTML equivalence for round-trip tests (see [Comparing HTML](#comparing-html))
 
 ## Install
@@ -101,23 +101,29 @@ Node.create({ name: "callout", spec: () => ({ group: "block", content: "paragrap
 
 - Options: `nodes`, `marks`, `tightLists` (default `true`), `chunkSize` (large documents are serialized 200 top-level blocks at a time so the time stays linear; the output is the same).
 
-## Tiptap JSON
+## camelCase JSON
 
-Tiptap and Lexion JSON have the same shape; some type names differ (`bulletList` / `bullet_list`, `codeBlock` / `code_block`, `bold` / `strong`, `italic` / `em`, `orderedList.start` / `ordered_list.order`…).
+Many ProseMirror-based editors store JSON with the same shape as Lexion's but camelCase type names (`bulletList` / `bullet_list`, `codeBlock` / `code_block`, `bold` / `strong`, `italic` / `em`, `orderedList.start` / `ordered_list.order`…).
 
 ```ts
-import { fromTiptapJSON, getTiptapJSON, setTiptapJSON, toTiptapJSON } from "@lexion-rte/tools";
+import {
+  fromCamelCaseJSON,
+  getCamelCaseJSON,
+  setCamelCaseJSON,
+  toCamelCaseJSON
+} from "@lexion-rte/tools";
 
-setTiptapJSON(editor, tiptapJSON); // load a document saved by Tiptap
-getTiptapJSON(editor); // the document as Tiptap JSON
+setCamelCaseJSON(editor, storedJSON); // load a stored camelCase document
+getCamelCaseJSON(editor); // the document as camelCase JSON
 
-const json = fromTiptapJSON(tiptapJSON, { schema }); // without an editor
-toTiptapJSON(json);
+const json = fromCamelCaseJSON(storedJSON, { schema }); // without an editor
+toCamelCaseJSON(json);
 ```
 
-- With `schema` (`setTiptapJSON` passes the editor's), names the schema already has are kept and attributes Lexion does not declare (image `width`, link `target`…) are dropped.
-- Unknown types pass through. Options `nodes`, `marks` and `attributes` (keyed by the Lexion type) add renames; `toTiptapJSON` applies them in reverse. The defaults are exported as `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames`.
-- No DOM needed. See the [migration guide](../../docs/MIGRATING_FROM_TIPTAP.md) for the full mapping and API differences.
+- With `schema` (`setCamelCaseJSON` passes the editor's), names the schema already has are kept and attributes Lexion does not declare (image `width`, link `target`…) are dropped.
+- Unknown types pass through. Options `nodes`, `marks` and `attributes` (keyed by the Lexion type) add renames; `toCamelCaseJSON` applies them in reverse. The defaults are exported as `camelCaseNodeNames`, `camelCaseMarkNames`, `camelCaseAttributeNames`.
+- No DOM needed. See the [migration guide](../../docs/MIGRATING.md) for the full mapping and API differences.
+- Before 0.3 these were `fromTiptapJSON`, `toTiptapJSON`, `setTiptapJSON`, `getTiptapJSON`, `tiptapNodeNames`, `tiptapMarkNames`, `tiptapAttributeNames` and `TiptapJSONOptions`. The old names still work and will be removed before 1.0.
 
 ## Output hints in node specs
 
@@ -148,7 +154,7 @@ if (!result.equal) {
 }
 ```
 
-- Options: `ignoreAttributes` (names or patterns), `whitespace` (`"collapse"`, the default, or `"preserve"`), `mergeNestedSpans` (treat `<span style=a><span style=b>` as one span, as CKEditor writes one span per font feature), `maxDifferences` (default 50).
+- Options: `ignoreAttributes` (names or patterns), `whitespace` (`"collapse"`, the default, or `"preserve"`), `mergeNestedSpans` (treat `<span style=a><span style=b>` as one span, for editors that write one span per font feature), `maxDifferences` (default 50).
 - Each difference has a `kind` (`tag`, `attribute`, `class`, `style`, `text`, `missing`, `extra`), an XPath-like `path`, the attribute or property `name`, `expected` / `actual` values and a `message`.
 - `normalizeHTML(html, options?)` returns the canonical form (sorted attributes, expanded and sorted styles); equivalent strings normalize to the same text, so it is the thing to diff or snapshot. `expandStyle(style)` does the style part alone.
 - Expanded shorthands: `margin`, `padding`, `border`, `border-top|right|bottom|left`, `border-width|style|color` and a color-only `background`. Others (`font`, `list-style`…) are compared as written.

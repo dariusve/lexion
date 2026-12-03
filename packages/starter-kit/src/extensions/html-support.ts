@@ -14,8 +14,7 @@ import {
 export type HtmlMatchPattern = string | RegExp;
 
 /**
- * Which extra HTML an element may keep (in `allow`) or must lose (in `disallow`), as in
- * CKEditor 5's General HTML Support. `name` is the element name (any when left out);
+ * Which extra HTML an element may keep (in `allow`) or must lose (in `disallow`). `name` is the element name (any when left out);
  * `attributes`, `classes` and `styles` are `true` (all) or a list of names / patterns.
  */
 export interface HtmlSupportRule {
@@ -47,7 +46,7 @@ export interface HtmlSupportOptions {
    * keep them, so they are not written twice. Default `htmlSpanStylesHandledElsewhere`.
    */
   readonly spanStylesHandledElsewhere: readonly string[];
-  /** Span classes left to other extensions. Default CKEditor 5's named font sizes. */
+  /** Span classes left to other extensions. Default the named font sizes (`namedFontSizes`). */
   readonly spanClassesHandledElsewhere: readonly string[];
   /**
    * Keep `<div>` as an `html_div` block (`content: "block+"`) instead of dropping it.
@@ -442,8 +441,8 @@ const emptyOptions: HtmlSupportOptions = {
 };
 
 /**
- * Keeps extra attributes, classes and styles on the elements the schema knows, like
- * CKEditor 5's General HTML Support, as the `htmlAttributes` attribute
+ * Keeps extra attributes, classes and styles on the elements the schema knows, as the
+ * `htmlAttributes` attribute
  * (`{ attributes, classes, styles }`):
  *
  * ```ts

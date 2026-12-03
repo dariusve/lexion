@@ -15,7 +15,7 @@ import {
 } from "../extension-helpers.js";
 
 /**
- * Table alignment, as CKEditor 5 writes it: `left` / `right` wrap text around the table
+ * Table alignment: `left` / `right` wrap text around the table
  * (`table-style-align-left|right`), `blockLeft` / `blockRight` place it without wrapping
  * (`table-style-block-align-left|right`), `center` is `table-style-align-center`.
  */
@@ -195,7 +195,7 @@ const setTableFigureAttribute: CommandHandler = (context, name, value) => {
 };
 
 /**
- * `<figure class="table">` around a table, as CKEditor 5 writes tables: holds the table and
+ * `<figure class="table">` around a table, a common HTML form of tables: holds the table and
  * an optional `TableCaption`, and the table's `width`, `height` and `alignment` (see
  * `TableAlignment`). Use with `TableCaption`, or `TableKit.configure({ figure: true })`.
  * With it in the schema, `insertTable` inserts tables in a figure and `deleteTable` removes

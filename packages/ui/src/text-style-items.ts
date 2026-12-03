@@ -28,10 +28,10 @@ export interface LexionColorOption {
 }
 
 /**
- * CKEditor 5's default font color palette, written as CKEditor writes it
- * (`hsl(0,75%,60%)`), so picked colors match stored reports.
+ * The default font color palette, in the common `hsl(0,75%,60%)` format (no spaces), so
+ * picked colors match stored content.
  */
-export const ckeditorColorPalette: readonly LexionColorOption[] = [
+export const lexionColorPalette: readonly LexionColorOption[] = [
   { color: "hsl(0,0%,0%)", label: "Black" },
   { color: "hsl(0,0%,30%)", label: "Dim grey" },
   { color: "hsl(0,0%,60%)", label: "Grey" },
@@ -100,7 +100,7 @@ export interface ColorToolbarItemOptions {
   readonly id?: string;
   readonly state?: LexionToolbarItemState;
   readonly withLabel?: boolean;
-  /** Palette. Default `ckeditorColorPalette`. */
+  /** Palette. Default `lexionColorPalette`. */
   readonly colors?: readonly LexionColorOption[];
   /** Swatches per row. Default `5`. */
   readonly columns?: number;
@@ -126,7 +126,7 @@ export const createColorToolbarItem = (
   const attribute = background ? "backgroundColor" : "color";
   const setCommand = background ? "setBackgroundColor" : "setColor";
   const unsetCommand = background ? "unsetBackgroundColor" : "unsetColor";
-  const colors = options.colors ?? ckeditorColorPalette;
+  const colors = options.colors ?? lexionColorPalette;
   const columns = Math.max(1, Math.floor(options.columns ?? 5));
   return {
     id: options.id ?? (background ? "font-background-color" : "font-color"),
@@ -248,7 +248,7 @@ export interface LexionFontSizeOption {
   readonly label: string;
 }
 
-/** CKEditor 5's numeric font size preset (around "Default"). */
+/** The default numeric font sizes (around "Default"). */
 export const defaultFontSizes: readonly LexionFontSizeOption[] = [
   { value: "9px", label: "9" },
   { value: "11px", label: "11" },
