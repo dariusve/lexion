@@ -13,6 +13,9 @@ Lexion is a pnpm monorepo: a headless editor core, feature extensions, and thin 
                  @lexion-rte/web           LexionViewController + vanilla LexionWebEditor
                         ▲
    react ─ next   vue ─ nuxt   vue2   angular   svelte   solid   astro
+
+ Optional: @lexion-rte/image-tools (base64 images, RTF pictures)
+           @lexion-rte/wproofreader (WProofreader spell checking)
 ```
 
 ## Core Editor (`packages/core`)

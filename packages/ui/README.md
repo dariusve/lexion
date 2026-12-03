@@ -16,6 +16,8 @@ Framework-agnostic UI primitives for Lexion integrations.
 - `BubbleMenu` / `FloatingMenu`: show any element over a selection or next to an empty line (see [Bubble Menu and Floating Menu](#bubble-menu-and-floating-menu))
 - `createSuggestionMenu`: the popup for mentions, slash commands and other suggestions (see [Suggestion Menu](#suggestion-menu))
 - `DragHandle`: drag top-level blocks by a handle (see [Drag Handle](#drag-handle))
+- editing pickers and panels for the toolbar: link and image-from-URL popovers, font color, background color, font size and block format, insert table, table and cell properties, a table toolbar, an image toolbar with `ImageResize`, special characters, list properties and editing buttons (see [Popovers](#popovers))
+- a read-only mode for the toolbar (`readOnly`, `toolbar.setReadOnly()`)
 
 They are plain DOM, so they work with every adapter.
 

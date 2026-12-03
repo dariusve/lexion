@@ -18,6 +18,8 @@ Headless editor runtime for the Lexion platform.
 - the extension contract and factories (`Extension.create`, `Node.create`, `Mark.create`)
 - input rules, paste rules, node views and per-extension storage
 - JSON document input/output, validation and repair
+- a paste pipeline: `insertContent` and async `beforePaste` hooks (see [Paste](#paste))
+- safe inline CSS helpers for extensions that read or write `style` (see [Safe Inline CSS](#safe-inline-css))
 - status bar item aggregation for adapter UIs
 
 This package does not render UI by itself. Pair it with `@lexion-rte/starter-kit` and optionally an adapter package.
@@ -289,6 +291,24 @@ editor.on("pasteError", ({ error }) => console.error(error));
 - A hook that throws or rejects is skipped and reported with the `pasteError` event.
 - A paste with Shift held pastes plain text, and the hooks get `html: null`.
 - Pastes with only files (no HTML or text) are left to upload handlers. Without hooks, pastes are not touched.
+
+## Safe Inline CSS
+
+Pure string functions (no DOM or CSSOM), so browsers and servers give the same result. Use them in every extension that reads or writes a `style` attribute:
+
+```ts
+import { cssValueRules, sanitizeStyle, serializeStyle, type CssAllowlist } from "@lexion-rte/core";
+
+const cellStyles: CssAllowlist = {
+  "background-color": cssValueRules.color,
+  border: cssValueRules.border,
+  "vertical-align": cssValueRules.keywords("top", "middle", "bottom")
+};
+sanitizeStyle("border: 1px solid #000; position: fixed", cellStyles); // → { border: "1px solid #000" }
+serializeStyle({ border: "1px solid #000", padding: null }); // → "border: 1px solid #000"
+```
+
+`isSafeCssValue(value)` rejects values that could add declarations or load resources (`;`, braces, escapes, comments, `url()`, `var()`, `expression()`…). Also `parseStyle`, `isSafeCssDeclaration`, `splitCssTokens` and `mergeDOMOutputAttributes`. See [Package APIs](../../docs/PACKAGE_APIS.md) for the full list of value rules.
 
 ## Error Behavior
 

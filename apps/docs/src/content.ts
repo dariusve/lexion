@@ -7,7 +7,9 @@ import extensionsReference from "../../../docs/EXTENSIONS_REFERENCE.md?raw";
 import gettingStarted from "../../../docs/GETTING_STARTED.md?raw";
 import licensingModel from "../../../docs/LICENSING_MODEL.md?raw";
 import lexionOverview from "../../../docs/LEXION_OVERVIEW.md?raw";
+import migrating from "../../../docs/MIGRATING.md?raw";
 import packageApis from "../../../docs/PACKAGE_APIS.md?raw";
+import wproofreader from "../../../docs/WPROOFREADER.md?raw";
 
 export interface DocPage {
   readonly id: string;
@@ -90,7 +92,7 @@ export const pages: readonly DocPage[] = [
     id: "extensions-reference",
     title: "Extensions Reference",
     category: "Reference",
-    summary: "Canonical API reference for starter kit, AI, and collaboration extensions.",
+    summary: "Every starter-kit extension, option and command.",
     sourcePath: "/docs/EXTENSIONS_REFERENCE.md",
     markdown: extensionsReference
   },
@@ -101,6 +103,24 @@ export const pages: readonly DocPage[] = [
     summary: "Fastify API endpoints, payloads, and operational commands.",
     sourcePath: "/docs/BACKEND_SERVICES.md",
     markdown: backendServices
+  },
+  {
+    id: "migrating",
+    title: "Migrating to Lexion",
+    category: "Guides",
+    summary:
+      "Moving documents (camelCase JSON, HTML) and extensions from another ProseMirror-based editor.",
+    sourcePath: "/docs/MIGRATING.md",
+    markdown: migrating
+  },
+  {
+    id: "wproofreader",
+    title: "WProofreader",
+    category: "Guides",
+    summary:
+      "Spelling and grammar checking with WebSpellChecker's WProofreader: setup and test results.",
+    sourcePath: "/docs/WPROOFREADER.md",
+    markdown: wproofreader
   }
 ];
 
