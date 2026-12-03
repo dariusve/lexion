@@ -394,6 +394,10 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createLinkToolbarItem(options?)`: "Link" button (`Mod-k`) with a popover to add (`setLink` / `insertLink`), edit, open or remove (`unsetLink`) the link at the selection. Options: `id`, `state`, `withLabel`, `shortcut`, `labels`, `defaultProtocol`, `protocols`, `markName`. The starter-kit preset uses it unless `linkAttributes` is passed.
 - `createImageUrlToolbarItem(options?)`: image-from-URL popover (URL and text alternative) running `command` (default `"setImage"`) with `{ src, alt }`; only `http:`, `https:` and relative URLs.
 - `normalizeLinkHref(value, { defaultProtocol?, protocols? })`: typed text to a safe `href` or `null`.
+- `createColorToolbarItem({ type?, colors?, columns?, customColor?, labels?, ... })`: font color (or `type: "backgroundColor"`) popover with a palette (`ckeditorColorPalette`), "Remove color" and a hex field; arrow keys move between swatches.
+- `createFontSizeToolbarItem({ sizes?, labels?, ... })`: "Default" plus `defaultFontSizes` (9–21 px); the current size is checked and shown on the trigger.
+- `createBlockFormatToolbarItem({ formats?, labels?, ... })`: Paragraph / Heading 1–3 (`defaultBlockFormats`); choosing the current heading keeps it.
+- `isActive?: (state, args) => boolean` on items and dropdown options: their own pressed / checked check.
 - `lexionPopoverFormStyles`, `lexionFormClassNames`, `defaultLinkPopoverLabels`, `defaultImageUrlPopoverLabels`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
 - `active?: boolean` on dropdown options: rendered as `menuitemradio` with `aria-checked`; computed automatically for commands with an active check.

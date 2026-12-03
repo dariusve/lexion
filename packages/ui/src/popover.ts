@@ -202,7 +202,7 @@ export class LexionPopover {
 
   private getFocusable(): HTMLElement[] {
     return Array.from(this.popoverElement.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-      (element) => !element.closest("[hidden]")
+      (element) => element.tabIndex >= 0 && !element.closest("[hidden]")
     );
   }
 

@@ -54,6 +54,7 @@ export const createDropdownOptionFromInput = (
   ...(option.args !== undefined ? { args: [...option.args] } : {}),
   ...(option.onClick !== undefined ? { onClick: option.onClick } : {}),
   ...(option.active !== undefined ? { active: option.active } : {}),
+  ...(option.isActive !== undefined ? { isActive: option.isActive } : {}),
   state: normalizeState(option.state)
 });
 
@@ -89,6 +90,7 @@ export const createItemFromInput = (item: LexionToolbarItemInput): ToolbarItemRe
       : {}),
     ...(item.showActiveLabel !== undefined ? { showActiveLabel: item.showActiveLabel } : {}),
     ...(item.shortcut !== undefined ? { shortcut: item.shortcut } : {}),
+    ...(item.isActive !== undefined ? { isActive: item.isActive } : {}),
     ...(item.items !== undefined
       ? {
           items: (() => {
@@ -117,6 +119,7 @@ export const cloneItem = (item: ToolbarItemRecord | LexionToolbarItem): LexionTo
     : {}),
   ...(item.showActiveLabel !== undefined ? { showActiveLabel: item.showActiveLabel } : {}),
   ...(item.shortcut !== undefined ? { shortcut: item.shortcut } : {}),
+  ...(item.isActive !== undefined ? { isActive: item.isActive } : {}),
   ...(item.items !== undefined
     ? {
         items: item.items.map((option) => ({
@@ -128,6 +131,7 @@ export const cloneItem = (item: ToolbarItemRecord | LexionToolbarItem): LexionTo
           ...(option.args !== undefined ? { args: [...option.args] } : {}),
           ...(option.onClick !== undefined ? { onClick: option.onClick } : {}),
           ...(option.active !== undefined ? { active: option.active } : {}),
+          ...(option.isActive !== undefined ? { isActive: option.isActive } : {}),
           state: option.state
         }))
       }

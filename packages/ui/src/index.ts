@@ -26,6 +26,27 @@ export type {
 } from "./popover-items.js";
 export { formatShortcut, matchesShortcut, toAriaKeyShortcut } from "./shortcuts.js";
 export {
+  ckeditorColorPalette,
+  createBlockFormatToolbarItem,
+  createColorToolbarItem,
+  createFontSizeToolbarItem,
+  defaultBackgroundColorLabels,
+  defaultBlockFormats,
+  defaultFontSizes,
+  defaultTextColorLabels,
+  lexionColorPickerClassNames,
+  lexionColorPickerStyles
+} from "./text-style-items.js";
+export type {
+  BlockFormatToolbarItemOptions,
+  ColorPickerLabels,
+  ColorToolbarItemOptions,
+  FontSizeToolbarItemOptions,
+  LexionBlockFormatOption,
+  LexionColorOption,
+  LexionFontSizeOption
+} from "./text-style-items.js";
+export {
   LexionPopover,
   createPopover,
   lexionPopoverClassName,

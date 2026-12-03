@@ -296,7 +296,13 @@ export class LexionToolbar {
       }
     }
 
-    for (const key of ["popover", "enabledWhenReadOnly", "showActiveLabel", "shortcut"] as const) {
+    for (const key of [
+      "popover",
+      "enabledWhenReadOnly",
+      "showActiveLabel",
+      "shortcut",
+      "isActive"
+    ] as const) {
       if (!hasOwn(update, key)) {
         continue;
       }
@@ -478,7 +484,9 @@ export class LexionToolbar {
         if (item.state === "enabled" && cannotRun(item.command, item.args)) {
           disabled.add(item.id);
         }
-        const check = item.command !== undefined ? this.activeChecks[item.command] : undefined;
+        const check =
+          item.isActive ??
+          (item.command !== undefined ? this.activeChecks[item.command] : undefined);
         if (check && item.items === undefined && !this.manualActive.has(item.id)) {
           active.set(item.id, check(state, item.args ?? []));
         }
@@ -488,7 +496,8 @@ export class LexionToolbar {
             disabled.add(key);
           }
           const optionCheck =
-            option.command !== undefined ? this.activeChecks[option.command] : undefined;
+            option.isActive ??
+            (option.command !== undefined ? this.activeChecks[option.command] : undefined);
           if (optionCheck) {
             active.set(key, optionCheck(state, option.args ?? []));
           }
