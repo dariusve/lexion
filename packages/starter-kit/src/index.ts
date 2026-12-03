@@ -133,10 +133,17 @@ export {
   readImageDimensions
 } from "./extensions/image.js";
 export type { ImageAttributes, ImageDimensions, ImageOptions } from "./extensions/image.js";
-export { ImageCaption, ImageFigure, ImageFigureImage } from "./extensions/image-figure.js";
+export {
+  ImageCaption,
+  ImageFigure,
+  ImageFigureImage,
+  getImagePlacement,
+  getSelectedImage
+} from "./extensions/image-figure.js";
 export type {
   ImageFigureAttributes,
   ImageFigureImageOptions,
+  ImagePlacement,
   ImageStyle
 } from "./extensions/image-figure.js";
 export {

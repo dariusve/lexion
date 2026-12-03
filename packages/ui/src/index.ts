@@ -57,6 +57,15 @@ export type {
   TablePropertiesLabels,
   TablePropertiesToolbarItemOptions
 } from "./table-items.js";
+export {
+  ImageResize,
+  createImageToolbarItems,
+  defaultImageToolbarLabels,
+  imageMenuShouldShow,
+  lexionImageResizeClassNames,
+  lexionImageResizeStyles
+} from "./image-items.js";
+export type { ImageResizeOptions, ImageToolbarLabels, ImageToolbarOptions } from "./image-items.js";
 export type {
   BlockFormatToolbarItemOptions,
   ColorPickerLabels,

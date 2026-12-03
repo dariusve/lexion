@@ -92,6 +92,8 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `setLink` | `"setLink"` | `LinkAttributes` | Applies the link mark to the selection, or with an empty selection changes the whole link around the cursor. Returns `false` for an unsafe `href` (see `isSafeLinkHref`) or a cursor outside a link. |
 | `setTableAttributes` | `"setTableAttributes"` | `Partial<TableStyleAttributes>` | Sets style attributes of the table at the selection in one step (`null` removes). Needs `styles: true`. Returns `false` for unknown names or invalid values. |
 | `setCellAttributes` | `"setCellAttributes"` | `Partial<TableCellStyleAttributes>` | Same for the selected cells, or the cell at the cursor. |
+| `setImageStyle` | `"setImageStyle"` | `ImagePlacement` (`"inline"`, `ImageStyle` or `null`) | Places the selected image, converting between an inline image and an image figure. Needs `figure: true` for block placements. |
+| `setImageAttributes` | `"setImageAttributes"` | `{ alt?, title? }` | Sets the selected image's text alternative or title (`null` removes). |
 | `insertLink` | `"insertLink"` | `InsertLinkAttributes` (`href`, `title?`, `text?`) | Replaces the selection with linked `text` (default: the `href`). Returns `false` for an unsafe `href` or where links are not allowed. |
 | `unsetLink` | `"unsetLink"` | none | Removes the link around the cursor (empty selection) or the links in the selection. Returns `false` when there is none. |
 | `insertHorizontalRule` | `"insertHorizontalRule"` | none | Inserts `horizontal_rule` node at selection. |
