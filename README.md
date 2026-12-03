@@ -54,6 +54,7 @@ Other frameworks follow the same pattern; see [Getting Started](docs/GETTING_STA
 - [Adapter Examples](docs/ADAPTER_EXAMPLES.md)
 - [Backend Services](docs/BACKEND_SERVICES.md)
 - [Migrating From Tiptap](docs/MIGRATING_FROM_TIPTAP.md)
+- [WProofreader](docs/WPROOFREADER.md)
 
 ## Working on This Repository
 Requires Node.js 22 (see `.nvmrc`; `>=20` is supported) and pnpm 9.15 (`corepack enable`).
