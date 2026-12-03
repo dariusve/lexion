@@ -18,6 +18,7 @@ import {
   sanitizeIconClass
 } from "./items.js";
 import { LexionPopover } from "./popover.js";
+import { matchesShortcut } from "./shortcuts.js";
 import type {
   LexionToolbarActionContext,
   LexionToolbarActiveCheck,
@@ -295,7 +296,7 @@ export class LexionToolbar {
       }
     }
 
-    for (const key of ["popover", "enabledWhenReadOnly", "showActiveLabel"] as const) {
+    for (const key of ["popover", "enabledWhenReadOnly", "showActiveLabel", "shortcut"] as const) {
       if (!hasOwn(update, key)) {
         continue;
       }
@@ -988,8 +989,39 @@ export class LexionToolbar {
     }
     if (event.key === "Escape") {
       this.closeDropdownMenus();
+      return;
     }
+    this.handleShortcut(event);
   };
+
+  /** Runs the item whose `shortcut` matches a key pressed in the editor. */
+  private handleShortcut(event: KeyboardEvent): void {
+    if (event.defaultPrevented || !(event.ctrlKey || event.metaKey || event.altKey)) {
+      return;
+    }
+    const source = this.stateSource;
+    const target = event.target;
+    const editorElement = source && source.isDestroyed !== true ? source.view?.dom : undefined;
+    if (!editorElement || !(target instanceof Node) || !editorElement.contains(target)) {
+      return;
+    }
+    const configured = this.items.find(
+      (entry) => entry.shortcut !== undefined && matchesShortcut(event, entry.shortcut)
+    );
+    if (!configured) {
+      return;
+    }
+    event.preventDefault();
+    const item = this.toRenderedItem(configured);
+    if (item.state !== "enabled") {
+      return;
+    }
+    if (item.popover !== undefined) {
+      this.showPopover(item);
+    } else if (item.items === undefined) {
+      this.executeItem(item, new MouseEvent("click"));
+    }
+  }
 
   private assertNotDestroyed(): void {
     if (this.destroyed) {

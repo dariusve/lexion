@@ -19,6 +19,8 @@ export interface LexionToolbarStateSource {
   readonly isDestroyed?: boolean;
   readonly can: (command: string, ...args: readonly unknown[]) => boolean;
   readonly subscribe: (listener: () => void) => () => void;
+  /** The mounted view, used to scope item shortcuts to the editor. */
+  readonly view?: { readonly dom: Element } | null;
 }
 
 export type LexionToolbarEditor = Pick<LexionEditor, "execute"> & {
@@ -107,6 +109,12 @@ export interface LexionToolbarItemInput {
   readonly enabledWhenReadOnly?: boolean;
   /** Dropdowns only: show the label of the active option on the trigger (e.g. "Heading 1"). */
   readonly showActiveLabel?: boolean;
+  /**
+   * Keyboard shortcut that triggers the item while focus is in the editor, in ProseMirror
+   * notation (`"Mod-k"`: Cmd on Apple platforms, Ctrl elsewhere). Shown in the tooltip and
+   * exposed as `aria-keyshortcuts`. Needs an editor with a mounted view.
+   */
+  readonly shortcut?: string;
 }
 
 export interface LexionToolbarDropdownOptionInput {
@@ -141,6 +149,7 @@ export interface LexionToolbarItem {
   readonly popover?: LexionToolbarPopoverFactory;
   readonly enabledWhenReadOnly?: boolean;
   readonly showActiveLabel?: boolean;
+  readonly shortcut?: string;
 }
 
 export interface LexionToolbarDropdownOption {
@@ -174,6 +183,7 @@ export interface LexionToolbarItemUpdate {
   readonly popover?: LexionToolbarPopoverFactory | null;
   readonly enabledWhenReadOnly?: boolean | null;
   readonly showActiveLabel?: boolean | null;
+  readonly shortcut?: string | null;
 }
 
 export interface LexionToolbarOptions {
@@ -221,6 +231,10 @@ export interface LexionToolbarStyleInjectionOptions {
 export interface LexionStarterKitToolbarPresetOptions {
   readonly state?: LexionToolbarItemState;
   readonly withLabels?: boolean;
+  /**
+   * Fixed attributes for "Set Link" / "Unset Link" buttons. Without it the preset has one
+   * "Link" button that opens the link popover (`createLinkToolbarItem`, `Mod-k`).
+   */
   readonly linkAttributes?: Readonly<Record<string, unknown>>;
 }
 

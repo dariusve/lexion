@@ -1,5 +1,6 @@
 import { STATE_CLASS_NAMES, lexionToolbarAppearance } from "./appearance.js";
 import { lexionToolbarIcons } from "./icons.js";
+import { formatShortcut, toAriaKeyShortcut } from "./shortcuts.js";
 import type {
   LexionToolbarDropdownOption,
   LexionToolbarItemState,
@@ -91,7 +92,13 @@ export const createButtonElement = (
   button.setAttribute(lexionToolbarAppearance.itemIdAttribute, item.id);
   const tooltipText = item.title ?? item.label ?? item.id;
   button.setAttribute("aria-label", tooltipText);
-  button.setAttribute(lexionToolbarAppearance.tooltipAttribute, tooltipText);
+  button.setAttribute(
+    lexionToolbarAppearance.tooltipAttribute,
+    item.shortcut !== undefined ? `${tooltipText} (${formatShortcut(item.shortcut)})` : tooltipText
+  );
+  if (item.shortcut !== undefined) {
+    button.setAttribute("aria-keyshortcuts", toAriaKeyShortcut(item.shortcut));
+  }
 
   button.appendChild(createIconElement(documentNode, item.iconClass, render.svgIcons));
 

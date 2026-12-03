@@ -90,7 +90,7 @@ const toolbar = createLexionToolbar({
 
 // Example state changes
 toolbar.disableItem("redo");
-toolbar.hideItem("unset-link");
+toolbar.hideItem("link");
 ```
 
 ## Example 3: Group Buttons in a Dropdown
@@ -125,8 +125,7 @@ function applyToolbarPolicy(toolbar: LexionToolbar, canEdit: boolean, canLink: b
   toolbar.setItemStates({
     bold: canEdit ? "enabled" : "disabled",
     italic: canEdit ? "enabled" : "disabled",
-    "set-link": canLink ? "enabled" : "hidden",
-    "unset-link": canLink ? "enabled" : "hidden"
+    link: canLink ? "enabled" : "hidden"
   });
 }
 ```
@@ -319,6 +318,7 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 - `showActiveLabel?: boolean` on dropdowns: the trigger shows the checked option's label (for example "Heading 1"), and its accessible name becomes "Block format: Heading 1".
 - `popover?: (context) => { element, label?, initialFocus?, className?, align?, onClose? }`: the button opens a popover instead of running a command (see [Popovers](#popovers))
 - `enabledWhenReadOnly?: boolean`: keep the item usable while the toolbar is read-only
+- `shortcut?: string`: a shortcut in ProseMirror notation (`"Mod-k"`) that triggers the item while focus is in the editor; shown in the tooltip and as `aria-keyshortcuts`
 
 ### `LexionToolbarItemState`
 
@@ -396,6 +396,28 @@ An item with `popover` opens an accessible popover anchored to its button: `role
 ```
 
 The popover stays open while the editor updates, and closes when its item is removed, disabled or the toolbar becomes read-only. `LexionPopover` / `createPopover({ anchor, content, label, ... })` is the same primitive for use outside the toolbar; `anchor` may be a function, for anchors that are re-rendered.
+
+### Link and image popovers
+
+```ts
+import { createImageUrlToolbarItem, createLinkToolbarItem } from "@lexion-rte/ui";
+
+createLexionToolbar({
+  element,
+  editor,
+  items: [createLinkToolbarItem(), createImageUrlToolbarItem()]
+});
+```
+
+`createLinkToolbarItem(options?)` is a "Link" button (`Mod-k`) whose popover adds, edits, opens or removes the link at the selection:
+
+- A selection is linked (`setLink`). A cursor in a link edits the whole link and also offers "Open link" (new tab, `noopener`) and "Remove link" (`unsetLink`). A cursor outside a link asks for the text too and inserts it (`insertLink`).
+- Typed addresses are normalized with `normalizeLinkHref`: `example.com` gets `defaultProtocol` (default `"https"`), `name@example.com` gets `mailto:`. Anything outside `protocols` (default: the `Link` extension's) is refused with an error announced to screen readers.
+- Options: `id` (default `"link"`), `state`, `withLabel`, `shortcut` (`null` for none), `labels` (translations), `defaultProtocol`, `protocols`, `markName`.
+
+`createImageUrlToolbarItem(options?)` asks for an image URL and a text alternative and runs `command` (default `"setImage"`; use `"insertImageFigure"` for block images) with `{ src, alt }`. Only `http:`, `https:` and relative URLs pass (`isSafeImageSrc`); the `Image` extension checks again.
+
+`createStarterKitToolbarItems()` now includes the link popover as its `link` item. Pass `linkAttributes` to get the earlier fixed "Set Link" / "Unset Link" buttons instead.
 
 ### Icons
 

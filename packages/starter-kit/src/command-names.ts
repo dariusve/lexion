@@ -1,4 +1,4 @@
-import type { HeadingAttributes, LinkAttributes } from "./types.js";
+import type { HeadingAttributes, InsertLinkAttributes, LinkAttributes } from "./types.js";
 
 export const starterKitCommandNames = {
   setParagraph: "setParagraph",
@@ -16,6 +16,7 @@ export const starterKitCommandNames = {
   sinkListItem: "sinkListItem",
   setLink: "setLink",
   unsetLink: "unsetLink",
+  insertLink: "insertLink",
   insertHorizontalRule: "insertHorizontalRule",
   insertHardBreak: "insertHardBreak",
   undo: "undo",
@@ -40,6 +41,7 @@ declare module "@lexion-rte/core" {
     sinkListItem: [];
     setLink: [attributes: LinkAttributes];
     unsetLink: [];
+    insertLink: [attributes: InsertLinkAttributes];
     insertHorizontalRule: [];
     insertHardBreak: [];
     undo: [];

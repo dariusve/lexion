@@ -22,7 +22,7 @@ export const mount = (host: HTMLElement): Demo => {
     element: bubble,
     editor: demo.editor,
     items: createStarterKitToolbarItems({ withLabels: false }).filter((item) =>
-      ["bold", "italic", "strike", "code", "set-link"].includes(item.id)
+      ["bold", "italic", "strike", "code", "link"].includes(item.id)
     )
   });
   const floating = document.createElement("div");

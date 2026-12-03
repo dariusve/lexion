@@ -9,6 +9,23 @@ export {
 export { injectLexionToolbarStyles, lexionToolbarStyles } from "./styles.js";
 export { LexionToolbar, createLexionToolbar } from "./toolbar.js";
 export {
+  createImageUrlToolbarItem,
+  createLinkToolbarItem,
+  defaultImageUrlPopoverLabels,
+  defaultLinkPopoverLabels,
+  lexionFormClassNames,
+  lexionPopoverFormStyles,
+  normalizeLinkHref
+} from "./popover-items.js";
+export type {
+  ImageUrlPopoverLabels,
+  ImageUrlToolbarItemOptions,
+  LinkPopoverLabels,
+  LinkToolbarItemOptions,
+  NormalizeLinkHrefOptions
+} from "./popover-items.js";
+export { formatShortcut, matchesShortcut, toAriaKeyShortcut } from "./shortcuts.js";
+export {
   LexionPopover,
   createPopover,
   lexionPopoverClassName,
