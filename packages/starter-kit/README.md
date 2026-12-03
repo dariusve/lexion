@@ -13,7 +13,8 @@ Community starter-kit extensions for Lexion.
 `@lexion-rte/starter-kit` ships:
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), `CodeBlockHighlight`, tables, task lists, `Mention`, `SlashCommands`, `CharacterCount`, `Typography` and `Focus`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography` and `Focus`
+- block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
 
@@ -155,7 +156,8 @@ Separate extensions (not in `StarterKit`):
 
 ```ts
 import {
-  Color, FontFamily, FontSize, Highlight, StarterKit, Subscript, Superscript, TextAlign, TextStyle
+  BackgroundColor, Color, FontFamily, FontSize, Highlight, StarterKit, Subscript, Superscript, TextAlign,
+  TextStyle, TextTransform
 } from "@lexion-rte/starter-kit";
 
 new LexionEditor({
@@ -173,10 +175,14 @@ editor.isActive("textStyle", { color: "#e11d48" });
 | `TextStyle` | `removeEmptyTextStyle` | `<span style>` mark carrying the attributes below. Required by `Color`, `FontFamily`, `FontSize`. Only spans setting one of `styleProperties` (default `color`, `font-family`, `font-size`) are parsed as `textStyle`. |
 | `Color` | `setColor(color)`, `unsetColor()` | |
 | `FontFamily` | `setFontFamily(family)`, `unsetFontFamily()` | |
-| `FontSize` | `setFontSize(size)`, `unsetFontSize()` | |
-| `Highlight` | `setHighlight({ color? })`, `toggleHighlight({ color? })`, `unsetHighlight()` | `<mark>`; `Mod-Shift-h`; `==text==` typed or pasted. `multicolor: true` stores a `color` per highlight. |
+| `FontSize` | `setFontSize(size)`, `unsetFontSize()` | `namedSizes: true` keeps the `text-tiny` / `text-small` / `text-big` / `text-huge` classes (`namedFontSizes`) as named sizes. |
+| `BackgroundColor` | `setBackgroundColor(color)`, `unsetBackgroundColor()` | Colors only. Add `background-color` to `TextStyle`'s `styleProperties`. |
+| `TextTransform` | `setTextTransform(value)`, `unsetTextTransform()` | `uppercase`, `lowercase`, `capitalize`, `none`. Add `text-transform` to `TextStyle`'s `styleProperties`. |
+| `Highlight` | `setHighlight({ color? })`, `toggleHighlight({ color? })`, `unsetHighlight()` | `<mark>`; `Mod-Shift-h`; `==text==` typed or pasted. `multicolor: true` stores a `color` per highlight. `classes` keeps highlight classes (`<mark class="marker-yellow">`) with their colors (`markerHighlightClasses` has the common markers and pens); `classStyles: true` also writes those colors inline, for renderers without the class CSS. |
 | `TextAlign` | `setTextAlign("left" \| "center" \| "right" \| "justify")`, `unsetTextAlign()` | Paragraphs and headings (`types` option); `Mod-Shift-l` / `e` / `r` / `j`. |
 | `Subscript` / `Superscript` | `toggleSubscript()` / `toggleSuperscript()` | `<sub>` / `<sup>`, exclude each other; `Mod-,` / `Mod-.`. |
+
+`TextStyle` also has `classes` (classes that make a `<span>` a `textStyle`, such as the named font sizes) and `fontTag: true` (read legacy `<font color size face>`). Nested spans take the styles of the spans they sit in, so outer styles are not lost.
 
 With a cursor, the style applies to the next typed text; unsetting the last style removes the span. Style values are checked with `isSafeCssValue` everywhere (commands, JSON, pasted HTML, rendering): values containing `;`, braces, escapes, comments, `url(`, `var(` or similar functions are rejected, so stored content cannot add other CSS declarations. `isSafeCssValue` comes from `@lexion-rte/core`, which also has `sanitizeStyle` and per-property allowlists.
 
@@ -208,6 +214,32 @@ StarterKit.configure({
 - Pictures over `maxWordImageBytes` (5 MB) are dropped. A failed upload calls `onUploadError` and drops that image.
 - `replaceWordImages(html, rtf, options)` does the same on its own.
 - When the clipboard has HTML, pasted files (the picture of the copied content that Word and Excel add) are not uploaded: the HTML is pasted.
+
+## Block Styles, List Styles and HTML Support
+
+Three opt-in extensions (not in `StarterKit`) keep formatting that documents from other editors carry. They are off unless added, and every value is validated when read and again when written.
+
+```ts
+import { BlockStyles, HtmlSupport, ListStyles, StarterKit } from "@lexion-rte/starter-kit";
+
+new LexionEditor({
+  extensions: [
+    StarterKit.configure({ listItem: { bareParagraphs: true } }),
+    BlockStyles.configure({ classes: ["note"], indentStep: "40px" }),
+    ListStyles,
+    HtmlSupport.configure({ allow: [{ name: /^(p|span|td)$/, classes: true, styles: ["color"] }] })
+  ]
+});
+
+editor.commands.indent(); // nests a list item, or moves the block 40px
+editor.commands.setLineHeight("1.5");
+```
+
+- **`BlockStyles`**: on paragraphs, headings, blockquotes and list items (`types`), keeps `margin-left` as `indent`, `line-height` as `lineHeight`, and allowlisted classes (`classes`, none by default) as `blockClass`. Commands `indent()` / `outdent()` (in a list item they nest or un-nest it, per `listItemTypes`; elsewhere they move the blocks by `indentStep`, default `"40px"`; a value in another unit becomes one step on indent and none on outdent), `setBlockIndent(value)`, `setLineHeight(value)` and `toggleBlockClass(name)`.
+- **`ListStyles`**: keeps `list-style-type` on `<ul>` / `<ol>` as `listStyleType` (legacy `type` attributes are read too; only `bulletListStyleTypes` / `orderedListStyleTypes` are kept unless configured) and `reversed` on `<ol>`. The start number stays `order`. `ListItem`'s `bareParagraphs` (`StarterKit.configure({ listItem: { bareParagraphs: true } })`) writes `<li>text</li>` without the `<p>`. `createListPropertiesToolbarItem` in `@lexion-rte/ui` is the panel.
+- **`HtmlSupport`**: keeps extra attributes, classes and styles on known elements as `htmlAttributes` (`{ attributes, classes, styles }`). Nothing is kept until `allow` rules say so, and `disallow` always wins. Event handlers and URL attributes are always dropped, styles must pass `isSafeCssValue` and `styleAllowlist` (default `defaultHtmlStyleAllowlist`), and what a node or another extension already writes is not stored twice. `span` (default `true`) adds an `htmlSpan` mark for `<span>`; `div` (default `false`) an `html_div` block.
+
+The same extensions must be installed wherever the documents are read (editors and servers), or their attributes are dropped. See the [Extensions Reference](../../docs/EXTENSIONS_REFERENCE.md) for every option.
 
 ## Character Count, Typography and Focus
 
@@ -279,6 +311,9 @@ editor.commands.uploadImage(fileInput.files[0]); // e.g. from an <input type="fi
 - **Safe sources**: `src` must pass `isSafeImageSrc(src, { allowBase64 })`: a relative or `http(s):` URL, or with `allowBase64: true` a base64 `data:image/png|jpeg|gif|webp|avif|bmp` URL (never SVG). `setImage` refuses others, parsed or pasted `<img>`s with an unsafe `src` are dropped, and an unsafe `src` from JSON is never written to the DOM.
 - **Uploads**: each pasted or dropped file whose type matches `allowedMimeTypes` (default `["image/*"]`) gets a placeholder (`<span class="lexion-image-uploading" data-uploading="name.png">`) at the paste or drop position. When `upload(file)` resolves, the image replaces it in one undo step; files dropped together keep their order. When it rejects or resolves to an unsafe URL, the placeholder is removed and `onUploadError(error, file)` is called. If the text around a placeholder is deleted meanwhile, the image is not inserted. Without `upload`, files are left to the browser and `uploadImage` returns `false`; it also needs a mounted view.
 - **Options**: `inline` (`true`; `false` makes images blocks), `allowBase64` (`false`), `upload` (`null`), `allowedMimeTypes`, `onUploadError`, `wordImages` (`true`, see [Word images](#word-images)), `maxWordImageBytes` (5 MB), `HTMLAttributes`. Use `StarterKit.configure({ image: false })` with `Image.configure(…)` to register it separately.
+- **Sizes** (`dimensions: true`, off by default): keeps `<img>` `width` / `height`, CSS `aspect-ratio` and a resized CSS `width` / `height` (written with the `image_resized` class). Values are validated when read and written.
+- **Block images** (`figure: true`, off by default): `<figure class="image">` becomes an `image_figure` node holding the image (`image_figure_image`) and an optional editable caption (`image_caption`, `<figcaption>`), with the figure's resized `width` and a placement (`imageStyle`: `side`, `alignLeft`, `alignRight`, `alignCenter`, `blockLeft`, `blockRight`, written as `image-style-*` classes). Commands: `insertImageFigure(attrs)`, `toggleImageCaption()`, `setImageFigureAttribute("width" | "imageStyle", value)`.
+- **Image toolbar commands**: `setImageStyle(placement)` (`"inline"`, an `ImageStyle`, or `null` for a centered block; it converts between inline images and figures and keeps the image selected) and `setImageAttributes({ alt?, title? })`. `getImagePlacement(state)` and `getSelectedImage(state)` read the selected image. `createImageToolbarItems()` and `ImageResize` in `@lexion-rte/ui` use them.
 - The default `@lexion-rte/web` stylesheet keeps images within the editor width, outlines a selected image and animates the upload placeholder (`--lexion-image-uploading-color`).
 
 ## Tables
@@ -325,6 +360,7 @@ editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
   - `bareCellParagraphs`: a cell holding one paragraph without attributes is written as `<td>text</td>` instead of `<td><p>text</p></td>`. Both are read.
   - `columnWidths`: `<colgroup>` widths (`<col style="width: 30%">`, px or %, `span` repeated) are kept as the table's `columnWidths` and written back with the `ck-table-resized` class (`resizedTableClass`), which common content stylesheets use for fixed column widths. The editing view applies them to columns that column resizing has not given a width.
   - `figure` (`TableKit` only, or add `TableFigure` and `TableCaption`): `<figure class="table">` becomes a `table_figure` node holding the table and an optional editable `table_caption` (`<figcaption>`), with `width`, `height` and `alignment` (`left` / `right` wrap text, `center`, `blockLeft` / `blockRight` do not; written as `table-style-align-*` / `table-style-block-align-*` classes, and read from legacy `float` too). Tables without a figure in the HTML stay without one. With figures in the schema, `insertTable` inserts tables in a figure and `deleteTable` (also `Backspace` with every cell selected) removes the figure and caption. Commands: `toggleTableCaption()` (wraps the table in a figure if needed, puts the cursor in the new caption) and `setTableFigureAttribute(name, value)` (`width`, `height`, `alignment`; `null` clears; works with the cursor in the table or caption, or the table or figure selected). A `<caption>` inside `<table>` is not read as a caption yet.
+  - `setTableAttributes(attrs)` and `setCellAttributes(attrs)` (with `styles`) set several style attributes of the table at the selection, or of every selected cell, in one undo step (`null` removes one). They refuse unknown names and values the style writer would not write. `@lexion-rte/ui`'s table and cell properties panels use them.
   - The options must match in every editor and server that reads the same documents: style attributes in JSON are rejected by a schema without `styles`.
   - The HTML options are output hints (`lexionHTML` in the node specs) followed by `toHTML`, `renderHTML` and `generateHTML` from `@lexion-rte/tools`. With `styles` and `resizable`, the editing view shows table styles except `width` (column resizing sets it).
 - The default `@lexion-rte/web` stylesheet draws borders, header cells, the selected-cell overlay and the resize handle (`--lexion-table-border-color`, `--lexion-table-header-background`, `--lexion-table-selected-cell-background`, `--lexion-table-resize-handle-color`). `@lexion-rte/ui` has a "Table" toolbar dropdown: `createTableToolbarItems()`.
@@ -378,7 +414,11 @@ new LexionEditor({
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
-- `Placeholder`, `TextStyle`, `Color`, `FontFamily`, `FontSize`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`, `isSafeCssValue(value)`
+- `Placeholder`, `TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`, `namedFontSizes`, `markerHighlightClasses`, `isSafeCssValue(value)`
+- `BlockStyles`, `blockIndentOf(value)`, `lineHeightOf(value)`, `nextBlockIndent(current, step, direction)`
+- `ListStyles`, `bulletListStyleTypes`, `orderedListStyleTypes`
+- `HtmlSupport`, `defaultHtmlStyleAllowlist`, `htmlSpanStylesHandledElsewhere`
+- From `@lexion-rte/starter-kit/special-characters`: `SpecialCharacters`, `specialCharacterCategories`, `searchSpecialCharacters(categories, query)`, `isInsertableCharacter(text)`
 - `TaskList`, `TaskItem`, `taskCheckboxLabel`
 - `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
 - `starterKitNodeSpecs`, `starterKitMarkSpecs`
@@ -390,8 +430,9 @@ new LexionEditor({
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`
 - `replaceWordImages(html, rtf, options?)`, `hasLocalImages(html)`, `WordImagesOptions`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
-- `Table`, `TableRow`, `TableHeader`, `TableCell`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`
+- `Table`, `TableRow`, `TableHeader`, `TableCell`, `TableKit`, `TableFigure`, `TableCaption`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`, `createTableNodeSpecs(options?)`, `readTableStyles(style, cell)`, `writeTableStyles(attrs)`, `resizedTableClass`
 - `isSafeImageSrc(src, { allowBase64 }?)`, `imageNodeSpec`, `createImageNodeSpec({ inline, allowBase64 })`
+- `ImageFigure`, `ImageFigureImage`, `ImageCaption`, `getImagePlacement(state)`, `getSelectedImage(state)`, `imageDimensionsOf(attrs)`, `readImageDimensions(img)`, `imageDimensionAttributes(attrs)`
 - `isSafeLinkHref(href, allowedProtocols?)`, `defaultAllowedLinkProtocols`, `linkMarkSpec`, `createLinkMarkSpec(protocols?)`
 - `matchUrl(text)` (the URL at the start of `text`, or `null`), `urlToHref(url, defaultProtocol?)` (adds the protocol to `www.` URLs), `urlPattern`: the URL detection used by autolink and paste
 - `markdownMarkPatterns`: the Markdown mark syntax patterns by mark name (`strong`, `em`, `code`, `strike`), used by the input and paste rules
@@ -400,6 +441,8 @@ new LexionEditor({
 ## Command Notes
 
 - `toggleHeading(level)` and `toggleCodeBlock()` really toggle: when every selected textblock already has that type (and level), they turn back into paragraphs; otherwise they all get it.
+- `setLink({ href, title? })` links the selection; with an empty selection inside a link it changes the whole link, and with a cursor outside a link it returns `false`.
+- `insertLink({ href, title?, text? })` replaces the selection with linked text (default: the `href`), keeping the formatting at the cursor; typing after it does not extend the link.
 - `unsetLink()` with the cursor inside a link removes the whole link. It returns `false` when there is no link to remove.
 - All commands work with `editor.can()` and are typed (`LexionCommands`), so `editor.execute("toggleHeading", "2")` is a type error.
 
@@ -527,7 +570,8 @@ The delimiters are removed and the mark does not continue into the next typed te
 | `wrapOrderedList` | none | Wraps the current selection in an ordered list. | Creates numbered list structure from the active block. |
 | `liftListItem` | none | Moves the current list item one level out. | Most useful when the cursor is already inside a list item. |
 | `sinkListItem` | none | Moves the current list item one level deeper. | Most useful when the cursor is already inside a list item. |
-| `setLink` | `{ href: string; title?: string \| null }` | Applies a link mark to the current selection. | Returns `false` if the selection is empty or the payload is invalid. |
+| `setLink` | `{ href: string; title?: string \| null }` | Links the selection, or with an empty selection changes the whole link around the cursor. | Returns `false` for an unsafe `href` or a cursor outside a link. |
+| `insertLink` | `{ href: string; title?: string \| null; text?: string }` | Replaces the selection with linked text (default: the `href`). | Returns `false` for an unsafe `href`. |
 | `unsetLink` | none | Removes the link mark from the current selection range. | Works on the selected text range. |
 | `insertHorizontalRule` | none | Inserts a horizontal rule at the current selection. | Useful for section breaks. |
 | `insertHardBreak` | none | Inserts a hard line break. | Useful inside paragraphs or list items. |
@@ -582,7 +626,7 @@ const editor = new LexionEditor({
 editor.execute(starterKitCommandNames.toggleHeading, 2);
 ```
 
-`setLink` expects a non-empty selection and a link payload:
+`setLink` links the selection (or, with the cursor in a link, changes that link):
 
 ```ts
 editor.execute(starterKitCommandNames.setLink, {

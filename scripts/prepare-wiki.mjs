@@ -28,6 +28,7 @@ const pageMap = new Map([
   ["ADAPTER_EXAMPLES.md", "Adapter-Examples.md"],
   ["BACKEND_SERVICES.md", "Backend-Services.md"],
   ["MIGRATING.md", "Migrating.md"],
+  ["WPROOFREADER.md", "WProofreader.md"],
   ["README.md", "Project-README.md"]
 ]);
 
@@ -50,7 +51,8 @@ const sidebarSections = [
       "Adapter-Examples.md",
       "Backend-Services.md",
       "Data-Examples.md",
-      "Migrating.md"
+      "Migrating.md",
+      "WProofreader.md"
     ]
   },
   {
@@ -152,6 +154,8 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 - \`@lexion-rte/starter-kit\`
 - \`@lexion-rte/tools\`
 - \`@lexion-rte/ui\`
+- \`@lexion-rte/image-tools\`
+- \`@lexion-rte/wproofreader\`
 - public adapter packages
 
 ## Commercial Track
@@ -167,6 +171,7 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 - [Backend Services](Backend-Services)
 - [Data Examples](Data-Examples)
 - [Migrating to Lexion](Migrating)
+- [WProofreader](WProofreader)
 
 ## Operations
 

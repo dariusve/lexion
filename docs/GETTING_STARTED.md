@@ -124,7 +124,9 @@ pnpm dev:api
 - `packages/next`: Next.js adapter.
 - `packages/nuxt`: Nuxt adapter.
 - `packages/tools`: format conversion (HTML, text, Markdown, camelCase JSON), including DOM-free server helpers.
-- `packages/ui`: framework-agnostic, accessible toolbar, bubble/floating menus, suggestion menu and drag handle.
+- `packages/ui`: framework-agnostic, accessible toolbar with editing pickers and panels, bubble/floating menus, suggestion menu and drag handle.
+- `packages/image-tools`: safe base64 images, downscaling and RTF picture extraction (used for Word paste).
+- `packages/wproofreader`: WebSpellChecker's WProofreader as an extension.
 - `tests/`: Vitest suites for core, starter-kit, every adapter, the API and repo hygiene; `tests/bench/` holds the large-document benchmark.
 - `e2e/`: Playwright browser, touch, IME and accessibility tests against the built docs site.
 - `apps/playground`: combined React / Vue / web toolbar examples.

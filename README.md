@@ -5,7 +5,9 @@
 Lexion is a framework-agnostic, headless rich text editor platform built on ProseMirror.
 
 - **One editor core, any framework.** Adapters for plain DOM, React, Vue 3, Vue 2, Angular, Svelte, Solid, Astro, Next.js and Nuxt share a single view implementation.
-- **Everything is an extension.** `StarterKit` gives a complete editor (headings, lists, links, images, code blocks, history, Markdown shortcuts, paste cleanup); tables, task lists, mentions, slash commands, placeholders, text formatting and code highlighting are opt-in.
+- **Everything is an extension.** `StarterKit` gives a complete editor (headings, lists, links, images, code blocks, history, Markdown shortcuts, paste cleanup with Word and Google Docs support); tables, task lists, mentions, slash commands, placeholders, text formatting and code highlighting are opt-in.
+- **Rich documents.** Opt-in support for the HTML rich documents carry: styled tables with figures, captions and column widths, block images with captions, sizes and placement, block indent, line height, list styles, named font sizes, highlight classes and extra HTML attributes, all validated so stored content cannot inject CSS or scripts.
+- **Editing UI.** Accessible toolbar pickers and panels: colors, font size, links, insert table, table and cell properties, image toolbar and resize, special characters, list properties.
 - **Familiar extension API.** `Node.create` / `Mark.create` / `Extension.create`, `editor.chain()`, `editor.can()`, `isActive()`, events, and [camelCase JSON interop](docs/MIGRATING.md) for documents from other ProseMirror-based editors.
 - **JSON in, JSON out.** Convert to HTML, text and Markdown in the browser or on a server without jsdom.
 
@@ -133,6 +135,8 @@ Community packages (MIT):
 | [`@lexion-rte/tools`](packages/tools/README.md) | HTML, text, Markdown and camelCase JSON conversion, browser and server |
 | [`@lexion-rte/ui`](packages/ui/README.md) | Toolbar, bubble/floating menus, suggestion menu, drag handle |
 | [`@lexion-rte/web`](packages/web/README.md) | Plain DOM editor and the shared view controller |
+| [`@lexion-rte/image-tools`](packages/image-tools/README.md) | Safe base64 images: type sniffing, size limits, downscaling, RTF picture extraction |
+| [`@lexion-rte/wproofreader`](packages/wproofreader/README.md) | Spelling and grammar checking with WebSpellChecker's WProofreader (your own license) |
 | [`react`](packages/react/README.md), [`vue`](packages/vue/README.md), [`vue2`](packages/vue2/README.md), [`angular`](packages/angular/README.md), [`svelte`](packages/svelte/README.md), [`solid`](packages/solid/README.md), [`astro`](packages/astro/README.md), [`next`](packages/next/README.md), [`nuxt`](packages/nuxt/README.md) | Framework adapters (`@lexion-rte/<name>`) |
 
 Commercial features:
