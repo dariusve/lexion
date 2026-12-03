@@ -1,5 +1,31 @@
 # @lexion-rte/angular-sample
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [88782a8]
+- Updated dependencies [db9d7eb]
+- Updated dependencies [70bbcd2]
+- Updated dependencies [e0b92c6]
+- Updated dependencies [122e9eb]
+- Updated dependencies [37a7ad1]
+- Updated dependencies [cd3e208]
+- Updated dependencies [e0518d5]
+- Updated dependencies [14d417c]
+- Updated dependencies [81e3c49]
+- Updated dependencies [db26cdf]
+- Updated dependencies [494f8eb]
+- Updated dependencies [bf30e31]
+- Updated dependencies [b9074ee]
+- Updated dependencies [a92ab46]
+- Updated dependencies [c5d4d0a]
+- Updated dependencies [db26cdf]
+  - @lexion-rte/starter-kit@0.6.0
+  - @lexion-rte/core@0.5.0
+  - @lexion-rte/web@0.4.1
+  - @lexion-rte/angular@0.2.3
+
 ## 0.1.8
 
 ### Patch Changes

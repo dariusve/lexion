@@ -1,5 +1,38 @@
 # @lexion-rte/tools
 
+## 0.3.0
+
+### Minor Changes
+
+- b42d20e: The JSON converters for camelCase ProseMirror JSON (`bulletList`, `codeBlock`, `bold`…) have neutral names: `fromCamelCaseJSON`, `toCamelCaseJSON`, `setCamelCaseJSON`, `getCamelCaseJSON`, `camelCaseNodeNames`, `camelCaseMarkNames`, `camelCaseAttributeNames` and `CamelCaseJSONOptions`. The previous names still work as deprecated aliases and will be removed before 1.0. The migration guide is now `docs/MIGRATING.md`.
+- 14d417c: List properties and bare list items, as rich text editors commonly write them, off by default:
+
+  - `ListStyles` (opt-in, not in `StarterKit`):
+    - Keeps `list-style-type` on `<ul>` / `<ol>` as `listStyleType`. Legacy `type` attributes are read too. Only the common styles are kept by default; the lists are configurable.
+    - Keeps `reversed` on `<ol>`. The start number stays the `order` attribute.
+    - Commands: `setListStyleType(value | null)`, `toggleListReversed()`, `setListStart(n)`.
+  - `ListItem` option `bareParagraphs` (`StarterKit.configure({ listItem: { bareParagraphs: true } })`): an item holding one plain paragraph, optionally followed by nested lists, is written as `<li>text</li>` / `<li>text<ul>…</ul></li>`. This changes HTML output only.
+  - Tools: new `lexionHTML` hint `paragraphFollowers`, the node types allowed after a paragraph that `unwrapSingleParagraph` unwraps. All HTML writers honor it.
+
+- cdd7374: New `@lexion-rte/tools/compare` entry for round-trip tests: `compareHTML(expected, actual, options?)` reports whether two HTML strings are equivalent, and where they differ, ignoring attribute, class and style declaration order, whitespace that does not render and comments. Style shorthands (`margin`, `padding`, `border`, `border-top`…, `border-width|style|color`, a color-only `background`) are expanded to longhands and values normalized, so `border: 1px solid red` equals its longhands. Also `normalizeHTML` (one canonical spelling, for diffs and snapshots), `expandStyle` and `formatHTMLDifferences`. Options: `ignoreAttributes`, `whitespace`, `mergeNestedSpans`, `maxDifferences`. Parsing uses linkedom, so browsers and servers give the same result.
+- a92ab46: Table styles and HTML options, all off by default (without them the schema and output are unchanged). `TableKit` adds `Table`, `TableRow`, `TableHeader` and `TableCell` with one set of options; the same options can be set on each node.
+
+  - `styles`: tables keep `backgroundColor`, `borderColor`, `borderStyle`, `borderWidth`, `width` and `height`; cells also `padding`, `textAlign` and `verticalAlign`. Borders and padding are one value or a value per side. Read from the `style` attribute text (the same in browsers and on servers), written back as inline styles (`border` shorthand when all sides match). Every value passes `isSafeCssValue` and a per-property rule when read and when written. The editing view shows table styles.
+  - `scope`: keeps `scope` on cells.
+  - `headerRowsInThead`: header rows are written in `<thead>`.
+  - `bareCellParagraphs`: a cell with one plain paragraph is written as `<td>text</td>`.
+  - New exports: `TableKit`, `createTableNodeSpecs(options)`, `readTableStyles`, `writeTableStyles` and their types.
+
+  `@lexion-rte/tools`: `toHTML`, `renderHTML` and `generateHTML` follow `lexionHTML` output hints in node specs (`unwrapSingleParagraph`, `headerRowsInThead`; type `LexionHTMLHints`). `compareHTML` now compares hex, `rgb()` and `hsl()` colors as `rgb()`, the way browsers serialize them, since `toHTML` in a browser writes styles through the CSSOM.
+
+### Patch Changes
+
+- Updated dependencies [70bbcd2]
+- Updated dependencies [e0b92c6]
+- Updated dependencies [81e3c49]
+- Updated dependencies [db26cdf]
+  - @lexion-rte/core@0.5.0
+
 ## 0.2.0
 
 ### Minor Changes

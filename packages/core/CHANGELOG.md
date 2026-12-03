@@ -1,5 +1,37 @@
 # @lexion-rte/core
 
+## 0.5.0
+
+### Minor Changes
+
+- 70bbcd2: Safe inline CSS in core: `isSafeCssValue`, `parseStyle`, `sanitizeStyle(style, allowlist)`, `serializeStyle`, `isSafeCssDeclaration`, `splitCssTokens` and ready-made value rules (`cssValueRules.color`, `length`, `lengths`, `border`, `borderStyle`, `borderWidth`, `colors`, `lineHeight`, `keywords(...)`) for per-property allowlists. Pure string functions, so browsers and servers (linkedom) give the same result.
+
+  `isSafeCssValue` now lives in `@lexion-rte/core`; `@lexion-rte/starter-kit` re-exports it, so existing imports keep working. It is stricter: besides `;`, braces, escapes, `url()`, `expression()`, `javascript:` and `@import`, it now rejects `var()`, `env()`, `attr()`, `image()`, `image-set()`, `cross-fade()`, `element()`, `paint()`, `data:`/`vbscript:` schemes, comments, `!important`, control characters, unbalanced quotes or brackets, and keywords split by whitespace (`java script:`, `u r l(`). Values that were rejected before are still rejected.
+
+- e0b92c6: `HtmlSupport` (opt-in, not in `StarterKit`) keeps extra attributes, classes and styles on known elements. They are stored as `htmlAttributes` (`{ attributes, classes, styles }`).
+
+  - Nothing is kept until `allow` rules say so, and `disallow` always wins. A rule has `name`, `attributes`, `classes` and `styles`, each `true` or a list of names / patterns.
+  - Some things are always dropped: event handlers, URL-loading attributes (`href`, `src`…) and attributes that change editing.
+  - Styles must pass `isSafeCssValue` and `styleAllowlist` (default `defaultHtmlStyleAllowlist`). Values are checked again when written.
+  - What the node or another extension writes is not stored twice and always wins, so clearing it later does not bring back a stale copy.
+  - `span` (default `true`): an `htmlSpan` mark for `<span>` with extra HTML. It leaves text styles to `TextStyle` and the other mark extensions.
+  - `div` (default `false`): keeps `<div>` as an `html_div` block.
+
+  Core:
+
+  - Global attributes take `keepExisting` (render without replacing existing values) and `prune(value, rendered)`, which drops what the type renders anyway after parsing.
+  - `mergeDOMOutputAttributes` no longer repeats a class or a style property; a style property set twice takes the new value. It takes `{ keepExisting }`.
+
+- 81e3c49: Paste pipeline:
+
+  - New built-in command `insertContent(content, { format?, asPaste? })`. HTML is parsed in an inert document and limited to the schema. `asPaste: true` goes through `view.pasteHTML` / `view.pasteText`, so `transformPastedHTML`, `handlePaste`, paste rules and the `"paste"` `uiEvent` all apply.
+  - New `beforePaste` editor option and extension hook, sync or async. It gets a snapshot of every clipboard type (including `text/rtf` and files), the HTML and text about to be pasted, and an `AbortSignal`. It can replace the content or cancel the paste. The paste lands at the selection the user pasted at, mapped through any changes made while the hooks ran.
+  - New `pasteError` event when a `beforePaste` hook throws.
+
+### Patch Changes
+
+- db26cdf: `beforePaste` hooks that return synchronously no longer delay the paste. When no hook changes the content, ProseMirror pastes as usual; the paste waits only once a hook returns a promise. Partial clipboard objects (synthetic events) are tolerated.
+
 ## 0.4.0
 
 ### Minor Changes

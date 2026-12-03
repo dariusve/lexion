@@ -1,5 +1,125 @@
 # @lexion-rte/starter-kit
 
+## 0.6.0
+
+### Minor Changes
+
+- 88782a8: Block images and image sizes, off by default:
+
+  - `Image` option `figure`: `<figure class="image">` becomes an `image_figure` node holding its image (`image_figure_image`) and an optional editable `<figcaption>` (`image_caption`), with the resized figure `width` (written with `image_resized`) and an `imageStyle` (`side`, `alignLeft`, `alignRight`, `alignCenter`, `blockLeft`, `blockRight`, as `image-style-*` classes; other classes are dropped). Images outside a figure stay inline images. New commands `insertImageFigure(attributes)`, `toggleImageCaption()` and `setImageFigureAttribute(name, value)`. Also exported as `ImageFigure`, `ImageFigureImage` and `ImageCaption`.
+  - `Image` option `dimensions`: keeps `<img>` `width` / `height` attributes, CSS `aspect-ratio`, and a resized CSS `width` / `height` (written with `image_resized`). Values are validated when read and when written.
+  - `src` keeps the `isSafeImageSrc` check (base64 only with `allowBase64`) everywhere.
+
+- db9d7eb: `BlockStyles` (opt-in, not in `StarterKit`): block styles on paragraphs, headings, blockquotes and list items, as rich text editors commonly write them.
+
+  - `margin-left` (block indent) as the `indent` attribute and `line-height` as `lineHeight`. Each can be turned off (`indent: false`, `lineHeight: false`).
+  - `classes`: an allowlist of classes kept as `blockClass`. It is empty by default, so classes are still dropped.
+  - Values must be safe, non-negative CSS lengths or line heights. They are checked when read and when written.
+  - Commands: `setBlockIndent(value | null)`, `setLineHeight(value | null)` and `toggleBlockClass(name)`.
+
+- e0b92c6: `HtmlSupport` (opt-in, not in `StarterKit`) keeps extra attributes, classes and styles on known elements. They are stored as `htmlAttributes` (`{ attributes, classes, styles }`).
+
+  - Nothing is kept until `allow` rules say so, and `disallow` always wins. A rule has `name`, `attributes`, `classes` and `styles`, each `true` or a list of names / patterns.
+  - Some things are always dropped: event handlers, URL-loading attributes (`href`, `src`…) and attributes that change editing.
+  - Styles must pass `isSafeCssValue` and `styleAllowlist` (default `defaultHtmlStyleAllowlist`). Values are checked again when written.
+  - What the node or another extension writes is not stored twice and always wins, so clearing it later does not bring back a stale copy.
+  - `span` (default `true`): an `htmlSpan` mark for `<span>` with extra HTML. It leaves text styles to `TextStyle` and the other mark extensions.
+  - `div` (default `false`): keeps `<div>` as an `html_div` block.
+
+  Core:
+
+  - Global attributes take `keepExisting` (render without replacing existing values) and `prune(value, rendered)`, which drops what the type renders anyway after parsing.
+  - `mergeDOMOutputAttributes` no longer repeats a class or a style property; a style property set twice takes the new value. It takes `{ keepExisting }`.
+
+- 122e9eb: Image commands for the image toolbar, registered by `Image`:
+
+  - `setImageStyle(placement)`: `"inline"`, an `ImageStyle` or `null` (centered block). It converts an inline image into an image figure (splitting its paragraph) and back (dropping the caption), and keeps the image selected.
+  - `setImageAttributes({ alt?, title? })` sets the selected image's text alternative or title.
+  - `getImagePlacement(state)` and `getSelectedImage(state)` read the selected image for menus.
+
+- 37a7ad1: `BlockStyles` commands `indent()` and `outdent()`:
+
+  - In a list item they nest or un-nest it (`listItemTypes`, default `list_item` and `task_item`).
+  - Elsewhere they move the selected blocks' `margin-left` by `indentStep` (default `"40px"`). A value in another unit becomes one step on indent and is removed on outdent.
+  - Both return `false` when nothing moves.
+
+  `nextBlockIndent(current, step, direction)` exposes the step rule.
+
+- e0518d5: Link commands for the link popover:
+
+  - `setLink` with an empty selection inside a link now changes the whole link (it returned `false` before). With a cursor outside a link it still returns `false`.
+  - New `insertLink({ href, title?, text? })` replaces the selection with linked text (default: the `href`), keeping the formatting at the cursor. Typing after it does not extend the link.
+
+- 14d417c: List properties and bare list items, as rich text editors commonly write them, off by default:
+
+  - `ListStyles` (opt-in, not in `StarterKit`):
+    - Keeps `list-style-type` on `<ul>` / `<ol>` as `listStyleType`. Legacy `type` attributes are read too. Only the common styles are kept by default; the lists are configurable.
+    - Keeps `reversed` on `<ol>`. The start number stays the `order` attribute.
+    - Commands: `setListStyleType(value | null)`, `toggleListReversed()`, `setListStart(n)`.
+  - `ListItem` option `bareParagraphs` (`StarterKit.configure({ listItem: { bareParagraphs: true } })`): an item holding one plain paragraph, optionally followed by nested lists, is written as `<li>text</li>` / `<li>text<ul>…</ul></li>`. This changes HTML output only.
+  - Tools: new `lexionHTML` hint `paragraphFollowers`, the node types allowed after a paragraph that `unwrapSingleParagraph` unwraps. All HTML writers honor it.
+
+- 494f8eb: `SpecialCharacters` (opt-in, from the new `@lexion-rte/starter-kit/special-characters` entry so other editors do not load its tables): data and a command for a special-character picker.
+
+  - Built-in categories:
+    - `medical`: units and symbols reports use (°, ±, ×, µ, ², ≤…)
+    - `text`, `mathematical`, `currency`, `arrows` and `latin`, the common sets.
+  - Options: `categories` (which built-in ones, in order) and `extraCategories` (your own).
+  - `editor.storage.specialCharacters` has the `categories` and `search(query)`. The search matches every word of the name, ignoring case and accents, or the character itself.
+  - `insertSpecialCharacter(character)` inserts at the selection with the marks there. It refuses control and bidi characters and anything over 8 characters.
+
+  The picker UI comes in `@lexion-rte/ui` separately.
+
+- bf30e31: `setTableAttributes(attributes)` and `setCellAttributes(attributes)` set several table or cell style attributes in one undo step, on the table at the selection or on every selected cell (`null` removes one). They need `styles: true`, and refuse unknown names or values the style writer would not write.
+- b9074ee: Table figures, captions and column widths, off by default:
+
+  - `TableFigure` and `TableCaption` (or `TableKit.configure({ figure: true })`): `<figure class="table">` becomes a `table_figure` node with the table, an optional editable `<figcaption>` (`table_caption`), and `width`, `height` and `alignment` (`left`, `right`, `center`, `blockLeft`, `blockRight`, written as `table-style-align-*` / `table-style-block-align-*` classes; legacy `float` is read too). Tables without a figure stay without one. With figures in the schema, `insertTable` inserts tables in a figure and `deleteTable` removes the figure. New commands `toggleTableCaption()` and `setTableFigureAttribute(name, value)`.
+  - `columnWidths` option (`TableKit`, `Table`): `<colgroup>` widths are kept as the table's `columnWidths` attribute and written back with the `ck-table-resized` class (`resizedTableClass`); the editing view applies them.
+
+- a92ab46: Table styles and HTML options, all off by default (without them the schema and output are unchanged). `TableKit` adds `Table`, `TableRow`, `TableHeader` and `TableCell` with one set of options; the same options can be set on each node.
+
+  - `styles`: tables keep `backgroundColor`, `borderColor`, `borderStyle`, `borderWidth`, `width` and `height`; cells also `padding`, `textAlign` and `verticalAlign`. Borders and padding are one value or a value per side. Read from the `style` attribute text (the same in browsers and on servers), written back as inline styles (`border` shorthand when all sides match). Every value passes `isSafeCssValue` and a per-property rule when read and when written. The editing view shows table styles.
+  - `scope`: keeps `scope` on cells.
+  - `headerRowsInThead`: header rows are written in `<thead>`.
+  - `bareCellParagraphs`: a cell with one plain paragraph is written as `<td>text</td>`.
+  - New exports: `TableKit`, `createTableNodeSpecs(options)`, `readTableStyles`, `writeTableStyles` and their types.
+
+  `@lexion-rte/tools`: `toHTML`, `renderHTML` and `generateHTML` follow `lexionHTML` output hints in node specs (`unwrapSingleParagraph`, `headerRowsInThead`; type `LexionHTMLHints`). `compareHTML` now compares hex, `rgb()` and `hsl()` colors as `rgb()`, the way browsers serialize them, since `toHTML` in a browser writes styles through the CSSOM.
+
+- c5d4d0a: Text styles as rich text editors commonly write them. New behavior is off by default unless noted.
+
+  - `BackgroundColor` and `TextTransform`: `backgroundColor` (colors only) and `textTransform` (`uppercase`, `lowercase`, `capitalize`, `none`) on `textStyle`, with set/unset commands. Add `background-color` / `text-transform` to `TextStyle`'s `styleProperties` so those spans are read.
+  - `TextStyle` options:
+    - `classes`: classes that also make a span a `textStyle`.
+    - `fontTag`: reads legacy `<font color size face>`, writing it back as `<span style>`.
+  - `FontSize` option `namedSizes`: keeps the named `text-tiny`/`-small`/`-big`/`-huge` classes (exported as `namedFontSizes`).
+  - `Highlight` options:
+    - `classes`: highlight classes to keep, stored as `className`, with their colors. `markerHighlightClasses` has the common markers and pens.
+    - `classStyles`: also writes those colors inline. `setHighlight` and `toggleHighlight` accept `{ className }`.
+  - `Italic` option `tag: "i"` writes `<i>` instead of `<em>`. Both are read, and JSON is unchanged.
+  - Fix: a styled span nested in another styled span keeps the outer span's text styles (color, font, size…) it does not set itself, as the browser shows them. Before, they were lost.
+
+- db26cdf: Word paste:
+
+  - Word desktop images: `Image` gets a `beforePaste` hook that takes the pictures from the clipboard's `text/rtf` and gives them to Word's `<img src="file:///…">` tags, in order. They are uploaded with `upload`, or become `data:` URLs with `allowBase64`. New options `wordImages` (default `true`) and `maxWordImageBytes` (5 MB). `replaceWordImages(html, rtf, options)` and `hasLocalImages(html)` are exported. Starter-kit now depends on `@lexion-rte/image-tools`.
+  - A Word paragraph's or heading's `font-size` moves into a span around its text, so it becomes a `textStyle` font size.
+  - Fix: with `upload` set, a paste with HTML no longer uploads the clipboard's files. Word and Excel add a picture of the copied content, which used to replace the pasted text.
+
+### Patch Changes
+
+- 70bbcd2: Safe inline CSS in core: `isSafeCssValue`, `parseStyle`, `sanitizeStyle(style, allowlist)`, `serializeStyle`, `isSafeCssDeclaration`, `splitCssTokens` and ready-made value rules (`cssValueRules.color`, `length`, `lengths`, `border`, `borderStyle`, `borderWidth`, `colors`, `lineHeight`, `keywords(...)`) for per-property allowlists. Pure string functions, so browsers and servers (linkedom) give the same result.
+
+  `isSafeCssValue` now lives in `@lexion-rte/core`; `@lexion-rte/starter-kit` re-exports it, so existing imports keep working. It is stricter: besides `;`, braces, escapes, `url()`, `expression()`, `javascript:` and `@import`, it now rejects `var()`, `env()`, `attr()`, `image()`, `image-set()`, `cross-fade()`, `element()`, `paint()`, `data:`/`vbscript:` schemes, comments, `!important`, control characters, unbalanced quotes or brackets, and keywords split by whitespace (`java script:`, `u r l(`). Values that were rejected before are still rejected.
+
+- cd3e208: `insertTable` now returns `true` (and `can().insertTable()` reports `true`) when the cursor has marks such as bold or a font size. The table was inserted as a copy carrying those marks, so the command could not find it, returned `false` and inserted nothing, which also kept a toolbar's "Insert table" item disabled. The table no longer inherits the cursor's marks and is found by position.
+- Updated dependencies [70bbcd2]
+- Updated dependencies [e0b92c6]
+- Updated dependencies [700e9d2]
+- Updated dependencies [81e3c49]
+- Updated dependencies [db26cdf]
+  - @lexion-rte/core@0.5.0
+  - @lexion-rte/image-tools@0.1.0
+
 ## 0.5.0
 
 ### Minor Changes
