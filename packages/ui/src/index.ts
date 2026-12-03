@@ -37,6 +37,35 @@ export {
   lexionColorPickerClassNames,
   lexionColorPickerStyles
 } from "./text-style-items.js";
+export {
+  ckeditorTableColorPalette,
+  createCellPropertiesToolbarItem,
+  createInsertTableToolbarItem,
+  createTableContextToolbarItems,
+  createTablePropertiesToolbarItem,
+  defaultInsertTableLabels,
+  defaultTablePropertiesLabels,
+  lexionTableGridClassNames,
+  lexionTableGridStyles,
+  tableBorderStyles,
+  tableMenuShouldShow
+} from "./table-items.js";
+export type {
+  InsertTableLabels,
+  InsertTableToolbarItemOptions,
+  TableContextToolbarOptions,
+  TablePropertiesLabels,
+  TablePropertiesToolbarItemOptions
+} from "./table-items.js";
+export {
+  ImageResize,
+  createImageToolbarItems,
+  defaultImageToolbarLabels,
+  imageMenuShouldShow,
+  lexionImageResizeClassNames,
+  lexionImageResizeStyles
+} from "./image-items.js";
+export type { ImageResizeOptions, ImageToolbarLabels, ImageToolbarOptions } from "./image-items.js";
 export type {
   BlockFormatToolbarItemOptions,
   ColorPickerLabels,

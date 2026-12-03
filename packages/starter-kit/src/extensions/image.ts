@@ -8,7 +8,13 @@ import {
   withHTMLAttributes,
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
-import { ImageCaption, ImageFigure, ImageFigureImage } from "./image-figure.js";
+import {
+  ImageCaption,
+  ImageFigure,
+  ImageFigureImage,
+  setImageAttributes,
+  setImageStyle
+} from "./image-figure.js";
 import { imageDimensionAttributes, isSafeImageSrc, readImageDimensions } from "./image-helpers.js";
 
 export {
@@ -312,6 +318,8 @@ export const Image = Node.create<ImageOptions>({
         ]
       : [],
   addCommands: ({ name, options }) => ({
+    setImageAttributes,
+    setImageStyle,
     setImage: (context, attributes) => {
       const attrs = (attributes ?? {}) as Partial<ImageAttributes>;
       if (!isSafeImageSrc(attrs.src, options)) {

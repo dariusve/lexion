@@ -14,6 +14,7 @@ import {
   fixTables,
   goToNextCell,
   isInTable,
+  selectionCell,
   mergeCells,
   selectedRect,
   setCellAttr,
@@ -34,8 +35,14 @@ import {
   withHTMLAttributes,
   type HTMLAttributesOptions
 } from "../extension-helpers.js";
-import { TableCaption, TableFigure } from "./table-figure.js";
-import { readTableStyles, tableStyleAttributeNames, writeTableStyles } from "./table-styles.js";
+import { TableCaption, TableFigure, findTableContext } from "./table-figure.js";
+import {
+  readTableStyles,
+  tableStyleAttributeNames,
+  writeTableStyles,
+  type TableCellStyleAttributes,
+  type TableStyleAttributes
+} from "./table-styles.js";
 import { cssValueRules, isSafeCssValue, parseStyle } from "@lexion-rte/core";
 
 /**
@@ -413,6 +420,76 @@ const insertTable: CommandHandler = (context, input) => {
   return true;
 };
 
+/** Whether `value` is `null` or a value `writeTableStyles` would write for `name`. */
+const isTableStyleValue = (name: string, value: unknown): boolean =>
+  value === null || writeTableStyles({ [name]: value } as Partial<TableCellStyleAttributes>) !== "";
+
+/** Validated style changes for a node type, or `null` when any name or value is refused. */
+const styleChanges = (
+  input: unknown,
+  names: readonly string[],
+  type: NodeType
+): Record<string, unknown> | null => {
+  if (typeof input !== "object" || input === null) {
+    return null;
+  }
+  const entries = Object.entries(input as Record<string, unknown>);
+  const allowed = entries.every(
+    ([name, value]) =>
+      names.includes(name) && name in (type.spec.attrs ?? {}) && isTableStyleValue(name, value)
+  );
+  return allowed && entries.length > 0 ? Object.fromEntries(entries) : null;
+};
+
+/**
+ * Sets style attributes of the table at the selection in one step, e.g.
+ * `setTableAttributes({ borderStyle: "solid", borderColor: "hsl(0, 0%, 60%)" })`; `null`
+ * removes one. Needs the table `styles` option; refuses unknown names and invalid values.
+ */
+const setTableAttributes: CommandHandler = (context, input) => {
+  const found = findTableContext(context.state);
+  const changes = found
+    ? styleChanges(input, tableStyleAttributeNames(false), found.table.type)
+    : null;
+  if (!found || !changes) {
+    return false;
+  }
+  context.dispatch?.(
+    context.state.tr.setNodeMarkup(found.tablePos, null, { ...found.table.attrs, ...changes })
+  );
+  return true;
+};
+
+/**
+ * Sets style attributes of the selected cells (or the cell at the cursor) in one step, e.g.
+ * `setCellAttributes({ padding: "4px", verticalAlign: "top" })`; `null` removes one. Needs
+ * the table `styles` option; refuses unknown names and invalid values.
+ */
+const setCellAttributes: CommandHandler = (context, input) => {
+  const { state } = context;
+  const cellType = getNodeType("table_cell", state.schema);
+  const changes = styleChanges(input, tableStyleAttributeNames(true), cellType);
+  if (!changes || !isInTable(state)) {
+    return false;
+  }
+  const tr = state.tr;
+  const update = (cell: DocNode, pos: number): void => {
+    tr.setNodeMarkup(pos, null, { ...cell.attrs, ...changes });
+  };
+  if (state.selection instanceof CellSelection) {
+    state.selection.forEachCell(update);
+  } else {
+    const $cell = selectionCell(state);
+    const cell = $cell.nodeAfter;
+    if (!cell) {
+      return false;
+    }
+    update(cell, $cell.pos);
+  }
+  context.dispatch?.(tr);
+  return true;
+};
+
 /** Deletes the table at the selection, with its `table_figure` (and caption) if it has one. */
 const deleteTableOrFigure: Command = (state, dispatch) => {
   const { $from } = state.selection;
@@ -517,6 +594,8 @@ export const Table = Node.create<TableOptions>({
     toggleHeaderRow: asEditorCommand(toggleHeader("row")),
     toggleHeaderColumn: asEditorCommand(toggleHeader("column")),
     toggleHeaderCell: asEditorCommand(toggleHeaderCell),
+    setTableAttributes,
+    setCellAttributes,
     setCellAttribute: (context, name, value) =>
       typeof name === "string" && setCellAttr(name, value)(context.state, context.dispatch),
     goToNextCell: asEditorCommand(goToNextCell(1)),
@@ -643,6 +722,8 @@ declare module "@lexion-rte/core" {
     toggleHeaderColumn: [];
     toggleHeaderCell: [];
     setCellAttribute: [name: string, value: unknown];
+    setTableAttributes: [attributes: Partial<TableStyleAttributes>];
+    setCellAttributes: [attributes: Partial<TableCellStyleAttributes>];
     goToNextCell: [];
     goToPreviousCell: [];
     fixTables: [];
