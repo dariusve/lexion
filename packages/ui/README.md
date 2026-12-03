@@ -498,6 +498,34 @@ editor.use(BubbleMenu.configure({ element: tableMenu, shouldShow: tableMenuShoul
 - The panels are prefilled from the selection and apply only the fields you changed, in one undo step (figure width, height and alignment are separate steps). Values are validated with the same rules the HTML writer uses. Invalid fields get `aria-invalid` and are named in an announced error. Color fields offer `ckeditorTableColorPalette` swatches (`hsl(0, 0%, 60%)`, as CKEditor writes table colors).
 - The panels need `TableKit.configure({ styles: true })`; without it they are disabled.
 
+### Images
+
+```ts
+import { StarterKit } from "@lexion-rte/starter-kit";
+import {
+  BubbleMenu,
+  ImageResize,
+  createImageToolbarItems,
+  imageMenuShouldShow
+} from "@lexion-rte/ui";
+
+const editor = new LexionEditor({
+  extensions: [StarterKit.configure({ image: { figure: true } }), ImageResize]
+});
+
+const imageMenu = document.createElement("div");
+createLexionToolbar({ element: imageMenu, editor, items: createImageToolbarItems() });
+editor.use(BubbleMenu.configure({ element: imageMenu, shouldShow: imageMenuShouldShow }));
+```
+
+- `createImageToolbarItems(options?)`: In line / Wrap text left / Wrap text right / Break text, the caption toggle, alternative text and a size dropdown.
+  - The placement buttons convert between inline images and image figures (`setImageStyle`) and show the current placement as pressed.
+  - The alternative text popover writes `alt=""` (a decorative image) when left empty, never a missing `alt`.
+  - Size presets (`sizes`, default 25%, 50% and 75%, plus Original) are the keyboard and screen-reader path for resizing.
+  - Caption and size apply to block images only and are disabled for inline images.
+- `ImageResize`: corner handles on a selected block image. Dragging previews the size, and releasing sets the width once, as a percentage of the editor width (`width: 48.5%`, as CKEditor 5 writes it). Mouse and touch only; the handles are `aria-hidden`.
+- `imageMenuShouldShow` shows a `BubbleMenu` while an image is selected.
+
 ### Icons
 
 Built-in icons are [Remix Icon](https://remixicon.com) classes (`lexionToolbarIcons`), drawn with the Remix Icon font. To avoid loading the font (for example in an Electron app), pass the inline SVG paths from a separate entry:

@@ -197,6 +197,8 @@ The full list, with options and commands, is in the [Extensions Reference](EXTEN
 
 ### Command Behavior
 - `toggleHeading(level)`: sets the selected textblocks to that heading level, or back to paragraphs when they all already are that level. `toggleCodeBlock` works the same way.
+- `setImageStyle(placement)`: `"inline"`, an `ImageStyle` or `null` (centered block) for the selected image; converts between inline images and image figures (splitting the paragraph around an inline image; a caption is dropped when going inline). `getImagePlacement(state)` and `getSelectedImage(state)` read the selection.
+- `setImageAttributes({ alt?, title? })`: sets the selected image's `alt` / `title` (`null` removes one).
 - `setTableAttributes(attributes)` / `setCellAttributes(attributes)`: set several table or cell style attributes (`backgroundColor`, `borderStyle`, `borderColor`, `borderWidth`, `width`, `height`; cells also `padding`, `textAlign`, `verticalAlign`) in one step, on the table at the selection or on every selected cell. `null` removes one. Needs `styles: true`; unknown names or invalid values make it return `false` without changing anything.
 - `setLink({ href, title? })`: links the selection, or with an empty selection changes the whole link around the cursor; needs a safe `href` (see below). Returns `false` with a cursor outside a link.
 - `insertLink({ href, title?, text? })`: replaces the selection with `text` (default: the `href`) linked to `href`, keeping the formatting at the cursor. Returns `false` for an unsafe `href` or where links are not allowed (code blocks).
@@ -402,6 +404,8 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createInsertTableToolbarItem({ rows?, cols?, withHeaderRow?, labels?, ... })`: insert-table size grid popover (10 × 10 by default).
 - `createTablePropertiesToolbarItem(options?)` / `createCellPropertiesToolbarItem(options?)`: table and cell properties panels (border, background, size, padding, alignment); only changed fields are applied, through `setTableAttributes` / `setCellAttributes` and `setTableFigureAttribute`.
 - `createTableContextToolbarItems(options?)`: CKEditor 5-style table toolbar (Column, Row, Merge, properties, caption, delete); `tableMenuShouldShow` for a `BubbleMenu`.
+- `createImageToolbarItems(options?)`: image toolbar (in line, wrap left, wrap right, break text, caption, alternative text, size presets); `imageMenuShouldShow` for a `BubbleMenu`.
+- `ImageResize` (extension, `minWidth`): mouse/touch corner handles on a selected block image; sets a percentage `width` on release.
 - `ckeditorTableColorPalette`, `tableBorderStyles`, `defaultTablePropertiesLabels`, `defaultInsertTableLabels`.
 - `lexionPopoverFormStyles`, `lexionFormClassNames`, `defaultLinkPopoverLabels`, `defaultImageUrlPopoverLabels`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
