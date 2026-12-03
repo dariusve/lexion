@@ -1,3 +1,4 @@
+import { ensureLexionPickerStyles } from "./style-registry.js";
 import { getAttributes } from "@lexion-rte/core";
 import { CellSelection, writeTableStyles } from "@lexion-rte/starter-kit";
 
@@ -11,7 +12,11 @@ import {
   lexionFormClassNames,
   runAndClose
 } from "./popover-items.js";
-import { ckeditorColorPalette, lexionColorPickerClassNames } from "./text-style-items.js";
+import {
+  ckeditorColorPalette,
+  lexionColorPickerClassNames,
+  lexionColorPickerStyles
+} from "./text-style-items.js";
 import type {
   LexionToolbarDropdownOptionInput,
   LexionToolbarItemInput,
@@ -78,6 +83,7 @@ export const createInsertTableToolbarItem = (
     args: [{ rows: 1, cols: 1, withHeaderRow }],
     popover: (context) => {
       const documentNode = context.toolbar.element.ownerDocument;
+      ensureLexionPickerStyles(documentNode, "table", lexionTableGridStyles);
       const picker = documentNode.createElement("div");
       picker.className = lexionTableGridClassNames.picker;
       const grid = documentNode.createElement("div");
@@ -319,6 +325,8 @@ const propertiesPopover = (
   labels: TablePropertiesLabels
 ) => {
   const documentNode = context.toolbar.element.ownerDocument;
+  ensureLexionPickerStyles(documentNode, "table", lexionTableGridStyles);
+  ensureLexionPickerStyles(documentNode, "color-picker", lexionColorPickerStyles);
   const state = editorState(context.editor);
   const colors = options.colors ?? ckeditorTableColorPalette;
   const hasFigure = state?.schema.nodes["table_figure"] !== undefined && kind === "table";

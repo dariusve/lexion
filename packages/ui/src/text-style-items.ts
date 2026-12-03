@@ -1,3 +1,4 @@
+import { ensureLexionPickerStyles } from "./style-registry.js";
 import { getAttributes, isActive } from "@lexion-rte/core";
 import { starterKitCommandNames } from "@lexion-rte/starter-kit";
 
@@ -137,6 +138,7 @@ export const createColorToolbarItem = (
     command: unsetCommand,
     popover: (context) => {
       const documentNode = context.toolbar.element.ownerDocument;
+      ensureLexionPickerStyles(documentNode, "color-picker", lexionColorPickerStyles);
       const state = editorState(context.editor);
       const current = state ? textStyleValue(state, attribute) : null;
 

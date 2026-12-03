@@ -216,6 +216,10 @@ injectLexionToolbarStyles({
 });
 ```
 
+`injectLexionToolbarStyles()` adds the toolbar and popover styles (`lexionToolbarBaseStyles`). Each picker (colors, insert table and table/cell properties, special characters, list properties, image resize) adds its own `<style>` the first time it is used, next to the toolbar's, so apps that never use a picker do not ship its CSS. Pickers add nothing to a document where `injectLexionToolbarStyles()` did not run.
+
+To ship the CSS yourself instead (for example under a Content Security Policy that blocks inline styles), put `lexionToolbarStyles` (every style, pickers included) in your stylesheet and do not call `injectLexionToolbarStyles()`.
+
 ## Suggestion Menu
 
 `createSuggestionMenu(options)` is a ready-made popup for `Mention`, `SlashCommands` or any `createSuggestionPlugin` suggestion: a list under the trigger, `ArrowUp` / `ArrowDown` to move (wrapping), `Enter` or `Tab` to pick, a click to pick, `Escape` to close.

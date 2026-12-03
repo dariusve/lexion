@@ -6,7 +6,11 @@ export {
   createTableToolbarItems,
   createToolbarSeparatorItem
 } from "./presets.js";
-export { injectLexionToolbarStyles, lexionToolbarStyles } from "./styles.js";
+export {
+  injectLexionToolbarStyles,
+  lexionToolbarBaseStyles,
+  lexionToolbarStyles
+} from "./styles.js";
 export { LexionToolbar, createLexionToolbar } from "./toolbar.js";
 export {
   createImageUrlToolbarItem,

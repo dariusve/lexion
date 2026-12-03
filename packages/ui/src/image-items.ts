@@ -1,3 +1,4 @@
+import { ensureLexionPickerStyles } from "./style-registry.js";
 import { Extension, type PluginLifecycleContext } from "@lexion-rte/core";
 import { getImagePlacement, getSelectedImage, type ImagePlacement } from "@lexion-rte/starter-kit";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "prosemirror-state";
@@ -223,6 +224,7 @@ const createResizeView = (
   options: ImageResizeOptions
 ) => {
   const documentNode = view.dom.ownerDocument;
+  ensureLexionPickerStyles(documentNode, "image-resize", lexionImageResizeStyles);
   const overlay = documentNode.createElement("div");
   overlay.className = lexionImageResizeClassNames.overlay;
   overlay.setAttribute("aria-hidden", "true");

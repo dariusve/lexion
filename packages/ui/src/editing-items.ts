@@ -1,3 +1,4 @@
+import { ensureLexionPickerStyles } from "./style-registry.js";
 import { isActive } from "@lexion-rte/core";
 import {
   bulletListStyleTypes,
@@ -187,6 +188,7 @@ export const createSpecialCharactersToolbarItem = (
     args: ["Ω"],
     popover: (context) => {
       const documentNode = context.toolbar.element.ownerDocument;
+      ensureLexionPickerStyles(documentNode, "editing", lexionEditingItemStyles);
       const stored = options.categories ? null : specialCharactersStorage(context.editor);
       const categories = options.categories ?? stored?.categories ?? [];
       const search = (query: string): readonly SpecialCharacterOption[] =>
@@ -369,6 +371,7 @@ export const createListPropertiesToolbarItem = (
     args: [null],
     popover: (context) => {
       const documentNode = context.toolbar.element.ownerDocument;
+      ensureLexionPickerStyles(documentNode, "editing", lexionEditingItemStyles);
       const state = editorState(context.editor);
       const list = state ? listAround(state) : null;
       const ordered = list?.type.name === "ordered_list";
