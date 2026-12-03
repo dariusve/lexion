@@ -1,4 +1,5 @@
 import type { Node as DocNode } from "prosemirror-model";
+import { liftListItem, sinkListItem } from "prosemirror-schema-list";
 import {
   cssValueRules,
   Extension,
@@ -20,7 +21,121 @@ export interface BlockStylesOptions {
    * other class is dropped. Names must be plain CSS identifiers. Default `[]` (none kept).
    */
   readonly classes: readonly string[];
+  /**
+   * How far `indent` / `outdent` move a block that is not in a list: a positive length such as
+   * `"40px"` (CKEditor 5's default) or `"2em"`. Default `"40px"`.
+   */
+  readonly indentStep: string;
+  /**
+   * List item types `indent` / `outdent` nest and un-nest instead of moving. Default
+   * `["list_item", "task_item"]`.
+   */
+  readonly listItemTypes: readonly string[];
 }
+
+const lengthPattern = /^(\d+(?:\.\d+)?|\.\d+)([a-z%]+)$/i;
+
+/** `[number, unit]` of a simple length (`"40px"` → `[40, "px"]`), or `null`. */
+const splitLength = (value: string): [number, string] | null => {
+  const match = lengthPattern.exec(value.trim());
+  return match ? [Number(match[1]), (match[2] ?? "").toLowerCase()] : null;
+};
+
+/**
+ * The next `margin-left` after one `indent` (`direction` 1) or `outdent` (-1) step, as
+ * CKEditor 5's block indent does it: values in the step's unit move by one step (down to
+ * none); a value in another unit becomes one step on `indent` and none on `outdent`.
+ */
+export const nextBlockIndent = (
+  current: string | null,
+  step: string,
+  direction: 1 | -1
+): string | null => {
+  const parsedStep = splitLength(step);
+  if (!parsedStep || parsedStep[0] <= 0) {
+    return current;
+  }
+  const [size, unit] = parsedStep;
+  const parsed = current ? splitLength(current) : null;
+  if (!parsed || parsed[1] !== unit) {
+    return direction === 1 ? `${size}${unit}` : null;
+  }
+  const next = Math.round((parsed[0] + direction * size) * 1000) / 1000;
+  return next > 0 ? `${next}${unit}` : null;
+};
+
+/** The list item type around the cursor, when there is one. */
+const listItemAround = (
+  context: EditorCommandContext,
+  listItemTypes: readonly string[]
+): string | null => {
+  const { $from } = context.state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const name = $from.node(depth).type.name;
+    if (listItemTypes.includes(name)) {
+      return name;
+    }
+  }
+  return null;
+};
+
+/** Moves the selected blocks one step (see `nextBlockIndent`); `false` when none moves. */
+const stepBlockIndent = (
+  context: EditorCommandContext,
+  options: BlockStylesOptions,
+  direction: 1 | -1
+): boolean => {
+  const { state } = context;
+  const { from, to, $from } = state.selection;
+  const targets: Array<[DocNode, number]> = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (node.isTextblock) {
+      if (options.types.includes(node.type.name)) {
+        targets.push([node, pos]);
+      }
+      return false;
+    }
+    return true;
+  });
+  if (targets.length === 0) {
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+      if (options.types.includes($from.node(depth).type.name)) {
+        targets.push([$from.node(depth), $from.before(depth)]);
+        break;
+      }
+    }
+  }
+  const tr = state.tr;
+  let changed = false;
+  for (const [node, pos] of targets) {
+    const current = blockIndentOf(node.attrs["indent"]);
+    const next = nextBlockIndent(current, options.indentStep, direction);
+    if (next !== current) {
+      tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+      changed = true;
+    }
+  }
+  if (changed) {
+    context.dispatch?.(tr);
+  }
+  return changed;
+};
+
+/** `indent` / `outdent`: nest or un-nest a list item, else move the blocks one step. */
+const indentCommand =
+  (options: BlockStylesOptions, direction: 1 | -1): CommandHandler =>
+  (context) => {
+    const listItem = listItemAround(context, options.listItemTypes);
+    if (listItem) {
+      const type = context.schema.nodes[listItem];
+      if (!type) {
+        return false;
+      }
+      const command = direction === 1 ? sinkListItem(type) : liftListItem(type);
+      return command(context.state, context.dispatch);
+    }
+    return options.indent && stepBlockIndent(context, options, direction);
+  };
 
 const nonNegative = (value: string): boolean => !value.startsWith("-");
 
@@ -115,7 +230,8 @@ const setBlockAttribute = (
  * and an allowlist of classes (`blockClass`). Values are validated when read and written;
  * `null` is unset.
  *
- * Commands: `setBlockIndent(value | null)`, `setLineHeight(value | null)`,
+ * Commands: `indent()` / `outdent()` (nest or un-nest a list item, else move the selected
+ * blocks by `indentStep`), `setBlockIndent(value | null)`, `setLineHeight(value | null)`,
  * `toggleBlockClass(name)`.
  */
 export const BlockStyles = Extension.create<BlockStylesOptions>({
@@ -124,7 +240,9 @@ export const BlockStyles = Extension.create<BlockStylesOptions>({
     types: ["paragraph", "heading", "blockquote", "list_item"],
     indent: true,
     lineHeight: true,
-    classes: []
+    classes: [],
+    indentStep: "40px",
+    listItemTypes: ["list_item", "task_item"]
   }),
   addGlobalAttributes: ({ options }) => [
     {
@@ -171,6 +289,8 @@ export const BlockStyles = Extension.create<BlockStylesOptions>({
     }
   ],
   addCommands: ({ options }) => ({
+    indent: indentCommand(options, 1),
+    outdent: indentCommand(options, -1),
     setBlockIndent: (context, value) => {
       const indent = value === null ? null : blockIndentOf(value);
       return options.indent && (value === null || indent !== null)
@@ -213,6 +333,8 @@ export const BlockStyles = Extension.create<BlockStylesOptions>({
 // Typed `editor.execute()` / `editor.commands` for the block style commands.
 declare module "@lexion-rte/core" {
   interface LexionCommands {
+    indent: [];
+    outdent: [];
     setBlockIndent: [value: string | null];
     setLineHeight: [value: string | null];
     toggleBlockClass: [name: string];
