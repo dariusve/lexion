@@ -364,6 +364,8 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `DragHandle`, `blockAtCoords`, `injectLexionDragHandleStyles`, `lexionDragHandleStyles`, `lexionDragHandleClassName`
 - `createToolbarSeparatorItem(id, state?)`
 - `lexionToolbarIcons`
+- `LexionPopover`, `createPopover(options)`, `lexionPopoverStyles`, `lexionPopoverClassName`: accessible popover (`role="dialog"`) anchored to an element
+- From `@lexion-rte/ui/svg-icons`: `lexionToolbarSvgIcons` (inline SVG paths for every built-in icon, for the `svgIcons` option)
 - `injectLexionToolbarStyles(options?)`
 - `lexionToolbarStyles`
 - `lexionToolbarAppearance`
@@ -377,6 +379,15 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `onItemExecute?(event)`
 - `autoUpdate?: boolean` (default `true`): update items from the editor after every change (see below).
 - `activeChecks?: Record<commandName, (state, args) => boolean>`: extra or replacement pressed-state checks, merged over `starterKitToolbarActiveChecks`.
+- `readOnly?: boolean` (default `false`): render every item disabled except those with `enabledWhenReadOnly`; change it with `toolbar.setReadOnly()`.
+- `pressedBadge?: boolean | string` (default `false`): visible "ON" badge (or the given text) on pressed buttons.
+- `svgIcons?: Record<iconClass, svgPath>`: inline SVG instead of the icon font for the classes it covers.
+
+### Item Options
+- `popover?: (context) => { element, label?, initialFocus?, className?, align?, onClose? }`: open an accessible popover anchored to the button instead of running a command; `context.close()` closes it. `toolbar.openItemPopover(id)`, `toolbar.closePopover()`, `toolbar.openPopoverId`.
+- `enabledWhenReadOnly?: boolean`: stays usable while the toolbar is read-only.
+- `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
+- `active?: boolean` on dropdown options: rendered as `menuitemradio` with `aria-checked`; computed automatically for commands with an active check.
 
 ### Automatic Item State
 When the editor exposes `state`, `can()` and `subscribe()` (a `LexionEditor`, or an adapter exposing one as `editor`, like `LexionWebEditor`), the toolbar updates itself after every editor change:
@@ -393,7 +404,8 @@ Toggle items can also carry `active?: boolean`, which renders `aria-pressed` and
 
 ### Accessibility
 - `role="toolbar"` with an `aria-label`; a single Tab stop with `ArrowLeft` / `ArrowRight` / `Home` / `End` navigation.
-- Dropdowns open with `ArrowDown` / `Enter` / `Space`; items have `role="menuitem"`; `Escape` closes the menu and returns focus to the trigger.
+- Dropdowns open with `ArrowDown` / `Enter` / `Space` (first item) or `ArrowUp` (last item); triggers reference the menu with `aria-controls`; items have `role="menuitem"`, or `menuitemradio` with `aria-checked` when options have a checked state; `Escape` closes the menu and returns focus to the trigger.
+- Popovers are `role="dialog"` with an accessible name; focus moves in on open, Tab stays inside, `Escape` returns focus to the button.
 
 ### Toolbar Editor Contract
 - Required: `execute(command, ...args): boolean`

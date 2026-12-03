@@ -21,6 +21,7 @@
       "@lexion-rte/tools/compare": ["packages/tools/src/compare.ts"],
       "@lexion-rte/tools/markdown": ["packages/tools/src/markdown.ts"],
       "@lexion-rte/ui": ["packages/ui/src/index.ts"],
+      "@lexion-rte/ui/svg-icons": ["packages/ui/src/svg-icons.ts"],
       "@lexion-rte/web": ["packages/web/src/index.ts"],
       "@lexion-rte/react": ["packages/react/src/index.ts"],
       "@lexion-rte/vue": ["packages/vue/src/index.ts"],

@@ -305,6 +305,9 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 - `onItemExecute?: (event) => void`
 - `autoUpdate?: boolean` (default `true`, see [Automatic State](#automatic-state))
 - `activeChecks?: Record<commandName, (state, args) => boolean>` (merged over `starterKitToolbarActiveChecks`)
+- `readOnly?: boolean` (default `false`, see [Read-only](#read-only))
+- `pressedBadge?: boolean | string` (default `false`): show a visible "ON" badge (or your text) on pressed buttons, in addition to `aria-pressed`
+- `svgIcons?: Record<iconClass, svgPath>`: draw inline SVG instead of the icon font (see [Icons](#icons))
 
 `LexionToolbarItemInput` supports:
 
@@ -312,6 +315,10 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 - dropdown group item (`items`) where each nested item has `iconClass` + `label` + command config
 - separator item (`separator: true`) for visual grouping in the same toolbar row
 - `active?: boolean` on toggle buttons (bold, list types, ...): renders `aria-pressed` and the `lexion-toolbar-ui__button--active` class. Leave it undefined for plain action buttons.
+- `active?: boolean` on dropdown options: the options become `menuitemradio` with `aria-checked`. Options whose command has an active check get it automatically.
+- `showActiveLabel?: boolean` on dropdowns: the trigger shows the checked option's label (for example "Heading 1"), and its accessible name becomes "Block format: Heading 1".
+- `popover?: (context) => { element, label?, initialFocus?, className?, align?, onClose? }`: the button opens a popover instead of running a command (see [Popovers](#popovers))
+- `enabledWhenReadOnly?: boolean`: keep the item usable while the toolbar is read-only
 
 ### `LexionToolbarItemState`
 
@@ -337,6 +344,8 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 - `setItemActive(id, active)`
 - `setItemsActive(record)`
 - `refresh()`: recompute the automatic state now
+- `setReadOnly(readOnly)`, `isReadOnly`
+- `openItemPopover(id)`, `closePopover({ returnFocus? })`, `openPopoverId`
 - `destroy()`
 
 ### Automatic State
@@ -348,11 +357,65 @@ Pass a `LexionEditor` (or an adapter that exposes one as `editor`, like `LexionW
 - `getItems()` returns what you configured; the automatic state only changes rendering. `setItemActive()` shows until the next editor update.
 - Pass `autoUpdate: false` to manage states yourself.
 
+### Read-only
+
+Disable the whole toolbar while the editor is read-only:
+
+```ts
+const toolbar = createLexionToolbar({ element, editor, items, readOnly: true });
+
+webEditor.setReadOnly(false);
+toolbar.setReadOnly(false);
+```
+
+Every item renders disabled (the toolbar gets `aria-disabled="true"` and the `lexion-toolbar-ui--read-only` class), and an open popover closes. Items with `enabledWhenReadOnly: true` (for example "Export") stay usable. The configured item states are unchanged, so items you disabled stay disabled afterwards.
+
+### Popovers
+
+An item with `popover` opens an accessible popover anchored to its button: `role="dialog"` with an accessible name, focus moved to its first field (or `initialFocus`), Tab kept inside, and the button exposing `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls`. `Escape` closes it and returns focus to the button; a click outside or on the button closes it too. The factory runs on every open, so it can read the current selection:
+
+```ts
+{
+  id: "link",
+  iconClass: lexionToolbarIcons.link,
+  title: "Link",
+  popover: ({ editor, close }) => {
+    const form = document.createElement("form");
+    const input = document.createElement("input");
+    input.type = "url";
+    form.append(input);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      editor?.execute("setLink", { href: input.value });
+      close({ returnFocus: false });
+      editor?.focus?.();
+    });
+    return { element: form, label: "Edit link" };
+  }
+}
+```
+
+The popover stays open while the editor updates, and closes when its item is removed, disabled or the toolbar becomes read-only. `LexionPopover` / `createPopover({ anchor, content, label, ... })` is the same primitive for use outside the toolbar; `anchor` may be a function, for anchors that are re-rendered.
+
+### Icons
+
+Built-in icons are [Remix Icon](https://remixicon.com) classes (`lexionToolbarIcons`), drawn with the Remix Icon font. To avoid loading the font (for example in an Electron app), pass the inline SVG paths from a separate entry:
+
+```ts
+import { lexionToolbarSvgIcons } from "@lexion-rte/ui/svg-icons";
+
+createLexionToolbar({ element, editor, items, svgIcons: lexionToolbarSvgIcons });
+```
+
+Every class in `lexionToolbarIcons` has a path; other classes keep using the font, and you can add your own paths (24 x 24 view box) to the map. Dropdown carets are icons too (`lexionToolbarIcons.dropdownCaret`).
+
 ### Accessibility
 
 - The toolbar has `role="toolbar"` and an `aria-label`.
 - It is a single Tab stop. `ArrowLeft` / `ArrowRight` / `Home` / `End` move between enabled buttons.
-- Dropdown triggers open with `ArrowDown` (or `Enter` / `Space`). Menu items have `role="menuitem"` and support `ArrowUp` / `ArrowDown` / `Home` / `End`. `Escape` closes the menu and returns focus to the trigger.
+- Dropdown triggers reference their menu with `aria-controls`. `ArrowDown`, `Enter` or `Space` open the menu on its first item, `ArrowUp` on its last. Menu items have `role="menuitem"` (or `menuitemradio` with `aria-checked` when options have a checked state) and support `ArrowUp` / `ArrowDown` / `Home` / `End`. `Escape` closes the menu and returns focus to the trigger.
+- Pressed buttons expose `aria-pressed`; `pressedBadge` adds a visible "ON" for users who cannot rely on the background color.
+- A read-only toolbar has `aria-disabled="true"`.
 - With `autoUpdate: false`, keep `active` in sync with the selection yourself, e.g. from `editor.subscribe()`.
 
 ### Styling helpers

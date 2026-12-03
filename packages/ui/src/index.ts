@@ -8,6 +8,17 @@ export {
 } from "./presets.js";
 export { injectLexionToolbarStyles, lexionToolbarStyles } from "./styles.js";
 export { LexionToolbar, createLexionToolbar } from "./toolbar.js";
+export {
+  LexionPopover,
+  createPopover,
+  lexionPopoverClassName,
+  lexionPopoverStyles
+} from "./popover.js";
+export type {
+  LexionPopoverCloseOptions,
+  LexionPopoverCloseReason,
+  LexionPopoverOptions
+} from "./popover.js";
 export type {
   LexionStarterKitToolbarPresetOptions,
   LexionTableToolbarPresetOptions,
@@ -26,6 +37,9 @@ export type {
   LexionToolbarItemState,
   LexionToolbarItemUpdate,
   LexionToolbarOptions,
+  LexionToolbarPopoverContent,
+  LexionToolbarPopoverContext,
+  LexionToolbarPopoverFactory,
   LexionToolbarStateSource,
   LexionToolbarStyleInjectionOptions
 } from "./types.js";

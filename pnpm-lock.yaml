@@ -659,8 +659,9 @@ importers:
       prosemirror-view:
         specifier: ^1.37.2
         version: 1.41.6
+    devDependencies:
       remixicon:
-        specifier: '>=4.0.0'
+        specifier: ^4.6.0
         version: 4.9.1
 
   packages/vue:

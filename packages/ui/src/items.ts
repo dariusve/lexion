@@ -53,6 +53,7 @@ export const createDropdownOptionFromInput = (
   ...(option.command !== undefined ? { command: option.command } : {}),
   ...(option.args !== undefined ? { args: [...option.args] } : {}),
   ...(option.onClick !== undefined ? { onClick: option.onClick } : {}),
+  ...(option.active !== undefined ? { active: option.active } : {}),
   state: normalizeState(option.state)
 });
 
@@ -82,6 +83,11 @@ export const createItemFromInput = (item: LexionToolbarItemInput): ToolbarItemRe
     ...(item.args !== undefined ? { args: [...item.args] } : {}),
     ...(item.onClick !== undefined ? { onClick: item.onClick } : {}),
     ...(item.active !== undefined ? { active: item.active } : {}),
+    ...(item.popover !== undefined ? { popover: item.popover } : {}),
+    ...(item.enabledWhenReadOnly !== undefined
+      ? { enabledWhenReadOnly: item.enabledWhenReadOnly }
+      : {}),
+    ...(item.showActiveLabel !== undefined ? { showActiveLabel: item.showActiveLabel } : {}),
     ...(item.items !== undefined
       ? {
           items: (() => {
@@ -104,6 +110,11 @@ export const cloneItem = (item: ToolbarItemRecord | LexionToolbarItem): LexionTo
   ...(item.args !== undefined ? { args: [...item.args] } : {}),
   ...(item.onClick !== undefined ? { onClick: item.onClick } : {}),
   ...(item.active !== undefined ? { active: item.active } : {}),
+  ...(item.popover !== undefined ? { popover: item.popover } : {}),
+  ...(item.enabledWhenReadOnly !== undefined
+    ? { enabledWhenReadOnly: item.enabledWhenReadOnly }
+    : {}),
+  ...(item.showActiveLabel !== undefined ? { showActiveLabel: item.showActiveLabel } : {}),
   ...(item.items !== undefined
     ? {
         items: item.items.map((option) => ({
@@ -114,6 +125,7 @@ export const cloneItem = (item: ToolbarItemRecord | LexionToolbarItem): LexionTo
           ...(option.command !== undefined ? { command: option.command } : {}),
           ...(option.args !== undefined ? { args: [...option.args] } : {}),
           ...(option.onClick !== undefined ? { onClick: option.onClick } : {}),
+          ...(option.active !== undefined ? { active: option.active } : {}),
           state: option.state
         }))
       }
