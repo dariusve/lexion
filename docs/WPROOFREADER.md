@@ -61,7 +61,7 @@ The cloud service, the default English dictionary, a Lexion editor with `Starter
 
 | Browser | Driver | Checks |
 | --- | --- | --- |
-| Safari 27.2 (macOS) | safaridriver (WebDriver), a real Safari window | 17 / 19: both misses are autocorrect fixing the test\'s typos before they could be replaced (see below) |
+| Safari 27.2 (macOS) | safaridriver (WebDriver), a real Safari window | 17 / 19: both misses are autocorrect fixing the test's typos before they could be replaced (see below) |
 | WebKit 27.2 (Safari's engine) | Playwright, headed | 19 / 19 |
 | Chromium 159 | Playwright | 19 / 19 |
 | Firefox 159 | Playwright | 19 / 19 |
