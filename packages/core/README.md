@@ -62,6 +62,7 @@ console.log(editor.getJSON());
 - `branding?: boolean | { text?, align?, className?, style? }` (`false` hides the "Powered by lexion" status bar item)
 - `commands?: CommandMap`
 - `invalidContent?: "throw" | "recover"` (default `"throw"`) and `onContentError?(event)`: see [Invalid Content](#invalid-content)
+- `beforePaste?(event)`: see [Paste](#paste)
 
 ## Core API
 
@@ -79,10 +80,10 @@ Main instance members:
 - `chain()`: `editor.chain().focus().toggleBold().run()`; every step runs on the state the previous one produced and the chain is dispatched as one transaction
 - `can(command, ...args)`: whether the command could run now, without changing anything (`false` for unknown commands); `can()` without arguments returns dry-run commands (`can().toggleBold()`, `can().chain()…run()`)
 - `isActive(name, attrs?)`, `getAttributes(name)`: node and mark state at the selection
-- `on(event, handler)` / `off(event, handler)`: `create`, `transaction`, `selectionUpdate`, `update`, `focus`, `blur`, `contentError`, `destroy`
+- `on(event, handler)` / `off(event, handler)`: `create`, `transaction`, `selectionUpdate`, `update`, `focus`, `blur`, `contentError`, `pasteError`, `destroy`
 - `storage`: per-extension storage (`editor.storage.characterCount`)
 - `view` (the most recently mounted ProseMirror view, or `null`), `isFocused`
-- built-in commands `focus(position?)` and `deleteRange({ from, to })`
+- built-in commands `focus(position?)`, `deleteRange({ from, to })` and `insertContent(content, { format?, asPaste? })` (see [Paste](#paste))
 - `registerCommand(name, handler)`
 - `unregisterCommand(name)`
 - `use(extension)`: throws for extensions that set `schema`, `nodes`, `marks` or `globalAttributes`; pass those to the constructor
@@ -251,6 +252,42 @@ editor.on("contentError", (event) => showRepairedNotice(event));
   - text outside a textblock is wrapped (consecutive inline content into one paragraph), blocks where they are not allowed unwrapped, and required content (e.g. a list item) filled in.
 - `onContentError` is called synchronously, also during construction (before `editor.state` exists); the `contentError` event fires for `setJSON()`, and for the `doc` option right after `create`. Both carry `{ editor, error, content, problems, recovered }`.
 - Without an editor: `repairJSONDocument(schema, json)` → `{ doc, problems }` (never throws, any input) and `isValidJSONDocument(schema, json)`.
+
+## Paste
+
+`insertContent` inserts HTML, or text with `format: "text"`, at the selection:
+
+```ts
+editor.commands.insertContent("<p>Findings: <strong>normal</strong></p>");
+
+// As if the user pasted it: transformPastedHTML, handlePaste, paste rules and Word cleanup run.
+editor.commands.insertContent(templateHTML, { asPaste: true });
+```
+
+- Without `asPaste`, the HTML is parsed in an inert document (scripts do not run, images do not load) and only what the schema allows is kept.
+- `asPaste: true` goes through `view.pasteHTML` / `view.pasteText`, so it needs a mounted, editable view (`can()` says whether there is one). It does not run `beforePaste`.
+
+`beforePaste` (an editor option, or a hook on extensions) runs before clipboard HTML or text is pasted, and may be async:
+
+```ts
+const editor = new LexionEditor({
+  extensions: [StarterKit],
+  beforePaste: async ({ clipboard, html, signal }) => {
+    if (!clipboard.data["text/rtf"]) return; // paste unchanged
+    const fixed = await embedImagesFromRTF(html, clipboard.data["text/rtf"], { signal });
+    return { html: fixed }; // or false to cancel the paste
+  }
+});
+editor.on("pasteError", ({ error }) => console.error(error));
+```
+
+- `clipboard` is a snapshot of every clipboard type (`types`, `data` by type including `text/rtf`, and `files`), because the browser's `clipboardData` cannot be read once the paste event ends.
+- Hooks run in extension priority order, then the option. Each sees the `html` and `text` the previous one returned. Return nothing to keep them, `{ html?, text? }` to replace them (`null` removes one), or `false` to cancel.
+- The paste lands where the selection was when the user pasted, mapped through any changes made while the hooks ran.
+- `signal` aborts when the paste can no longer happen (`setJSON()` or `destroy()`), and the paste is dropped.
+- A hook that throws or rejects is skipped and reported with the `pasteError` event.
+- A paste with Shift held pastes plain text, and the hooks get `html: null`.
+- Pastes with only files (no HTML or text) are left to upload handlers. Without hooks, pastes are not touched.
 
 ## Error Behavior
 

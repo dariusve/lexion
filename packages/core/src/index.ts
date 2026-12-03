@@ -42,6 +42,15 @@ export {
 } from "prosemirror-inputrules";
 export { markInputRule } from "./input-rules.js";
 export type { MarkInputRuleOptions } from "./input-rules.js";
+export type {
+  InsertContentOptions,
+  LexionBeforePasteEvent,
+  LexionBeforePasteHook,
+  LexionBeforePasteResult,
+  LexionClipboardFile,
+  LexionClipboardSnapshot,
+  LexionPasteErrorEvent
+} from "./paste.js";
 export { createPasteRulesPlugin, markPasteRule } from "./paste-rules.js";
 export type { MarkPasteRuleOptions, PasteRule, PasteRuleContext } from "./paste-rules.js";
 export {

@@ -208,7 +208,7 @@ describe("LexionEditor with composed schema", () => {
     const order = () =>
       editor.state.plugins
         .map((p) => (p as unknown as { key: string }).key.replace(/\$\d*$/, ""))
-        .filter((key) => key !== "lexion-core");
+        .filter((key) => key !== "lexion-core" && key !== "lexion-before-paste");
     expect(order()).toEqual(["high", "first", "second", "low"]);
 
     editor.use({ key: "top", priority: 1000, editorPlugins: () => [plugin("top")] });

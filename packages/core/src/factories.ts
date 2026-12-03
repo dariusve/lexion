@@ -3,6 +3,7 @@ import type { MarkSpec, NodeSpec, Schema } from "prosemirror-model";
 import type { Command, Plugin } from "prosemirror-state";
 import type { NodeViewConstructor } from "prosemirror-view";
 
+import type { LexionBeforePasteEvent, LexionBeforePasteResult } from "./paste.js";
 import type { PasteRule } from "./paste-rules.js";
 import type {
   CommandMap,
@@ -98,6 +99,11 @@ export interface ExtensionConfig<Options = EmptyOptions, Storage = undefined> {
   readonly onTransaction?: ExtensionHook<EventHookContext<Options, Storage, "transaction">, void>;
   readonly onFocus?: ExtensionHook<EventHookContext<Options, Storage, "focus">, void>;
   readonly onBlur?: ExtensionHook<EventHookContext<Options, Storage, "blur">, void>;
+  /** Before clipboard content is pasted; see `LexionBeforePasteHook`. */
+  readonly beforePaste?: ExtensionHook<
+    LexionBeforePasteEvent & { readonly storage: Storage } & ExtensionHookContext<Options>,
+    LexionBeforePasteResult | Promise<LexionBeforePasteResult>
+  >;
 }
 
 /** Context of the event hooks: the event payload plus name, options and storage. */
@@ -177,6 +183,7 @@ export class LexionExtensionDefinition<
   public readonly onTransaction?: NonNullable<LexionExtension["onTransaction"]>;
   public readonly onFocus?: NonNullable<LexionExtension["onFocus"]>;
   public readonly onBlur?: NonNullable<LexionExtension["onBlur"]>;
+  public readonly beforePaste?: NonNullable<LexionExtension["beforePaste"]>;
 
   /** @internal Use `Extension.create`, `Node.create` or `Mark.create`. */
   public constructor(
@@ -275,6 +282,14 @@ export class LexionExtensionDefinition<
           this.callHook(hook, { ...payload, ...base, storage: this.storageOf(payload.editor) });
         };
       }
+    }
+    if (this.hasHook("beforePaste")) {
+      this.beforePaste = (event) =>
+        this.callHook("beforePaste", {
+          ...event,
+          ...base,
+          storage: this.storageOf(event.editor)
+        }) as LexionBeforePasteResult | Promise<LexionBeforePasteResult>;
     }
     if (this.hasHook("onCreate")) {
       this.onCreate = (context) => {

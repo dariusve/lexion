@@ -4,6 +4,11 @@ import type { InputRule } from "prosemirror-inputrules";
 import type { Command, Plugin, EditorState, Transaction } from "prosemirror-state";
 import type { DOMEventMap, EditorView, NodeViewConstructor } from "prosemirror-view";
 
+import type {
+  InsertContentOptions,
+  LexionBeforePasteHook,
+  LexionPasteErrorEvent
+} from "./paste.js";
 import type { PasteRule } from "./paste-rules.js";
 
 export type JSONPrimitive = string | number | boolean | null;
@@ -37,6 +42,12 @@ export interface LexionEditorOptions {
    * exists). Use it to log, or to tell the user that content was repaired.
    */
   readonly onContentError?: (event: LexionContentErrorEvent) => void;
+  /**
+   * Runs on every paste of HTML or text from the clipboard, after the extensions'
+   * `beforePaste` hooks: may change the content or cancel the paste, and may be async (see
+   * `LexionBeforePasteHook`).
+   */
+  readonly beforePaste?: LexionBeforePasteHook;
 }
 
 /** Invalid content passed to the editor (`doc` option or `setJSON()`). */
@@ -123,6 +134,11 @@ export interface LexionCommands {
   focus: [position?: FocusPosition];
   /** Built into core: deletes the document range `{ from, to }`. */
   deleteRange: [range: { readonly from: number; readonly to: number }];
+  /**
+   * Built into core: inserts HTML (or, with `format: "text"`, text) at the selection.
+   * With `asPaste: true` it goes through the view's paste pipeline (needs a mounted view).
+   */
+  insertContent: [content: string, options?: InsertContentOptions];
 }
 
 /** Argument tuple of `command`: its declared tuple, or `readonly unknown[]` for unknown names. */
@@ -207,6 +223,11 @@ export interface LexionExtension {
   readonly onFocus?: (context: LexionEditorEvents["focus"]) => void;
   /** When a mounted view loses focus. */
   readonly onBlur?: (context: LexionEditorEvents["blur"]) => void;
+  /**
+   * Before HTML or text from the clipboard is pasted, in priority order, then the editor's
+   * `beforePaste` option. See `LexionBeforePasteHook`.
+   */
+  readonly beforePaste?: LexionBeforePasteHook;
 }
 
 /** Payloads of the events `editor.on()` emits, by event name. */
@@ -239,6 +260,8 @@ export interface LexionEditorEvents {
    * is emitted after construction, like `create`.
    */
   readonly contentError: LexionContentErrorEvent;
+  /** A `beforePaste` hook threw or rejected; the paste went on without its change. */
+  readonly pasteError: LexionPasteErrorEvent;
 }
 
 export type LexionEditorEventName = keyof LexionEditorEvents;
