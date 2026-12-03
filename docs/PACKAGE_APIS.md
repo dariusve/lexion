@@ -197,6 +197,7 @@ The full list, with options and commands, is in the [Extensions Reference](EXTEN
 
 ### Command Behavior
 - `toggleHeading(level)`: sets the selected textblocks to that heading level, or back to paragraphs when they all already are that level. `toggleCodeBlock` works the same way.
+- `setTableAttributes(attributes)` / `setCellAttributes(attributes)`: set several table or cell style attributes (`backgroundColor`, `borderStyle`, `borderColor`, `borderWidth`, `width`, `height`; cells also `padding`, `textAlign`, `verticalAlign`) in one step, on the table at the selection or on every selected cell. `null` removes one. Needs `styles: true`; unknown names or invalid values make it return `false` without changing anything.
 - `setLink({ href, title? })`: links the selection, or with an empty selection changes the whole link around the cursor; needs a safe `href` (see below). Returns `false` with a cursor outside a link.
 - `insertLink({ href, title?, text? })`: replaces the selection with `text` (default: the `href`) linked to `href`, keeping the formatting at the cursor. Returns `false` for an unsafe `href` or where links are not allowed (code blocks).
 - `unsetLink()`: with an empty selection, removes the whole link around the cursor; with a selection, removes links inside it. Returns `false` when there is no link to remove.
@@ -398,6 +399,10 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createFontSizeToolbarItem({ sizes?, labels?, ... })`: "Default" plus `defaultFontSizes` (9–21 px); the current size is checked and shown on the trigger.
 - `createBlockFormatToolbarItem({ formats?, labels?, ... })`: Paragraph / Heading 1–3 (`defaultBlockFormats`); choosing the current heading keeps it.
 - `isActive?: (state, args) => boolean` on items and dropdown options: their own pressed / checked check.
+- `createInsertTableToolbarItem({ rows?, cols?, withHeaderRow?, labels?, ... })`: insert-table size grid popover (10 × 10 by default).
+- `createTablePropertiesToolbarItem(options?)` / `createCellPropertiesToolbarItem(options?)`: table and cell properties panels (border, background, size, padding, alignment); only changed fields are applied, through `setTableAttributes` / `setCellAttributes` and `setTableFigureAttribute`.
+- `createTableContextToolbarItems(options?)`: CKEditor 5-style table toolbar (Column, Row, Merge, properties, caption, delete); `tableMenuShouldShow` for a `BubbleMenu`.
+- `ckeditorTableColorPalette`, `tableBorderStyles`, `defaultTablePropertiesLabels`, `defaultInsertTableLabels`.
 - `lexionPopoverFormStyles`, `lexionFormClassNames`, `defaultLinkPopoverLabels`, `defaultImageUrlPopoverLabels`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
 - `active?: boolean` on dropdown options: rendered as `menuitemradio` with `aria-checked`; computed automatically for commands with an active check.

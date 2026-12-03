@@ -90,6 +90,8 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `sinkListItem` | `"sinkListItem"` | none | Sinks current list item one level. |
 | — (`ListStyles`) | `"setListStyleType"`, `"toggleListReversed"`, `"setListStart"` | style or `null` / none / `number` | Change the innermost list around the selection: its style (checked against the list type), `reversed`, or start number (ordered lists only). |
 | `setLink` | `"setLink"` | `LinkAttributes` | Applies the link mark to the selection, or with an empty selection changes the whole link around the cursor. Returns `false` for an unsafe `href` (see `isSafeLinkHref`) or a cursor outside a link. |
+| `setTableAttributes` | `"setTableAttributes"` | `Partial<TableStyleAttributes>` | Sets style attributes of the table at the selection in one step (`null` removes). Needs `styles: true`. Returns `false` for unknown names or invalid values. |
+| `setCellAttributes` | `"setCellAttributes"` | `Partial<TableCellStyleAttributes>` | Same for the selected cells, or the cell at the cursor. |
 | `insertLink` | `"insertLink"` | `InsertLinkAttributes` (`href`, `title?`, `text?`) | Replaces the selection with linked `text` (default: the `href`). Returns `false` for an unsafe `href` or where links are not allowed. |
 | `unsetLink` | `"unsetLink"` | none | Removes the link around the cursor (empty selection) or the links in the selection. Returns `false` when there is none. |
 | `insertHorizontalRule` | `"insertHorizontalRule"` | none | Inserts `horizontal_rule` node at selection. |

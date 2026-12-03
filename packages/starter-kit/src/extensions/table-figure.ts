@@ -88,7 +88,7 @@ interface TableContext {
 }
 
 /** The table (and its figure) around the selection, or the selected figure. */
-const findTableContext = (state: EditorState): TableContext | null => {
+export const findTableContext = (state: EditorState): TableContext | null => {
   const { selection } = state;
   if (selection instanceof NodeSelection) {
     const node = selection.node;

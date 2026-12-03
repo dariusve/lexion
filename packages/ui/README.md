@@ -463,6 +463,41 @@ createLexionToolbar({
 - `createBlockFormatToolbarItem(options?)`: Paragraph and Heading 1–3 (`formats`). Shows the current format on the trigger; choosing the current heading keeps it instead of toggling it off.
 - All take `id`, `state` and `labels` for translations.
 
+### Tables
+
+```ts
+import { StarterKit, TableKit } from "@lexion-rte/starter-kit";
+import {
+  BubbleMenu,
+  createInsertTableToolbarItem,
+  createTableContextToolbarItems,
+  tableMenuShouldShow
+} from "@lexion-rte/ui";
+
+const editor = new LexionEditor({
+  extensions: [StarterKit, TableKit.configure({ styles: true, figure: true })]
+});
+
+// Main toolbar: the size grid.
+createLexionToolbar({
+  element,
+  editor,
+  items: [createInsertTableToolbarItem({ withHeaderRow: false })]
+});
+
+// Table toolbar, shown while the cursor is in a table.
+const tableMenu = document.createElement("div");
+createLexionToolbar({ element: tableMenu, editor, items: createTableContextToolbarItems() });
+editor.use(BubbleMenu.configure({ element: tableMenu, shouldShow: tableMenuShouldShow }));
+```
+
+- `createInsertTableToolbarItem(options?)`: a size grid (`rows` × `cols`, default 10 × 10) in a popover. Hover or arrow keys choose the size, and click or Enter inserts it. `withHeaderRow` defaults to `true`. Disabled inside a table.
+- `createTableContextToolbarItems(options?)`: Column, Row and Merge menus, table and cell properties, caption toggle and delete, like CKEditor 5's table toolbar. `tableMenuShouldShow` keeps a `BubbleMenu` open while the cursor is in a table, even while a panel has focus.
+- `createTablePropertiesToolbarItem(options?)`: border style, color and width, background color, width, height and (with `TableFigure`) alignment.
+- `createCellPropertiesToolbarItem(options?)`: the same for the selected cells, plus padding and horizontal and vertical alignment.
+- The panels are prefilled from the selection and apply only the fields you changed, in one undo step (figure width, height and alignment are separate steps). Values are validated with the same rules the HTML writer uses. Invalid fields get `aria-invalid` and are named in an announced error. Color fields offer `ckeditorTableColorPalette` swatches (`hsl(0, 0%, 60%)`, as CKEditor writes table colors).
+- The panels need `TableKit.configure({ styles: true })`; without it they are disabled.
+
 ### Icons
 
 Built-in icons are [Remix Icon](https://remixicon.com) classes (`lexionToolbarIcons`), drawn with the Remix Icon font. To avoid loading the font (for example in an Electron app), pass the inline SVG paths from a separate entry:
