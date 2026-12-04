@@ -1,5 +1,13 @@
 # @lexion-rte/astro-sample
 
+## 0.1.10
+
+### Patch Changes
+
+- Updated dependencies [96c652b]
+  - @lexion-rte/starter-kit@0.7.0
+  - @lexion-rte/web@0.4.2
+
 ## 0.1.9
 
 ### Patch Changes
