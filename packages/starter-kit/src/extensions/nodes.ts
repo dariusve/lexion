@@ -36,6 +36,24 @@ const specOf = (map: typeof basicNodes, name: string): NodeSpec => {
   return spec;
 };
 
+/**
+ * The base ordered list spec reads `start` with `+value`, so `<ol start="abc">` became
+ * `order: NaN` and was written back as `start="NaN"`. Keep only integers; anything else is 1.
+ */
+const orderedListSpec = (spec: NodeSpec): NodeSpec => ({
+  ...spec,
+  parseDOM: [
+    {
+      tag: "ol",
+      getAttrs: (dom) => {
+        const value = (dom as HTMLElement).getAttribute("start")?.trim() ?? "";
+        const order = /^-?\d+$/.test(value) ? Number(value) : 1;
+        return { order };
+      }
+    }
+  ]
+});
+
 /** Default node specs used by the starter-kit node extensions. */
 export const starterKitNodeSpecs = {
   blockquote: specOf(basicNodes, "blockquote"),
@@ -43,7 +61,7 @@ export const starterKitNodeSpecs = {
   heading: specOf(basicNodes, "heading"),
   code_block: codeBlockNodeSpec,
   image: imageNodeSpec,
-  ordered_list: specOf(listNodes, "ordered_list"),
+  ordered_list: orderedListSpec(specOf(listNodes, "ordered_list")),
   bullet_list: specOf(listNodes, "bullet_list"),
   list_item: specOf(listNodes, "list_item")
 } as const;

@@ -7,6 +7,8 @@ export {
   starterKitSchema
 } from "./starter-kit.js";
 export type { StarterKitOptions } from "./starter-kit.js";
+export { HtmlKit, htmlKitDefaults } from "./extensions/html-kit.js";
+export type { HtmlKitOptions } from "./extensions/html-kit.js";
 export {
   Blockquote,
   BulletList,

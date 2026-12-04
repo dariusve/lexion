@@ -13,6 +13,7 @@ Community starter-kit extensions for Lexion.
 `@lexion-rte/starter-kit` ships:
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
+- `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
 - opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography` and `Focus`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
@@ -109,6 +110,37 @@ const editor = new LexionEditor({ extensions: [History, Bold, Italic, Link, Base
 `BaseKeymap`, `Gapcursor`, `Dropcursor` and `TrailingNode` have priority `50` (`STARTER_KIT_FALLBACK_PRIORITY`), so key bindings from your own extensions (default priority `100`) run before `baseKeymap`. Lists need `ListItem`: disabling `listItem` while a list is enabled fails schema creation.
 
 Each extension is built with `Node.create` / `Mark.create` / `Extension.create` from `@lexion-rte/core`, so it can also be changed with `.extend()`.
+
+## HTML Kit
+
+`HtmlKit` is one extension for apps that store HTML written by a typical rich-text editor. It adds `StarterKit` and turns on what that HTML carries, which is off by default elsewhere:
+
+- `StarterKit` with `image: { figure: true, dimensions: true, allowBase64: true }` (`<figure class="image">`, `width`/`height`, `data:` images) and `trailingNode: false` (no extra empty paragraph after a final table or heading)
+- `TextStyle` (`color`, `font-family`, `font-size`, `background-color`), `Color`, `BackgroundColor`, `FontFamily`, `FontSize` (any unit, `12pt` included), `Highlight` (multicolor), `TextAlign`, `Subscript`, `Superscript`
+- `BlockStyles` (indent, `line-height`), `ListStyles` (`list-style-type`, `reversed`)
+- `TableKit` with `styles`, `scope`, `headerRowsInThead`, `columnWidths` and `figure`
+
+```ts
+import { LexionEditor } from "@lexion-rte/core";
+import { HtmlKit } from "@lexion-rte/starter-kit";
+import { fromHTML, toHTML } from "@lexion-rte/tools";
+
+const editor = new LexionEditor({ extensions: [HtmlKit] });
+fromHTML(editor, savedHtml);
+const html = toHTML(editor);
+```
+
+Each part takes options merged over the kit's defaults (`htmlKitDefaults`), or `false` to leave it out:
+
+```ts
+HtmlKit.configure({
+  starterKit: { image: { allowBase64: false } },
+  highlight: false,
+  tableKit: { bareCellParagraphs: true }
+});
+```
+
+Use the same `HtmlKit` configuration in every editor and server (`generateJSON(html, [HtmlKit])`) that reads the documents: content saved with these attributes does not load into a schema without them. `HtmlSupport` is not included; add it when unknown attributes and classes must survive.
 
 ## Placeholder
 
