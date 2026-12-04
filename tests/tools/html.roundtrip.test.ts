@@ -29,7 +29,7 @@ import {
   formatHTMLDifferences,
   type CompareHTMLOptions
 } from "@lexion-rte/tools/compare";
-import { createServerDocument, generateJSON } from "@lexion-rte/tools/server";
+import { checkHTML, createServerDocument, generateJSON } from "@lexion-rte/tools/server";
 
 // Round trip of HTML saved by an existing editor (see tests/fixtures/roundtrip-html/README.md): parse each
 // fixture with Lexion, write it back, and compare with the original. Fixtures listed in
@@ -171,4 +171,14 @@ describe("HTML round trip", () => {
       }
     });
   }
+
+  // The loss report must stay quiet when nothing is lost, or apps learn to ignore it.
+  describe("content loss report", () => {
+    for (const fixture of fixtures) {
+      test(`${fixture} reports no loss`, () => {
+        const report = checkHTML(readFileSync(path.join(fixturesDir, fixture), "utf8"), extensions);
+        expect(report.lost, JSON.stringify(report)).toBe(false);
+      });
+    }
+  });
 });

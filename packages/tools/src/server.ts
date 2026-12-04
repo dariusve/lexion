@@ -2,7 +2,17 @@ import { type JSONDocument, type LexionEditor, type LexionExtension } from "@lex
 import { parseHTML as parseWithLinkedom } from "linkedom";
 import { DOMParser as SchemaDOMParser, type Node as DocNode, type Schema } from "prosemirror-model";
 
+import {
+  findContentLoss,
+  type ContentLossHandler,
+  type ContentLossReport
+} from "./content-loss.js";
 import { schemaFrom } from "./static-html.js";
+
+export interface ServerParseOptions {
+  /** Called when the schema dropped content, with a report of what (see `ContentLossReport`). */
+  readonly onContentLoss?: ContentLossHandler;
+}
 
 /**
  * A standalone DOM `Document` for servers (linkedom: no layout, no scripts, no network).
@@ -16,21 +26,45 @@ export const createServerDocument = (): Document =>
  * Parses HTML into a document of `schema` without a browser. Markup is only parsed, never
  * executed: scripts and event handlers do nothing, and the schema decides what is kept.
  */
-export const parseHTML = (schema: Schema, html: string): DocNode => {
+export const parseHTML = (schema: Schema, html: string, options?: ServerParseOptions): DocNode => {
   const document = createServerDocument();
   document.body.innerHTML = html;
-  return SchemaDOMParser.fromSchema(schema).parse(document.body);
+  const doc = SchemaDOMParser.fromSchema(schema).parse(document.body);
+  if (options?.onContentLoss) {
+    const report = findContentLoss(document.body, doc, document);
+    if (report.lost) {
+      options.onContentLoss(report);
+    }
+  }
+  return doc;
+};
+
+/**
+ * What parsing `html` with `source` (extensions or a schema) would drop, without an editor
+ * or a browser. Useful to check stored documents before switching editors or extensions.
+ */
+export const checkHTML = (
+  html: string,
+  source: Schema | readonly LexionExtension[]
+): ContentLossReport => {
+  const document = createServerDocument();
+  document.body.innerHTML = html;
+  const doc = SchemaDOMParser.fromSchema(schemaFrom(source)).parse(document.body);
+  return findContentLoss(document.body, doc, document);
 };
 
 /** HTML to Lexion JSON without an editor or a browser: `generateJSON(html, [StarterKit])`. */
 export const generateJSON = (
   html: string,
-  source: Schema | readonly LexionExtension[]
-): JSONDocument => parseHTML(schemaFrom(source), html).toJSON() as JSONDocument;
+  source: Schema | readonly LexionExtension[],
+  options?: ServerParseOptions
+): JSONDocument => parseHTML(schemaFrom(source), html, options).toJSON() as JSONDocument;
 
 /** Replaces the editor's document with parsed HTML, on the server. */
-export const setHTML = (editor: LexionEditor, html: string): void => {
-  editor.setJSON(parseHTML(editor.schema, html).toJSON() as JSONDocument);
+export const setHTML = (editor: LexionEditor, html: string, options?: ServerParseOptions): void => {
+  editor.setJSON(parseHTML(editor.schema, html, options).toJSON() as JSONDocument);
 };
+
+export type { ContentLossCategory, ContentLossHandler, ContentLossReport } from "./content-loss.js";
 
 export { generateHTML, renderHTML } from "./static-html.js";
