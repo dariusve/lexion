@@ -61,6 +61,7 @@ export class LexionToolbar {
   private autoDisabled: ReadonlySet<string> = new Set();
   /** Pressed state computed from the editor, by item id. */
   private autoActive: ReadonlyMap<string, boolean> = new Map();
+  private autoLabels: ReadonlyMap<string, string> = new Map();
   /** Ids set with `setItemActive()` since the last editor update; they keep the manual value. */
   private readonly manualActive = new Set<string>();
   private readOnly: boolean;
@@ -300,6 +301,7 @@ export class LexionToolbar {
       "popover",
       "enabledWhenReadOnly",
       "showActiveLabel",
+      "activeLabel",
       "shortcut",
       "isActive"
     ] as const) {
@@ -463,6 +465,7 @@ export class LexionToolbar {
     this.stateSource = null;
     this.autoDisabled = new Set();
     this.autoActive = new Map();
+    this.autoLabels = new Map();
     this.manualActive.clear();
   }
 
@@ -471,6 +474,7 @@ export class LexionToolbar {
     const source = this.stateSource;
     const disabled = new Set<string>();
     const active = new Map<string, boolean>();
+    const labels = new Map<string, string>();
 
     if (source && source.isDestroyed !== true) {
       const state = source.state;
@@ -489,6 +493,10 @@ export class LexionToolbar {
           (item.command !== undefined ? this.activeChecks[item.command] : undefined);
         if (check && item.items === undefined && !this.manualActive.has(item.id)) {
           active.set(item.id, check(state, item.args ?? []));
+        }
+        const label = item.activeLabel?.(state);
+        if (typeof label === "string") {
+          labels.set(item.id, label);
         }
         for (const option of item.items ?? []) {
           const key = optionKey(item.id, option.id);
@@ -509,9 +517,12 @@ export class LexionToolbar {
       disabled.size !== this.autoDisabled.size ||
       [...disabled].some((key) => !this.autoDisabled.has(key)) ||
       active.size !== this.autoActive.size ||
-      [...active].some(([id, value]) => this.autoActive.get(id) !== value);
+      [...active].some(([id, value]) => this.autoActive.get(id) !== value) ||
+      labels.size !== this.autoLabels.size ||
+      [...labels].some(([id, value]) => this.autoLabels.get(id) !== value);
     this.autoDisabled = disabled;
     this.autoActive = active;
+    this.autoLabels = labels;
     return changed;
   }
 
@@ -519,7 +530,12 @@ export class LexionToolbar {
   private toRenderedItem(item: ToolbarItemRecord): ToolbarItemRecord {
     const readOnlyDisabled =
       this.readOnly && item.enabledWhenReadOnly !== true && item.state === "enabled";
-    if (this.autoDisabled.size === 0 && this.autoActive.size === 0 && !readOnlyDisabled) {
+    if (
+      this.autoDisabled.size === 0 &&
+      this.autoActive.size === 0 &&
+      this.autoLabels.size === 0 &&
+      !readOnlyDisabled
+    ) {
       return item;
     }
     const rendered: ToolbarItemRecord = { ...item };
@@ -529,6 +545,10 @@ export class LexionToolbar {
     const active = this.autoActive.get(item.id);
     if (active !== undefined) {
       rendered.active = active;
+    }
+    const currentLabel = this.autoLabels.get(item.id);
+    if (currentLabel !== undefined) {
+      rendered.currentLabel = currentLabel;
     }
     if (item.items !== undefined) {
       rendered.items = item.items.map((option) => {

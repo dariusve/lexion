@@ -89,6 +89,7 @@ export const createItemFromInput = (item: LexionToolbarItemInput): ToolbarItemRe
       ? { enabledWhenReadOnly: item.enabledWhenReadOnly }
       : {}),
     ...(item.showActiveLabel !== undefined ? { showActiveLabel: item.showActiveLabel } : {}),
+    ...(item.activeLabel !== undefined ? { activeLabel: item.activeLabel } : {}),
     ...(item.shortcut !== undefined ? { shortcut: item.shortcut } : {}),
     ...(item.isActive !== undefined ? { isActive: item.isActive } : {}),
     ...(item.items !== undefined
@@ -118,6 +119,7 @@ export const cloneItem = (item: ToolbarItemRecord | LexionToolbarItem): LexionTo
     ? { enabledWhenReadOnly: item.enabledWhenReadOnly }
     : {}),
   ...(item.showActiveLabel !== undefined ? { showActiveLabel: item.showActiveLabel } : {}),
+  ...(item.activeLabel !== undefined ? { activeLabel: item.activeLabel } : {}),
   ...(item.shortcut !== undefined ? { shortcut: item.shortcut } : {}),
   ...(item.isActive !== undefined ? { isActive: item.isActive } : {}),
   ...(item.items !== undefined

@@ -17,6 +17,7 @@ import {
   createFontSizeToolbarItem,
   createLexionToolbar,
   lexionToolbarAppearance,
+  ptFontSizes,
   type LexionToolbar,
   type LexionToolbarItemInput
 } from "@lexion-rte/ui";
@@ -270,6 +271,45 @@ describe("font size dropdown", () => {
     select(editor, 9);
     expect(label(button(host, "font-size"))).toBe("Predeterminado");
     expect(option(host, "size-12pt").textContent).toContain("12 pt");
+  });
+
+  test("shows a size that is not one of the options as it is written", () => {
+    const { editor, host } = setup([createFontSizeToolbarItem({ sizes: ptFontSizes })]);
+    select(editor, 15);
+    // "13px" is not a pt option: nothing is checked, the trigger shows the value.
+    expect(host.querySelector('[aria-checked="true"]')).toBeNull();
+    expect(label(button(host, "font-size"))).toBe("13px");
+    expect(button(host, "font-size").getAttribute("aria-label")).toBe("Font Size: 13px");
+
+    select(editor, 14, 17);
+    editor.execute("setFontSize", "13.5pt");
+    select(editor, 15);
+    expect(label(button(host, "font-size"))).toBe("13.5pt");
+
+    select(editor, 14, 17);
+    button(host, "font-size").click();
+    option(host, "size-12pt").click();
+    select(editor, 15);
+    expect(option(host, "size-12pt").getAttribute("aria-checked")).toBe("true");
+    expect(label(button(host, "font-size"))).toBe("12");
+
+    select(editor, 9);
+    expect(label(button(host, "font-size"))).toBe("Default");
+  });
+
+  test("ptFontSizes are point sizes from 8 to 24", () => {
+    expect(ptFontSizes.map((size) => size.value)).toEqual([
+      "8pt",
+      "9pt",
+      "10pt",
+      "11pt",
+      "12pt",
+      "14pt",
+      "16pt",
+      "18pt",
+      "24pt"
+    ]);
+    expect(ptFontSizes[4]?.label).toBe("12");
   });
 
   test("its options are disabled without the FontSize extension", () => {

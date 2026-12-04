@@ -322,6 +322,7 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 - `active?: boolean` on toggle buttons (bold, list types, ...): renders `aria-pressed` and the `lexion-toolbar-ui__button--active` class. Leave it undefined for plain action buttons.
 - `active?: boolean` on dropdown options: the options become `menuitemradio` with `aria-checked`. Options whose command has an active check get it automatically.
 - `showActiveLabel?: boolean` on dropdowns: the trigger shows the checked option's label (for example "Heading 1"), and its accessible name becomes "Block format: Heading 1".
+- `activeLabel?: (state) => string | null` on dropdowns with `showActiveLabel`: the label shown on the trigger when no option is checked, such as a current value that is not in the list. `null` shows the item's own label.
 - `popover?: (context) => { element, label?, initialFocus?, className?, align?, onClose? }`: the button opens a popover instead of running a command (see [Popovers](#popovers))
 - `enabledWhenReadOnly?: boolean`: keep the item usable while the toolbar is read-only
 - `isActive?: (state, args) => boolean` on items and dropdown options: their own pressed / checked check, used instead of the check for their command
@@ -465,7 +466,7 @@ createLexionToolbar({
 ```
 
 - `createColorToolbarItem(options?)`: a popover with a palette (`colors`, default `lexionColorPalette`, in the common `hsl(0,75%,60%)` format), "Remove color" and a hex field (`customColor`, default `true`). The color at the selection is marked with `aria-pressed`; the palette is one Tab stop and arrow keys move by column and row (`columns`, default `5`). `type: "backgroundColor"` uses `setBackgroundColor` / `unsetBackgroundColor`. The button is disabled when the extension is missing.
-- `createFontSizeToolbarItem(options?)`: "Default" (`unsetFontSize`) plus `sizes` (default 9, 11, 13, 17, 19, 21 px). The size at the selection is checked and shown on the trigger.
+- `createFontSizeToolbarItem(options?)`: "Default" (`unsetFontSize`) plus `sizes` (default 9, 11, 13, 17, 19, 21 px). The size at the selection is checked and shown on the trigger; a size that is not one of `sizes` is shown as written (`13.5pt`). For content written in points, pass `sizes: ptFontSizes` (8, 9, 10, 11, 12, 14, 16, 18, 24 pt), for example with `HtmlKit` from `@lexion-rte/starter-kit`.
 - `createBlockFormatToolbarItem(options?)`: Paragraph and Heading 1–3 (`formats`). Shows the current format on the trigger; choosing the current heading keeps it instead of toggling it off.
 - All take `id`, `state` and `labels` for translations.
 

@@ -219,9 +219,12 @@ export const createDropdownElement = (
 
   const options = item.items ?? [];
   const activeOption = options.find((option) => option.active === true);
+  // The checked option's label, else the label computed by `activeLabel` (a current value
+  // that is not one of the options).
+  const shownLabel = activeOption?.label ?? item.currentLabel;
   const shownItem: ToolbarItemRecord =
-    item.showActiveLabel === true && activeOption !== undefined
-      ? { ...item, label: activeOption.label }
+    item.showActiveLabel === true && shownLabel !== undefined
+      ? { ...item, label: shownLabel }
       : item;
   const trigger = createButtonElement(documentNode, shownItem, render);
   const menuId = `${render.idPrefix}-menu-${item.id.replace(/[^\w-]/g, "_")}`;
@@ -231,7 +234,7 @@ export const createDropdownElement = (
   if (shownItem !== item) {
     // The visible label shows the current value; keep the item name in the accessible name.
     const name = item.title ?? item.label ?? item.id;
-    trigger.setAttribute("aria-label", `${name}: ${activeOption?.label ?? ""}`);
+    trigger.setAttribute("aria-label", `${name}: ${shownLabel ?? ""}`);
   }
   const caret = createIconElement(documentNode, lexionToolbarIcons.dropdownCaret, render.svgIcons);
   caret.setAttribute(
