@@ -34,6 +34,9 @@ export type LexionToolbarEditor = Pick<LexionEditor, "execute"> & {
   readonly editor?: LexionToolbarStateSource;
 };
 
+/** A label computed from the editor state, or `null` for none. */
+export type LexionToolbarLabelCheck = (state: LexionEditor["state"]) => string | null;
+
 /** Returns whether a toolbar item running a command with `args` should show as pressed. */
 export type LexionToolbarActiveCheck = (
   state: LexionEditor["state"],
@@ -110,6 +113,12 @@ export interface LexionToolbarItemInput {
   /** Dropdowns only: show the label of the active option on the trigger (e.g. "Heading 1"). */
   readonly showActiveLabel?: boolean;
   /**
+   * Dropdowns with `showActiveLabel` only: the label shown on the trigger when no option is
+   * checked, for example a current value that is not in the list (`"13.5pt"`). Return `null`
+   * to show the item's own label. Computed from the editor, like `isActive`.
+   */
+  readonly activeLabel?: LexionToolbarLabelCheck;
+  /**
    * Keyboard shortcut that triggers the item while focus is in the editor, in ProseMirror
    * notation (`"Mod-k"`: Cmd on Apple platforms, Ctrl elsewhere). Shown in the tooltip and
    * exposed as `aria-keyshortcuts`. Needs an editor with a mounted view.
@@ -153,6 +162,9 @@ export interface LexionToolbarItem {
   readonly popover?: LexionToolbarPopoverFactory;
   readonly enabledWhenReadOnly?: boolean;
   readonly showActiveLabel?: boolean;
+  readonly activeLabel?: LexionToolbarLabelCheck;
+  /** Rendered items only: the label `activeLabel` computed for the current state. */
+  readonly currentLabel?: string;
   readonly shortcut?: string;
   readonly isActive?: LexionToolbarActiveCheck;
 }
@@ -189,6 +201,7 @@ export interface LexionToolbarItemUpdate {
   readonly popover?: LexionToolbarPopoverFactory | null;
   readonly enabledWhenReadOnly?: boolean | null;
   readonly showActiveLabel?: boolean | null;
+  readonly activeLabel?: LexionToolbarLabelCheck | null;
   readonly shortcut?: string | null;
   readonly isActive?: LexionToolbarActiveCheck | null;
 }

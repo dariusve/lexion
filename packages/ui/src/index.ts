@@ -37,6 +37,7 @@ export {
   defaultBackgroundColorLabels,
   defaultBlockFormats,
   defaultFontSizes,
+  ptFontSizes,
   defaultTextColorLabels,
   lexionColorPickerClassNames,
   lexionColorPickerStyles
@@ -116,6 +117,7 @@ export type {
   LexionTableToolbarPresetOptions,
   LexionToolbarActionContext,
   LexionToolbarActiveCheck,
+  LexionToolbarLabelCheck,
   LexionToolbarDropdownOption,
   LexionToolbarDropdownOptionInput,
   LexionToolbarEditor,

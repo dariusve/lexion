@@ -258,6 +258,11 @@ export const defaultFontSizes: readonly LexionFontSizeOption[] = [
   { value: "21px", label: "21" }
 ];
 
+/** Font sizes in points, for content written in `pt` (pass as `sizes`). */
+export const ptFontSizes: readonly LexionFontSizeOption[] = [8, 9, 10, 11, 12, 14, 16, 18, 24].map(
+  (size) => ({ value: `${size}pt`, label: String(size) })
+);
+
 export interface FontSizeToolbarItemOptions {
   readonly id?: string;
   readonly state?: LexionToolbarItemState;
@@ -271,8 +276,9 @@ const optionId = (value: string): string => value.replace(/[^\w-]/g, "_");
 
 /**
  * A "Font Size" dropdown: "Default" (`unsetFontSize`) and `sizes` (`setFontSize`). The size
- * at the selection is checked and shown on the trigger. Needs the starter-kit `TextStyle`
- * with `FontSize`.
+ * at the selection is checked and shown on the trigger; a size that is not one of `sizes`
+ * (for example from pasted or stored content) is shown as it is written (`13.5pt`). Needs
+ * the starter-kit `TextStyle` with `FontSize`.
  */
 export const createFontSizeToolbarItem = (
   options: FontSizeToolbarItemOptions = {}
@@ -287,6 +293,10 @@ export const createFontSizeToolbarItem = (
     ...(options.withLabel === false ? {} : { label: title }),
     state: options.state ?? "enabled",
     showActiveLabel: options.withLabel !== false,
+    activeLabel: (state) => {
+      const size = sizeAt(state);
+      return typeof size === "string" && size.length > 0 ? size : null;
+    },
     items: [
       {
         id: "default",

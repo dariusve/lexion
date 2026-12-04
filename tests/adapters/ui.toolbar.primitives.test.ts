@@ -334,6 +334,60 @@ describe("toolbar dropdown checked options", () => {
     editor.destroy();
   });
 
+  test("activeLabel shows a computed label when no option is checked", () => {
+    const editor = new LexionEditor({
+      doc: headingThenParagraph,
+      extensions: [starterKitExtension]
+    });
+    const level = (state: typeof editor.state): string | null => {
+      const parent = state.selection.$from.parent;
+      return parent.type.name === "heading" ? `Level ${String(parent.attrs["level"])}` : null;
+    };
+    const item: LexionToolbarItemInput = {
+      id: "levels",
+      iconClass: lexionToolbarIcons.paragraph,
+      label: "Levels",
+      showActiveLabel: true,
+      activeLabel: level,
+      items: [
+        // Never checked: only the computed label applies.
+        {
+          id: "h2",
+          iconClass: lexionToolbarIcons.heading2,
+          label: "Heading 2",
+          command: cmd.toggleHeading,
+          args: [2],
+          isActive: () => false
+        }
+      ]
+    };
+    const { host, toolbar } = mount({ editor, items: [item] });
+    const place = (position: number) =>
+      editor.dispatchTransaction(
+        editor.state.tr.setSelection(TextSelection.create(editor.state.doc, position))
+      );
+    const shown = () =>
+      button(host, "levels").querySelector(`.${lexionToolbarAppearance.labelClassName}`)
+        ?.textContent;
+
+    place(2);
+    expect(shown()).toBe("Level 1");
+    expect(button(host, "levels").getAttribute("aria-label")).toBe("Levels: Level 1");
+
+    // `null`: the item's own label.
+    place(10);
+    expect(shown()).toBe("Levels");
+    expect(button(host, "levels").getAttribute("aria-label")).toBe("Levels");
+
+    // Removed with `update`.
+    place(2);
+    expect(shown()).toBe("Level 1");
+    toolbar.updateItem("levels", { activeLabel: null });
+    place(3);
+    expect(shown()).toBe("Levels");
+    editor.destroy();
+  });
+
   test("options without a checked state stay plain menu items", () => {
     const { host } = mount({
       items: [

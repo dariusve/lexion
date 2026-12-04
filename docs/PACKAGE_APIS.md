@@ -402,7 +402,7 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createImageUrlToolbarItem(options?)`: image-from-URL popover (URL and text alternative) running `command` (default `"setImage"`) with `{ src, alt }`; only `http:`, `https:` and relative URLs.
 - `normalizeLinkHref(value, { defaultProtocol?, protocols? })`: typed text to a safe `href` or `null`.
 - `createColorToolbarItem({ type?, colors?, columns?, customColor?, labels?, ... })`: font color (or `type: "backgroundColor"`) popover with a palette (`lexionColorPalette`), "Remove color" and a hex field; arrow keys move between swatches.
-- `createFontSizeToolbarItem({ sizes?, labels?, ... })`: "Default" plus `defaultFontSizes` (9–21 px); the current size is checked and shown on the trigger.
+- `createFontSizeToolbarItem({ sizes?, labels?, ... })`: "Default" plus `defaultFontSizes` (9–21 px) or `ptFontSizes` (8–24 pt); the current size is checked and shown on the trigger, also when it is not one of `sizes`.
 - `createBlockFormatToolbarItem({ formats?, labels?, ... })`: Paragraph / Heading 1–3 (`defaultBlockFormats`); choosing the current heading keeps it.
 - `isActive?: (state, args) => boolean` on items and dropdown options: their own pressed / checked check.
 - `createInsertTableToolbarItem({ rows?, cols?, withHeaderRow?, labels?, ... })`: insert-table size grid popover (10 × 10 by default).
@@ -418,6 +418,7 @@ controller.destroy(); // destroys the editor only if the controller created it
 - Default labels for translation: `defaultTextColorLabels`, `defaultBackgroundColorLabels`, `defaultImageToolbarLabels`, `defaultEditingToolbarLabels`, `defaultListPropertiesLabels`, `defaultSpecialCharactersLabels` (pass `labels` with any subset).
 - Class names and styles of the pickers, for custom styling: `lexionColorPickerClassNames` / `lexionColorPickerStyles`, `lexionTableGridClassNames` / `lexionTableGridStyles`, `lexionImageResizeClassNames` / `lexionImageResizeStyles`, `lexionSpecialCharactersClassNames` / `lexionEditingItemStyles`.
 - `showActiveLabel?: boolean` (dropdowns): the trigger shows the checked option's label.
+- `activeLabel?: (state) => string | null` (dropdowns with `showActiveLabel`): the trigger label when no option is checked.
 - `active?: boolean` on dropdown options: rendered as `menuitemradio` with `aria-checked`; computed automatically for commands with an active check.
 
 ### Automatic Item State
