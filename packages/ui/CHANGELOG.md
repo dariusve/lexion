@@ -1,5 +1,18 @@
 # @lexion-rte/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- 0a237f9: Font size dropdown: `ptFontSizes` (8, 9, 10, 11, 12, 14, 16, 18, 24 pt) to pass as `sizes`, and the trigger now shows the current size even when it is not one of the options (for example `13.5pt` from stored content).
+
+  Dropdown items take `activeLabel(state)`: with `showActiveLabel`, the label shown on the trigger when no option is checked.
+
+### Patch Changes
+
+- Updated dependencies [96c652b]
+  - @lexion-rte/starter-kit@0.7.0
+
 ## 0.5.0
 
 ### Minor Changes

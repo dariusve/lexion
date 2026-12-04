@@ -1,5 +1,12 @@
 # @lexion-rte/react-sample
 
+## 0.1.10
+
+### Patch Changes
+
+- Updated dependencies [96c652b]
+  - @lexion-rte/starter-kit@0.7.0
+
 ## 0.1.9
 
 ### Patch Changes

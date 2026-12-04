@@ -1,5 +1,15 @@
 # @lexion-rte/playground
 
+## 0.1.12
+
+### Patch Changes
+
+- Updated dependencies [0a237f9]
+- Updated dependencies [96c652b]
+  - @lexion-rte/ui@0.6.0
+  - @lexion-rte/starter-kit@0.7.0
+  - @lexion-rte/web@0.4.2
+
 ## 0.1.11
 
 ### Patch Changes

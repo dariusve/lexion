@@ -1,5 +1,12 @@
 # @lexion-rte/web
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [96c652b]
+  - @lexion-rte/starter-kit@0.7.0
+
 ## 0.4.1
 
 ### Patch Changes
