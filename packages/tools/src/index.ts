@@ -1,11 +1,14 @@
 import { type JSONDocument, type LexionEditor } from "@lexion-rte/core";
 import { DOMParser as SchemaDOMParser, type Node as DocNode, type Schema } from "prosemirror-model";
 
+import { findContentLoss, type ContentLossHandler } from "./content-loss.js";
 import { createHTMLSerializer } from "./html-hints.js";
 import { renderHTML } from "./static-html.js";
 
 export { generateHTML, renderHTML } from "./static-html.js";
 export type { LexionHTMLHints } from "./html-hints.js";
+export { findContentLoss } from "./content-loss.js";
+export type { ContentLossCategory, ContentLossHandler, ContentLossReport } from "./content-loss.js";
 export {
   camelCaseAttributeNames,
   camelCaseMarkNames,
@@ -28,6 +31,15 @@ export {
 
 export interface ToolsDOMContext {
   readonly document?: Document;
+}
+
+export interface FromHTMLOptions extends ToolsDOMContext {
+  /**
+   * Called after parsing when the schema dropped content (text, images, tables, styles or
+   * elements), with a report of what. Not called when nothing was lost. See
+   * `ContentLossReport`.
+   */
+  readonly onContentLoss?: ContentLossHandler;
 }
 
 const getDocument = (context?: ToolsDOMContext): Document => {
@@ -85,13 +97,19 @@ export const toHTML = (editor: LexionEditor, context?: ToolsDOMContext): string 
 export const toText = (editor: LexionEditor): string =>
   editor.doc.textBetween(0, editor.doc.content.size, "\n\n", "\n");
 
-export const fromHTML = (editor: LexionEditor, html: string, context?: ToolsDOMContext): void => {
+export const fromHTML = (editor: LexionEditor, html: string, options?: FromHTMLOptions): void => {
   const schema = editor.schema;
-  const container = createInertContainer(context);
+  const container = createInertContainer(options);
   container.innerHTML = html;
   const parser = SchemaDOMParser.fromSchema(schema);
   const parsedDocument = parser.parse(container);
   setEditorDocument(editor, parsedDocument);
+  if (options?.onContentLoss) {
+    const report = findContentLoss(container, parsedDocument, container.ownerDocument);
+    if (report.lost) {
+      options.onContentLoss(report);
+    }
+  }
 };
 
 const requireNodeType = (schema: Schema, name: string) => {
