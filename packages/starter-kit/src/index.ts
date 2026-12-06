@@ -75,6 +75,8 @@ export type {
 } from "./extensions/character-count.js";
 export { Focus } from "./extensions/focus.js";
 export { BlurredSelection } from "./extensions/blurred-selection.js";
+export { FileHandler, isAllowedMimeType } from "./extensions/file-handler.js";
+export type { FileHandlerOptions } from "./extensions/file-handler.js";
 export type { BlurredSelectionOptions } from "./extensions/blurred-selection.js";
 export {
   UniqueId,
