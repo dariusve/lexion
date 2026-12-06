@@ -1,5 +1,40 @@
 # @lexion-rte/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- 10cac49: `Emoji` extension: `:name` emoji suggestions that insert the character itself (no node), and typed `:shortcode:` replacement. The emoji list can be loaded on first use: `@lexion-rte/starter-kit/emoji` is a new entry with nearly 400 common emoji and their shortcodes. `searchEmojis(list, query)` ranks matches. `createEmojiMenu()` in `@lexion-rte/ui` is the suggestion menu set up for emoji.
+- 9e22847: Find and replace. The starter-kit `FindReplace` extension adds `find(query, { caseSensitive, wholeWord, regex })`, `findNext`, `findPrevious`, `replace`, `replaceAll` and `clearFind`, highlights matches, and exposes `getFindState(state)` and `findMatches(doc, query)`. `@lexion-rte/ui` adds `createFindReplaceToolbarItem()`, a search box opened with `Mod-f`, and `@lexion-rte/web` styles the match highlights.
+- 0a237f9: Font size dropdown: `ptFontSizes` (8, 9, 10, 11, 12, 14, 16, 18, 24 pt) to pass as `sizes`, and the trigger now shows the current size even when it is not one of the options (for example `13.5pt` from stored content).
+
+  Dropdown items take `activeLabel(state)`: with `showActiveLabel`, the label shown on the trigger when no option is checked.
+
+- 4a6cbe8: `InvisibleCharacters` extension: shows spaces, non-breaking spaces, hard breaks and paragraph ends as marks drawn by CSS (`--lexion-invisible-characters-color` in the web stylesheet), never part of the document or its HTML. Commands `toggleInvisibleCharacters`, `showInvisibleCharacters` and `hideInvisibleCharacters`; `areInvisibleCharactersVisible(state)`. `createInvisibleCharactersToolbarItem()` in `@lexion-rte/ui` is the toggle button.
+- 9299809: `TableOfContents` extension: the document's headings in `editor.storage.tableOfContents.headings` (level, text, position, index, `UniqueId` id when present, and whether the cursor is in the section), `onUpdate` when the list changes, and a `scrollToHeading(idOrIndex)` command. `getTableOfContents(doc)` builds the list from any document. `createTableOfContents()` in `@lexion-rte/ui` renders it as a sidebar.
+
+### Patch Changes
+
+- 5648007: The default drag handle styles now hide the handle when it is hidden. Before, `display: flex` overrode the `hidden` attribute, so the handle stayed visible in read-only editors, after edits, and when the pointer left the editor.
+- Updated dependencies [c356ad4]
+- Updated dependencies [7fd925b]
+- Updated dependencies [8be4dbf]
+- Updated dependencies [1f1f984]
+- Updated dependencies [28b5984]
+- Updated dependencies [10cac49]
+- Updated dependencies [92be512]
+- Updated dependencies [9e22847]
+- Updated dependencies [96c652b]
+- Updated dependencies [4a6cbe8]
+- Updated dependencies [aff5bb5]
+- Updated dependencies [14313ad]
+- Updated dependencies [0f33f89]
+- Updated dependencies [f290b45]
+- Updated dependencies [9299809]
+- Updated dependencies [3575ffa]
+  - @lexion-rte/starter-kit@0.7.0
+  - @lexion-rte/core@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

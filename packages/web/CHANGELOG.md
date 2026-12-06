@@ -1,5 +1,42 @@
 # @lexion-rte/web
 
+## 0.5.0
+
+### Minor Changes
+
+- 28b5984: `editor.getHTML()` and `editor.setContent(html, options?)` on `LexionEditor`, with the editor's own schema and extensions. The core takes a pluggable converter (`html` option, `setHTMLConverter()`); without one both methods throw a clear error. `@lexion-rte/web` (and so every framework adapter) sets a browser converter on the editors it mounts, and `@lexion-rte/tools/server` exports `serverHTMLConverter` for servers. `createHTMLConverter()` from `@lexion-rte/tools` writes the same HTML as `toHTML`, and both converters honor `onContentLoss`. `setContent()` with an object sets JSON.
+
+### Patch Changes
+
+- c356ad4: `BlurredSelection` extension: keeps the selection visible while the editor does not have focus, for example while a toolbar popover field has it. The selected text or table cells get the class `lexion-blurred-selection`, which the web stylesheet styles with `--lexion-blurred-selection-color`. The selection itself never changes.
+- 7fd925b: `CommentMark` extension: anchors comment ids to text with a `comment` mark (`<span data-comment-id>`). Comments may overlap and are not extended by typing at their edges, and pasted content does not copy their ids. Commands `setComment(id)`, `unsetComment(id)` and `setActiveComment(id)`; `findComments(doc)` and `getCommentIdsAt(state)` read them, and `onSelectionComments` reports the ids at the cursor. The comments themselves stay in the app. The web stylesheet highlights commented text.
+- 1f1f984: `Details` extension: collapsible `<details>` / `<summary>` sections with an `open` attribute (`details`, `details_summary` and `details_content` nodes). Commands `setDetails`, `unsetDetails` and `toggleDetails`; Enter in the summary moves to the content, and a button in the editor opens and closes the section. The web stylesheet draws the button and hides closed content.
+- 9e22847: Find and replace. The starter-kit `FindReplace` extension adds `find(query, { caseSensitive, wholeWord, regex })`, `findNext`, `findPrevious`, `replace`, `replaceAll` and `clearFind`, highlights matches, and exposes `getFindState(state)` and `findMatches(doc, query)`. `@lexion-rte/ui` adds `createFindReplaceToolbarItem()`, a search box opened with `Mod-f`, and `@lexion-rte/web` styles the match highlights.
+- 4a6cbe8: `InvisibleCharacters` extension: shows spaces, non-breaking spaces, hard breaks and paragraph ends as marks drawn by CSS (`--lexion-invisible-characters-color` in the web stylesheet), never part of the document or its HTML. Commands `toggleInvisibleCharacters`, `showInvisibleCharacters` and `hideInvisibleCharacters`; `areInvisibleCharactersVisible(state)`. `createInvisibleCharactersToolbarItem()` in `@lexion-rte/ui` is the toggle button.
+- aff5bb5: `Mathematics` in the new `@lexion-rte/starter-kit/mathematics` entry: inline and block formulas stored as LaTeX (`inline_math`, `block_math`). The app passes the renderer (for example KaTeX); Lexion depends on no math library and shows the source without one. Formulas are edited in place (double-click or Enter), with `insertInlineMath`, `insertBlockMath` and `updateMath` commands and `$…$` / `$$ ` input rules. The web stylesheet styles formulas and render errors.
+- 14313ad: `Video` and `Audio` in the new `@lexion-rte/starter-kit/media` entry. `Video` embeds YouTube and Vimeo videos from page or embed URLs: hosts outside the allowlist (`providers`) are refused, every `src` is rewritten to the provider's embed URL, and embeds are privacy-enhanced by default (no-cookie YouTube, Vimeo `dnt=1`). `Audio` is an `<audio controls>` player with a relative or `http(s):` `src`. Commands `setVideo` and `setAudio`; `getVideoEmbedUrl(src)` checks and converts a URL. The web stylesheet sizes videos to the editor width.
+- Updated dependencies [c356ad4]
+- Updated dependencies [7fd925b]
+- Updated dependencies [8be4dbf]
+- Updated dependencies [1f1f984]
+- Updated dependencies [19fa6d4]
+- Updated dependencies [28b5984]
+- Updated dependencies [10cac49]
+- Updated dependencies [92be512]
+- Updated dependencies [9e22847]
+- Updated dependencies [96c652b]
+- Updated dependencies [79024da]
+- Updated dependencies [4a6cbe8]
+- Updated dependencies [aff5bb5]
+- Updated dependencies [14313ad]
+- Updated dependencies [0f33f89]
+- Updated dependencies [f290b45]
+- Updated dependencies [9299809]
+- Updated dependencies [3575ffa]
+  - @lexion-rte/starter-kit@0.7.0
+  - @lexion-rte/tools@0.4.0
+  - @lexion-rte/core@0.6.0
+
 ## 0.4.1
 
 ### Patch Changes

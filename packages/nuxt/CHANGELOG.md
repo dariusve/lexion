@@ -1,5 +1,13 @@
 # @lexion-rte/nuxt
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [28b5984]
+  - @lexion-rte/core@0.6.0
+  - @lexion-rte/vue@0.3.2
+
 ## 0.3.1
 
 ### Patch Changes

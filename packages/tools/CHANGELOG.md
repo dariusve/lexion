@@ -1,5 +1,18 @@
 # @lexion-rte/tools
 
+## 0.4.0
+
+### Minor Changes
+
+- 19fa6d4: `diffDocuments(a, b)` in the new `@lexion-rte/tools/diff` entry: lists what changed between two documents of the same schema (`insert`, `delete`, `replace`, `format` and `block` changes) with ranges and text in both documents. Blocks are matched first, then changed blocks are compared word by word (CJK character by character). Works without a DOM.
+- 28b5984: `editor.getHTML()` and `editor.setContent(html, options?)` on `LexionEditor`, with the editor's own schema and extensions. The core takes a pluggable converter (`html` option, `setHTMLConverter()`); without one both methods throw a clear error. `@lexion-rte/web` (and so every framework adapter) sets a browser converter on the editors it mounts, and `@lexion-rte/tools/server` exports `serverHTMLConverter` for servers. `createHTMLConverter()` from `@lexion-rte/tools` writes the same HTML as `toHTML`, and both converters honor `onContentLoss`. `setContent()` with an object sets JSON.
+- 79024da: Report content dropped when parsing HTML. `fromHTML`, `generateJSON`, `parseHTML` and `setHTML` take an `onContentLoss(report)` option, called when the schema dropped text, images, tables, styles or elements, each with a count and an example. `checkHTML(html, extensions)` from `@lexion-rte/tools/server` returns the report without an editor, and `findContentLoss(source, doc, document)` compares any parsed element with its document. Markup dropped on purpose for safety is not reported.
+
+### Patch Changes
+
+- Updated dependencies [28b5984]
+  - @lexion-rte/core@0.6.0
+
 ## 0.3.0
 
 ### Minor Changes

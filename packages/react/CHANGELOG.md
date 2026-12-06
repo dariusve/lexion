@@ -1,5 +1,20 @@
 # @lexion-rte/react
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [c356ad4]
+- Updated dependencies [7fd925b]
+- Updated dependencies [1f1f984]
+- Updated dependencies [28b5984]
+- Updated dependencies [9e22847]
+- Updated dependencies [4a6cbe8]
+- Updated dependencies [aff5bb5]
+- Updated dependencies [14313ad]
+  - @lexion-rte/web@0.5.0
+  - @lexion-rte/core@0.6.0
+
 ## 0.3.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @lexion-rte/wproofreader
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [28b5984]
+  - @lexion-rte/core@0.6.0
+
 ## 0.1.0
 
 ### Minor Changes
