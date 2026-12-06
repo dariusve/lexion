@@ -10,6 +10,7 @@
   "@lexion-rte/starter-kit": 37200,
   "@lexion-rte/starter-kit/emoji": 4800,
   "@lexion-rte/starter-kit/mathematics": 3000,
+  "@lexion-rte/starter-kit/media": 3000,
   "@lexion-rte/starter-kit/special-characters": 3000,
   "@lexion-rte/svelte": 1000,
   "@lexion-rte/tools": 5200,
@@ -20,6 +21,6 @@
   "@lexion-rte/ui/svg-icons": 8700,
   "@lexion-rte/vue": 2000,
   "@lexion-rte/vue2": 1800,
-  "@lexion-rte/web": 4900,
+  "@lexion-rte/web": 5200,
   "@lexion-rte/wproofreader": 2300
 }
