@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters` and `TableOfContents`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents` and `Details`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -344,6 +344,24 @@ areInvisibleCharactersVisible(editor.state); // true
 - Showing and hiding are not undo steps. After an edit, only the changed text blocks are marked again.
 - The marks have the classes in `invisibleCharacterClassNames` (`lexion-invisible-space`, `-nbsp`, `-break`, `-paragraph`), to restyle them. `createInvisibleCharactersToolbarItem()` in `@lexion-rte/ui` is the toggle button.
 
+## Details
+
+`Details` (not in `StarterKit`) adds collapsible sections: `<details>` with a `<summary>`. It registers the `details_summary` (one line of text) and `details_content` (any blocks) nodes too.
+
+```ts
+new LexionEditor({ extensions: [StarterKit, Details] });
+
+editor.commands.setDetails(); // wrap the selected blocks; the cursor goes to the summary
+editor.commands.toggleDetails(); // open or close the details around the cursor
+editor.commands.unsetDetails(); // back to a paragraph (the summary) and the blocks
+```
+
+- **HTML**: `<details open><summary>Title</summary><div data-type="detailsContent">…</div></details>`. `<details>` without the content `div`, or without a `<summary>`, is read too.
+- **Open state**: the `open` attribute is part of the document. In the editor a button before the summary opens and closes it (`aria-expanded`, label `toggleLabel`, default `"Toggle details"`). While the editor is read-only, the button only changes what is shown.
+- **Keys**: Enter in the summary opens the details and moves to its content. Backspace at the start of the summary removes the details and keeps its text and content.
+- A cursor that gets into closed content (arrow keys, find, undo) opens it, and closing moves the cursor from the content to the summary.
+- **Options**: `toggleLabel`, `HTMLAttributes` (also on `DetailsSummary` and `DetailsContent`). The `@lexion-rte/web` stylesheet draws the button and hides closed content.
+
 ## Table of Contents
 
 `TableOfContents` (not in `StarterKit`) keeps a list of the document's headings for an outline or a sidebar:
@@ -581,6 +599,7 @@ new LexionEditor({
 - `BlurredSelection`
 - `FileHandler`, `isAllowedMimeType(file, allowed)`, `FileHandlerOptions`
 - `InvisibleCharacters`, `areInvisibleCharactersVisible(state)`, `invisibleCharacterClassNames`, `InvisibleCharactersOptions`
+- `Details`, `DetailsSummary`, `DetailsContent`, `DetailsOptions`
 - `TableOfContents`, `getTableOfContents(doc, options?, cursor?)`, `TableOfContentsHeading`, `TableOfContentsOptions`, `TableOfContentsStorage`
 - `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`, `PasteSanitizeContext`
