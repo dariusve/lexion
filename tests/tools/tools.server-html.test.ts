@@ -19,6 +19,7 @@ import {
   generateHTML,
   generateJSON,
   parseHTML,
+  serverHTMLConverter,
   setHTML
 } from "@lexion-rte/tools/server";
 
@@ -127,5 +128,20 @@ describe("@lexion-rte/api HTML endpoints", () => {
       const response = await app.inject({ method: "POST", url, payload });
       expect(response.statusCode).toBe(400);
     }
+  });
+});
+
+describe("serverHTMLConverter", () => {
+  test("editor.getHTML / setContent(html) work without a browser", () => {
+    const editor = new LexionEditor({ extensions, html: serverHTMLConverter });
+    const lost: unknown[] = [];
+    editor.setContent("<h2>Title</h2><p>Body <em>text</em></p><video></video>", {
+      onContentLoss: (report) => lost.push(report)
+    });
+    expect(editor.doc.child(0).type.name).toBe("heading");
+    expect(editor.getHTML()).toBe(toHTML(editor));
+    expect(editor.getHTML()).toContain("<h2>Title</h2><p>Body <em>text</em></p>");
+    expect(lost).toHaveLength(1);
+    editor.destroy();
   });
 });

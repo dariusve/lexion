@@ -705,6 +705,9 @@ importers:
       '@lexion-rte/starter-kit':
         specifier: workspace:^
         version: link:../starter-kit
+      '@lexion-rte/tools':
+        specifier: workspace:^
+        version: link:../tools
       prosemirror-view:
         specifier: ^1.37.2
         version: 1.41.6

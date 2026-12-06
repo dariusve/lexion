@@ -69,6 +69,7 @@ const editor = createLexionWebEditor({
 - `execute(command, ...args)`
 - `can(command, ...args)`: whether a command could run now, without changing anything
 - `setValue(value)` (validated like `LexionEditor.setJSON()`: throws `Invalid document: ...`)
+- HTML goes through the editor: `editor.getHTML()` and `editor.setContent(html)`. The adapter gives the editor a browser HTML converter (`createHTMLConverter()` from `@lexion-rte/tools`) unless it already has one
 - `setReadOnly(readOnly)`
 - `update({ value?, readOnly?, onChange?, ariaLabel?, ariaLabelledBy? })` (only the fields passed change)
 - `destroy()`

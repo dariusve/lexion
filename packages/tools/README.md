@@ -17,6 +17,7 @@ Conversion utilities for Lexion editor documents.
 - `toHTML(editor, context?)`
 - `fromHTML(editor, html, options?)` (`{ document?, onContentLoss? }`)
 - `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions, options?)` / `setHTML(editor, html, options?)` / `checkHTML(html, extensions)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
+- `createHTMLConverter(context?)` and `serverHTMLConverter` (from `@lexion-rte/tools/server`): HTML converters for `editor.getHTML()` / `editor.setContent(html)` (see [Editor HTML Converters](#editor-html-converters))
 - `findContentLoss(source, doc, document)` and the `onContentLoss` option: what parsing dropped (see [Content Loss](#content-loss))
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
 - `setCamelCaseJSON(editor, json)` / `getCamelCaseJSON(editor)` and `fromCamelCaseJSON` / `toCamelCaseJSON` (see [camelCase JSON](#camelcase-json))
@@ -71,6 +72,23 @@ toHTML(editor); // "<h1>Title</h1>"
 - **JSON → HTML** (`@lexion-rte/tools`): `renderHTML(node | fragment)` renders from the schema's `toDOM` specs into a string, with the same output as ProseMirror's `DOMSerializer` (text and attributes escaped). `generateHTML(json, extensions | schema)` wraps it. `toHTML(editor)` uses it automatically when there is no `document`, so it works in Node, workers and edge runtimes.
 - **HTML → JSON** (`@lexion-rte/tools/server`): `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)` and `setHTML(editor, html)` parse with ProseMirror's `DOMParser` on a [linkedom](https://github.com/WebReflection/linkedom) document: no layout, no script execution, no network. The schema decides what is kept (with the starter kit: no `<script>`, no `javascript:` links). `createServerDocument()` returns such a document to pass as `{ document }` to `fromHTML` / `toHTML`. It is a separate entry point so browser bundles do not include linkedom.
 - A `toDOM` that returns real DOM nodes (instead of an array spec) is rendered from its `outerHTML` when available; one with a separate `contentDOM` cannot be rendered statically and throws.
+
+## Editor HTML Converters
+
+`LexionEditor` has `getHTML()` and `setContent(html, options?)`, which use a pluggable converter (`html` option). This package provides both:
+
+- `createHTMLConverter({ document? })`: parses in an inert DOM document and writes the same HTML as `toHTML`. `@lexion-rte/web` sets one on every editor it mounts, so in the browser you rarely create it yourself.
+- `serverHTMLConverter` (`@lexion-rte/tools/server`): parses like `parseHTML` and writes like `renderHTML`, without a browser.
+
+Both honor `onContentLoss` in `setContent(html, { onContentLoss })`; there it runs while parsing, before the document is replaced.
+
+```ts
+import { createHTMLConverter } from "@lexion-rte/tools";
+
+const editor = new LexionEditor({ extensions: [HtmlKit], html: createHTMLConverter() });
+editor.setContent(storedHtml);
+save(editor.getHTML());
+```
 
 ## Markdown
 

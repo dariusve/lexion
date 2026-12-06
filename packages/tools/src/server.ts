@@ -1,4 +1,9 @@
-import { type JSONDocument, type LexionEditor, type LexionExtension } from "@lexion-rte/core";
+import {
+  type JSONDocument,
+  type LexionEditor,
+  type LexionExtension,
+  type LexionHTMLConverter
+} from "@lexion-rte/core";
 import { parseHTML as parseWithLinkedom } from "linkedom";
 import { DOMParser as SchemaDOMParser, type Node as DocNode, type Schema } from "prosemirror-model";
 
@@ -7,7 +12,7 @@ import {
   type ContentLossHandler,
   type ContentLossReport
 } from "./content-loss.js";
-import { schemaFrom } from "./static-html.js";
+import { renderHTML, schemaFrom } from "./static-html.js";
 
 export interface ServerParseOptions {
   /** Called when the schema dropped content, with a report of what (see `ContentLossReport`). */
@@ -63,6 +68,16 @@ export const generateJSON = (
 /** Replaces the editor's document with parsed HTML, on the server. */
 export const setHTML = (editor: LexionEditor, html: string, options?: ServerParseOptions): void => {
   editor.setJSON(parseHTML(editor.schema, html, options).toJSON() as JSONDocument);
+};
+
+/**
+ * HTML converter for editors on a server: `new LexionEditor({ html: serverHTMLConverter })`
+ * makes `editor.getHTML()` and `editor.setContent(html)` work without a browser. Parses like
+ * `parseHTML` (honors `onContentLoss`) and writes like `renderHTML`.
+ */
+export const serverHTMLConverter: LexionHTMLConverter = {
+  parse: (html, schema, options) => parseHTML(schema, html, options),
+  serialize: (doc) => renderHTML(doc)
 };
 
 export type { ContentLossCategory, ContentLossHandler, ContentLossReport } from "./content-loss.js";
