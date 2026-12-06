@@ -64,7 +64,8 @@
     "remixicon": "^4.6.0",
     "typescript": "^5.7.3",
     "vitest": "^2.1.9",
-    "vue": "^3.4.0"
+    "vue": "^3.4.0",
+    "vue2": "npm:vue@2.7.16"
   },
   "pnpm": {
     "overrides": {

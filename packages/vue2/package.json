@@ -38,10 +38,13 @@
     "lint": "eslint src"
   },
   "peerDependencies": {
-    "vue": "^2.7.0"
+    "vue": "^2.6.0 || ^2.7.0"
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
+    "@lexion-rte/starter-kit": "workspace:^",
+    "@lexion-rte/tools": "workspace:^",
+    "@lexion-rte/ui": "workspace:^",
     "@lexion-rte/web": "workspace:^"
   }
 }

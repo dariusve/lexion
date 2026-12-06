@@ -87,6 +87,9 @@ importers:
       vue:
         specifier: ^3.4.0
         version: 3.5.28(typescript@5.9.3)
+      vue2:
+        specifier: npm:vue@2.7.16
+        version: vue@2.7.16
 
   apps/angular-sample:
     dependencies:
@@ -416,6 +419,12 @@ importers:
       '@lexion-rte/starter-kit':
         specifier: workspace:*
         version: link:../../packages/starter-kit
+      '@lexion-rte/tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
+      '@lexion-rte/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@lexion-rte/vue2':
         specifier: workspace:*
         version: link:../../packages/vue2
@@ -690,11 +699,20 @@ importers:
       '@lexion-rte/core':
         specifier: workspace:^
         version: link:../core
+      '@lexion-rte/starter-kit':
+        specifier: workspace:^
+        version: link:../starter-kit
+      '@lexion-rte/tools':
+        specifier: workspace:^
+        version: link:../tools
+      '@lexion-rte/ui':
+        specifier: workspace:^
+        version: link:../ui
       '@lexion-rte/web':
         specifier: workspace:^
         version: link:../web
       vue:
-        specifier: ^2.7.0
+        specifier: ^2.6.0 || ^2.7.0
         version: 2.7.16
 
   packages/web:
