@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Browser tests against the built docs site (`apps/docs`) and the Vue 2 sample
-// (`apps/vue2-sample`, specs named `vue2*.spec.ts`): `pnpm test:e2e`.
-// The packages must be built first (`pnpm build:packages`); `test:e2e` builds both apps.
+// Browser tests against the built docs site (`apps/docs`), the Vue 3 sample (`apps/vue-sample`,
+// `vue3*.spec.ts`) and the Vue 2 sample (`apps/vue2-sample`, `vue2*.spec.ts`): `pnpm test:e2e`.
+// The packages must be built first (`pnpm build:packages`); `test:e2e` builds the apps.
 const port = 4173;
 const vue2SamplePort = 4175;
+const vueSamplePort = 4176;
 
 export default defineConfig({
   testDir: "e2e",
@@ -33,6 +34,12 @@ export default defineConfig({
     {
       command: `pnpm --filter @lexion-rte/vue2-sample preview --port ${vue2SamplePort} --strictPort`,
       url: `http://localhost:${vue2SamplePort}`,
+      reuseExistingServer: !process.env["CI"],
+      timeout: 60_000
+    },
+    {
+      command: `pnpm --filter @lexion-rte/vue-sample preview --port ${vueSamplePort} --strictPort`,
+      url: `http://localhost:${vueSamplePort}`,
       reuseExistingServer: !process.env["CI"],
       timeout: 60_000
     }
