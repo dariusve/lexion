@@ -79,6 +79,53 @@ export const lexionWebEditorStyles = `
   content: "\\00B6";
 }
 
+/* Details: collapsible sections. */
+.ProseMirror .lexion-details {
+  display: flex;
+  gap: 4px;
+  margin: 0.5em 0;
+}
+
+.ProseMirror .lexion-details__toggle {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ProseMirror .lexion-details__toggle::before {
+  content: "\\25B8";
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+.ProseMirror .lexion-details[data-open] > .lexion-details__toggle::before {
+  transform: rotate(90deg);
+}
+
+.ProseMirror .lexion-details__toggle:hover {
+  background: var(--lexion-details-toggle-hover-background, rgba(0, 0, 0, 0.06));
+}
+
+.ProseMirror .lexion-details__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ProseMirror .lexion-details summary {
+  display: block;
+  font-weight: 600;
+}
+
+.ProseMirror .lexion-details:not([data-open]) > .lexion-details__body > [data-type="detailsContent"] {
+  display: none;
+}
+
 /* Image extension. */
 .ProseMirror img {
   max-width: 100%;

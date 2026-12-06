@@ -82,6 +82,8 @@ export {
   invisibleCharacterClassNames
 } from "./extensions/invisible-characters.js";
 export type { InvisibleCharactersOptions } from "./extensions/invisible-characters.js";
+export { Details, DetailsContent, DetailsSummary } from "./extensions/details.js";
+export type { DetailsOptions } from "./extensions/details.js";
 export { TableOfContents, getTableOfContents } from "./extensions/table-of-contents.js";
 export type {
   TableOfContentsHeading,

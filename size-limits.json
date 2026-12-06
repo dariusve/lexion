@@ -7,7 +7,7 @@
   "@lexion-rte/nuxt": 1100,
   "@lexion-rte/react": 2100,
   "@lexion-rte/solid": 1200,
-  "@lexion-rte/starter-kit": 35100,
+  "@lexion-rte/starter-kit": 36500,
   "@lexion-rte/starter-kit/special-characters": 3000,
   "@lexion-rte/svelte": 1000,
   "@lexion-rte/tools": 5200,
@@ -18,6 +18,6 @@
   "@lexion-rte/ui/svg-icons": 8700,
   "@lexion-rte/vue": 2000,
   "@lexion-rte/vue2": 1800,
-  "@lexion-rte/web": 4700,
+  "@lexion-rte/web": 4900,
   "@lexion-rte/wproofreader": 2300
 }
