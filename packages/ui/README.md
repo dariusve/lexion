@@ -582,6 +582,20 @@ createLexionToolbar({
   - The block quote and the marks show as pressed; a button whose extension is missing is disabled.
   - The ids (`indent`, `strike`, `blockquote`…) match those of `createStarterKitToolbarItems`, so use one or the other for these buttons.
 
+### Table of contents
+
+```ts
+import { StarterKit, TableOfContents } from "@lexion-rte/starter-kit";
+import { createTableOfContents } from "@lexion-rte/ui";
+
+const editor = new LexionEditor({ extensions: [StarterKit, TableOfContents] });
+const toc = createTableOfContents({ element: sidebarElement, editor });
+```
+
+- `createTableOfContents({ element, editor, labels?, onSelect?, injectStyles? })` renders the headings of the starter-kit `TableOfContents` extension as a `<nav aria-label="Table of contents">` with a list of buttons, indented by level (`--lexion-toc-depth`). It follows the document as it changes.
+- The heading that holds the cursor has `aria-current="location"` and the class `lexion-toc__item--active` on its item. Choosing a heading runs `scrollToHeading` and focuses the editor, or calls `onSelect(heading, editor)` instead.
+- `editor` is a `LexionEditor` or a `LexionWebEditor`. Labels: `title`, `empty` ("No headings"), `untitled` (for a heading without text). Styles: `lexionTableOfContentsStyles`, with `--lexion-toc-active-color` and `--lexion-toc-hover-background`. `toc.refresh()` renders again, `toc.destroy()` removes it.
+
 ### Icons
 
 Built-in icons are [Remix Icon](https://remixicon.com) classes (`lexionToolbarIcons`), drawn with the Remix Icon font. To avoid loading the font (for example in an Electron app), pass the inline SVG paths from a separate entry:
