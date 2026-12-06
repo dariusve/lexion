@@ -76,6 +76,12 @@ export type {
 export { Focus } from "./extensions/focus.js";
 export { BlurredSelection } from "./extensions/blurred-selection.js";
 export { FileHandler, isAllowedMimeType } from "./extensions/file-handler.js";
+export {
+  InvisibleCharacters,
+  areInvisibleCharactersVisible,
+  invisibleCharacterClassNames
+} from "./extensions/invisible-characters.js";
+export type { InvisibleCharactersOptions } from "./extensions/invisible-characters.js";
 export type { FileHandlerOptions } from "./extensions/file-handler.js";
 export type { BlurredSelectionOptions } from "./extensions/blurred-selection.js";
 export {

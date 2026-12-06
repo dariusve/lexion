@@ -81,6 +81,7 @@ export type { ImageResizeOptions, ImageToolbarLabels, ImageToolbarOptions } from
 export {
   createEditingToolbarItems,
   createListPropertiesToolbarItem,
+  createInvisibleCharactersToolbarItem,
   createSpecialCharactersToolbarItem,
   defaultEditingToolbarLabels,
   defaultListPropertiesLabels,
@@ -97,6 +98,7 @@ export type {
   SpecialCharacterCategoryOption,
   SpecialCharacterOption,
   SpecialCharactersLabels,
+  InvisibleCharactersToolbarItemOptions,
   SpecialCharactersToolbarItemOptions
 } from "./editing-items.js";
 export type {

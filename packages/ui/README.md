@@ -575,6 +575,7 @@ createLexionToolbar({
   - Arrow keys, Home and End move in the grid (one Tab stop); Down from the search field enters it.
   - Each character's accessible name is its title ("Degree sign"); the number of matches is announced in a `role="status"` line.
   - Choosing a character runs `insertSpecialCharacter` and closes the popover.
+- `createInvisibleCharactersToolbarItem(options?)`: a button that runs `toggleInvisibleCharacters` and shows as pressed while the marks are visible. Needs the starter-kit `InvisibleCharacters` extension; disabled without it. Options: `id`, `state`, `withLabel`, `label`.
 - `createListPropertiesToolbarItem(options?)`: a panel for the list around the cursor: the style (bullet styles for bullet lists, numbering styles for numbered lists), and for numbered lists the start number and reversed order. Only changed values are applied, and one undo reverts the panel. Disabled outside a list or without `ListStyles`.
 - `createEditingToolbarItems(options?)`: Decrease indent, Increase indent, Block quote, Horizontal line, Strikethrough, Subscript and Superscript. Pick and order them with `items`.
   - `indent: "block"` (default) runs `indent` / `outdent` from `BlockStyles` (nest a list item, else move the block); `indent: "list"` runs `sinkListItem` / `liftListItem` and needs no `BlockStyles`.

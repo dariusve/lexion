@@ -49,6 +49,7 @@ export const lexionToolbarIcons = {
   alignRight: "ri-align-right",
   alignJustify: "ri-align-justify",
   specialCharacters: "ri-omega",
+  invisibleCharacters: "ri-paragraph",
   listSettings: "ri-list-settings-line",
   image: "ri-image-line",
   imageAdd: "ri-image-add-line",
