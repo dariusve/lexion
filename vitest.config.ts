@@ -28,6 +28,7 @@ export default defineConfig({
       "@lexion-rte/wproofreader": path.resolve(rootDir, "packages/wproofreader/src/index.ts"),
       "@lexion-rte/tools/server": path.resolve(rootDir, "packages/tools/src/server.ts"),
       "@lexion-rte/tools/compare": path.resolve(rootDir, "packages/tools/src/compare.ts"),
+      "@lexion-rte/tools/diff": path.resolve(rootDir, "packages/tools/src/diff.ts"),
       "@lexion-rte/tools/markdown": path.resolve(rootDir, "packages/tools/src/markdown.ts"),
       "@lexion-rte/tools": path.resolve(rootDir, "packages/tools/src/index.ts"),
       "@lexion-rte/angular": path.resolve(rootDir, "packages/angular/src/index.ts"),

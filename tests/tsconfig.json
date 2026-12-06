@@ -23,6 +23,7 @@
       "@lexion-rte/tools": ["packages/tools/src/index.ts"],
       "@lexion-rte/tools/server": ["packages/tools/src/server.ts"],
       "@lexion-rte/tools/compare": ["packages/tools/src/compare.ts"],
+      "@lexion-rte/tools/diff": ["packages/tools/src/diff.ts"],
       "@lexion-rte/tools/markdown": ["packages/tools/src/markdown.ts"],
       "@lexion-rte/ui": ["packages/ui/src/index.ts"],
       "@lexion-rte/ui/svg-icons": ["packages/ui/src/svg-icons.ts"],

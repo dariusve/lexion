@@ -18,6 +18,7 @@
       "@lexion-rte/tools": ["packages/tools/dist/index.d.ts"],
       "@lexion-rte/tools/server": ["packages/tools/dist/server.d.ts"],
       "@lexion-rte/tools/compare": ["packages/tools/dist/compare.d.ts"],
+      "@lexion-rte/tools/diff": ["packages/tools/dist/diff.d.ts"],
       "@lexion-rte/tools/markdown": ["packages/tools/dist/markdown.d.ts"],
       "@lexion-rte/ui": ["packages/ui/dist/index.d.ts"],
       "@lexion-rte/ui/svg-icons": ["packages/ui/dist/svg-icons.d.ts"],
