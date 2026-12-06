@@ -168,6 +168,34 @@ export const lexionWebEditorStyles = `
   margin-bottom: 0.5em;
 }
 
+/* Video and Audio: the first click selects, the next ones reach the player. */
+.ProseMirror .lexion-video {
+  margin: 0.75em 0;
+}
+
+.ProseMirror .lexion-video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+}
+
+.ProseMirror[contenteditable="true"] .lexion-video:not(.ProseMirror-selectednode) iframe {
+  pointer-events: none;
+}
+
+.ProseMirror .lexion-audio {
+  display: block;
+  width: 100%;
+  margin: 0.75em 0;
+}
+
+.ProseMirror .lexion-video.ProseMirror-selectednode,
+.ProseMirror .lexion-audio.ProseMirror-selectednode {
+  outline: 2px solid var(--lexion-selection-color, #3b82f6);
+}
+
 /* Image extension. */
 .ProseMirror img {
   max-width: 100%;

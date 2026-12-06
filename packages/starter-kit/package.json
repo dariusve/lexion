@@ -22,6 +22,10 @@
     "./mathematics": {
       "types": "./dist/mathematics.d.ts",
       "import": "./dist/mathematics.js"
+    },
+    "./media": {
+      "types": "./dist/media.d.ts",
+      "import": "./dist/media.js"
     }
   },
   "license": "MIT",

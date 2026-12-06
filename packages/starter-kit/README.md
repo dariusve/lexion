@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji` and `Mathematics` (from `@lexion-rte/starter-kit/mathematics`)
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji`, `Mathematics` (from `@lexion-rte/starter-kit/mathematics`), and `Video` and `Audio` (from `@lexion-rte/starter-kit/media`)
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -636,6 +636,28 @@ editor.commands.insertBlockMath("\\sum_{k=1}^n k = \\frac{n(n+1)}{2}");
 - The renderer receives LaTeX from documents and paste. Keep the renderer's own safety settings on (KaTeX's `trust` stays `false` by default).
 - The `@lexion-rte/web` stylesheet styles the formulas, the field and errors (`--lexion-math-error-color`).
 
+## Video and Audio
+
+`Video` and `Audio` (from `@lexion-rte/starter-kit/media`, not in `StarterKit`) embed players as block nodes.
+
+```ts
+import { Audio, Video } from "@lexion-rte/starter-kit/media";
+
+new LexionEditor({ extensions: [StarterKit, Video, Audio] });
+
+editor.commands.setVideo({ src: "https://youtu.be/dQw4w9WgXcQ", title: "Demo" });
+editor.commands.setAudio({ src: "/episodes/1.mp3" });
+```
+
+- **Allowlist**: `Video` embeds only videos of its `providers` (default `defaultVideoProviders`: YouTube and Vimeo). Every `src`, from a command, parsed HTML or JSON, goes through `getVideoEmbedUrl(src, { providers, privacy })`, which checks the host and video id and returns the provider's embed URL. Iframes from other hosts are dropped when HTML is parsed.
+- **URLs**: YouTube `watch?v=`, `youtu.be/`, `/embed/`, `/shorts/` and `/live/` URLs (with `t` or `start` as the start time), and Vimeo `vimeo.com/<id>` (also unlisted `/<id>/<hash>`) and `player.vimeo.com/video/<id>`.
+- **Privacy** (`privacy: true`, the default): YouTube embeds use `www.youtube-nocookie.com`, and Vimeo embeds add `dnt=1`. Iframes are written with `referrerpolicy="strict-origin-when-cross-origin"` and `loading="lazy"`.
+- **HTML**: `<div data-type="video" class="lexion-video"><iframe src="…" title="…" allowfullscreen …></iframe></div>`. A bare `<iframe>` from an allowed host is read too.
+- **Other hosts**: pass your own `VideoProvider`s (`{ name, embedUrl(url, { privacy }) }`, returning the embed URL or `null`). `youtubeProvider` and `vimeoProvider` are exported to combine with them.
+- **Paste**: `embedPastedLinks: true` turns a pasted video link (the whole paste, as plain text) into an embed.
+- **`Audio`**: `<audio controls preload="metadata" src="…">` with an optional `title`. `src` must be a relative or `http(s):` URL; an `<audio>` without `src` reads its first `<source>`.
+- In the editor, the first click selects a video and the next ones reach the player. The `@lexion-rte/web` stylesheet sizes videos to the editor width (16:9).
+
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
@@ -645,6 +667,7 @@ editor.commands.insertBlockMath("\\sum_{k=1}^n k = \\frac{n(n+1)}{2}");
 - `HtmlSupport`, `defaultHtmlStyleAllowlist`, `htmlSpanStylesHandledElsewhere`
 - From `@lexion-rte/starter-kit/special-characters`: `SpecialCharacters`, `specialCharacterCategories`, `searchSpecialCharacters(categories, query)`, `isInsertableCharacter(text)`
 - `TaskList`, `TaskItem`, `taskCheckboxLabel`
+- From `@lexion-rte/starter-kit/media`: `Video`, `Audio`, `getVideoEmbedUrl(src, options?)`, `defaultVideoProviders`, `youtubeProvider`, `vimeoProvider`, `VideoProvider`, `VideoOptions`, `AudioOptions`
 - From `@lexion-rte/starter-kit/mathematics`: `Mathematics`, `InlineMath`, `BlockMath`, `lexionMathClassNames`, `MathRenderer`, `MathNodeOptions`, `MathematicsOptions`
 - `Emoji`, `searchEmojis(list, query, limit?)`, `EmojiItem`, `EmojiOptions`, `EmojiSource`, `EmojiStorage`; from `@lexion-rte/starter-kit/emoji`: `emojis`
 - `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
