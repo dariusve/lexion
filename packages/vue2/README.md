@@ -57,7 +57,7 @@ Props:
 - `ariaLabel` / `ariaLabelledBy`: the accessible name of the editable area.
 - `injectStyles` (default `true`): adds the editor and toolbar stylesheets to the document.
 
-Events: `input(value)` (only when the user changes the document), `ready(editor)`, `focus(event)`, `blur(event)`.
+Events: `input(value)` (only when the user changes the document), `ready(editor)`, `focus(event)`, `blur(event)`, and `content-loss(report)` when HTML from `value` lost content while parsing (a `ContentLossReport` from `@lexion-rte/tools`; for the initial value it fires before `ready`). See the [Start from HTML](../../docs/START_FROM_HTML.md) guide.
 
 `v-model` causes no update loop. Writing back the value the component just emitted does nothing, and a value equal to the editor's current HTML is not applied again. Values set by the parent are never emitted back. Once mounted, the component exposes the `LexionEditor` as `editor` (`this.$refs.editor.editor`, not reactive), so `editor.getHTML()` and the editor's commands are available. The component destroys its editor when it is destroyed.
 

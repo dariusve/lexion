@@ -105,7 +105,9 @@ const applyValue = (vm: Vm, instance: Instance, value: Value | null | undefined)
         throw new Error('LexionEditor: `value` is a string but `format` is "json".');
       }
       if (value !== editor.getHTML()) {
-        editor.setContent(value);
+        editor.setContent(value, {
+          onContentLoss: (report) => vm.$emit("content-loss", report)
+        });
       }
     } else {
       if (vm.format === "html") {
@@ -126,7 +128,9 @@ const applyValue = (vm: Vm, instance: Instance, value: Value | null | undefined)
  * - `extensions` (default: the starter kit) is read once, when the component mounts.
  * - `readOnly`, `toolbar` (see `LexionEditorComponentToolbar`), `ariaLabel`, `ariaLabelledBy`.
  * - `injectStyles` (default `true`): add the editor and toolbar stylesheets to the document.
- * - Events: `ready(editor)`, `focus(event)`, `blur(event)`, `input(value)`.
+ * - Events: `ready(editor)`, `focus(event)`, `blur(event)`, `input(value)`, and
+ *   `content-loss(report)` when HTML from `value` lost content while parsing (see
+ *   `ContentLossReport` in `@lexion-rte/tools`). Emitted before `ready` for the initial value.
  * - `editor`: the `LexionEditor` once mounted (`this.$refs.editor.editor`), else `undefined`.
  *   Not reactive.
  *

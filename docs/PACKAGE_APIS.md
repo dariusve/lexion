@@ -594,7 +594,7 @@ const value = ref<JSONDocument>(doc);
 ## `@lexion-rte/vue2`
 
 ### Exports
-- `LexionEditorComponent`: Vue 2.6 / 2.7 component with `v-model` (HTML string by default, `format="json"` for JSON). Props `extensions`, `readOnly`, `toolbar` (`true`, items or toolbar options), `ariaLabel`, `ariaLabelledBy`, `injectStyles`; events `input`, `ready(editor)`, `focus`, `blur`; exposes `editor` once mounted. No update loop when the parent writes back the emitted value.
+- `LexionEditorComponent`: Vue 2.6 / 2.7 component with `v-model` (HTML string by default, `format="json"` for JSON). Props `extensions`, `readOnly`, `toolbar` (`true`, items or toolbar options), `ariaLabel`, `ariaLabelledBy`, `injectStyles`; events `input`, `ready(editor)`, `focus`, `blur`, `content-loss(report)`; exposes `editor` once mounted. No update loop when the parent writes back the emitted value.
 - `LexionVue2Plugin`: `Vue.use(LexionVue2Plugin)` registers `<lexion-editor>`
 - `LexionVue2Adapter`
 - `createLexionVue2Adapter(options?)`

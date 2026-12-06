@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
 
 ## Vue 2 Adapter Pattern
 
-Use `@lexion-rte/vue2` with Vue 2 lifecycle hooks:
+For `v-model` with an HTML string, use the `<lexion-editor>` component (`LexionEditorComponent`, see [Start from HTML](START_FROM_HTML.md)). For full control with JSON, use the adapter with Vue 2 lifecycle hooks:
 
 ```ts
 import Vue from "vue";
