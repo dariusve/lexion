@@ -68,6 +68,13 @@ export type {
   CharacterCountStorage
 } from "./extensions/character-count.js";
 export { Focus } from "./extensions/focus.js";
+export {
+  UniqueId,
+  assignUniqueIds,
+  defaultGenerateId,
+  findNodeById
+} from "./extensions/unique-id.js";
+export type { UniqueIdOptions } from "./extensions/unique-id.js";
 export type { FocusOptions } from "./extensions/focus.js";
 export { FindReplace, findMatches, getFindState } from "./extensions/find-replace.js";
 export type {
