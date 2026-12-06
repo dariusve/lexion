@@ -4,6 +4,8 @@ This page has two parts: [using Lexion in an app](#use-lexion-in-your-app) and [
 
 ## Use Lexion in Your App
 
+Your app stores HTML? Read [Start from HTML](START_FROM_HTML.md) first: one preset for stored HTML, `v-model` with an HTML string (Vue 2), and a report of what parsing would drop.
+
 Install the core, the starter kit and the adapter for your framework (here React):
 
 ```bash

@@ -48,3 +48,11 @@ button:hover {
   overflow: auto;
   font-size: 12px;
 }
+
+.warning {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 4px solid #b45309;
+  background: #fef3c7;
+  color: #78350f;
+}

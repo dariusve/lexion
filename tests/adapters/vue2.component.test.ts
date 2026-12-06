@@ -49,7 +49,9 @@ const mountEditor = (
             },
             ready: (editor: unknown) => events.push({ name: "ready", payload: editor }),
             focus: (event: unknown) => events.push({ name: "focus", payload: event }),
-            blur: (event: unknown) => events.push({ name: "blur", payload: event })
+            blur: (event: unknown) => events.push({ name: "blur", payload: event }),
+            "content-loss": (report: unknown) =>
+              events.push({ name: "content-loss", payload: report })
           }
         })
       ]);
@@ -150,6 +152,16 @@ describe("@lexion-rte/vue2 LexionEditorComponent", () => {
     await Vue.nextTick();
     expect(editor.doc.textContent).toBe("next");
     expect(harness.inputs).toHaveLength(1);
+  });
+
+  test("emits content-loss when HTML from value drops content", async () => {
+    const harness = mountEditor({ value: "<p>kept</p><table><tr><td>cell</td></tr></table>" });
+    expect(harness.events.map((event) => event.name)).toEqual(["content-loss", "ready"]);
+    expect(harness.events[0]?.payload).toMatchObject({ lost: true, tables: { count: 1 } });
+
+    harness.vm.value = "<p>fine</p>";
+    await Vue.nextTick();
+    expect(harness.events).toHaveLength(2);
   });
 
   test("an empty value clears the document", async () => {

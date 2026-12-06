@@ -18,6 +18,7 @@ const repoBaseUrl = repoSlug ? `${repoServer}/${repoSlug}` : null;
 
 const pageMap = new Map([
   ["GETTING_STARTED.md", "Getting-Started.md"],
+  ["START_FROM_HTML.md", "Start-From-HTML.md"],
   ["LEXION_OVERVIEW.md", "Lexion-Overview.md"],
   ["ARCHITECTURE_GUIDE.md", "Architecture-Guide.md"],
   ["LICENSING_MODEL.md", "Licensing-Model.md"],
@@ -38,6 +39,7 @@ const sidebarSections = [
     pages: [
       "Home.md",
       "Getting-Started.md",
+      "Start-From-HTML.md",
       "Lexion-Overview.md",
       "Architecture-Guide.md",
       "Licensing-Model.md"
