@@ -411,7 +411,7 @@ The repository includes a runnable sample app for every adapter package:
 Framework-native app entrypoints:
 - `apps/web-sample/src/main.ts` (vanilla web)
 - `apps/react-sample/src/main.tsx` (React + Vite)
-- `apps/vue-sample/src/main.ts` (Vue 3 + Vite)
+- `apps/vue-sample/src/main.ts` (Vue 3 + Vite; its "Save & reload" panel saves the JSON of nested lists, rebuilds the editor from it and compares)
 - `apps/vue2-sample/src/main.ts` (Vue 2 + Vite)
 - `apps/angular-sample/src/main.ts` (Angular standalone bootstrap)
 - `apps/svelte-sample/src/App.svelte` (Svelte component app)

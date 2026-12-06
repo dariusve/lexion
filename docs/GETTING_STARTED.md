@@ -130,11 +130,11 @@ pnpm dev:api
 - `packages/image-tools`: safe base64 images, downscaling and RTF picture extraction (used for Word paste).
 - `packages/wproofreader`: WebSpellChecker's WProofreader as an extension.
 - `tests/`: Vitest suites for core, starter-kit, every adapter, the API and repo hygiene; `tests/bench/` holds the large-document benchmark.
-- `e2e/`: Playwright browser, touch, IME and accessibility tests against the built docs site.
+- `e2e/`: Playwright browser, touch, IME and accessibility tests against the built docs site and the Vue 3 and Vue 2 samples.
 - `apps/playground`: combined React / Vue / web toolbar examples.
 - `apps/web-sample`: runnable vanilla web adapter sample.
 - `apps/react-sample`: runnable React adapter sample.
-- `apps/vue-sample`: runnable Vue 3 adapter sample.
+- `apps/vue-sample`: runnable Vue 3 adapter sample, with a save and reload check for nested content.
 - `apps/vue2-sample`: runnable Vue 2 adapter sample.
 - `apps/angular-sample`: runnable Angular framework adapter sample.
 - `apps/svelte-sample`: runnable Svelte action adapter sample.

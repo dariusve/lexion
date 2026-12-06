@@ -49,7 +49,7 @@ Lexion is a pnpm monorepo: a headless editor core, feature extensions, and thin 
 ## Apps (`apps/*`)
 
 - `apps/api`: Fastify service around the core and tools (`/health`, `/documents/from-text`, `/documents/to-text`, `/documents/from-html`, `/documents/to-html`, `/commands/execute`).
-- `apps/docs`: Vite documentation site with one live example per extension; the Playwright tests in `e2e/` run against its build.
+- `apps/docs`: Vite documentation site with one live example per extension; the Playwright tests in `e2e/` run against its build and against the builds of the Vue 3 and Vue 2 samples (`apps/vue-sample`, `apps/vue2-sample`).
 - `apps/playground`: combined React / Vue / web toolbar examples.
 - `apps/*-sample`: one minimal sample per adapter. They are built in CI as smoke tests.
 
