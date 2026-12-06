@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace` and `UniqueId`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId` and `FileHandler`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -307,6 +307,28 @@ count.words();      // 7
 new LexionEditor({ extensions: [StarterKit, BlurredSelection] });
 ```
 
+## File Handler
+
+`FileHandler` (not in `StarterKit`) passes pasted and dropped files to your code, for attachments, PDFs or your own image upload flow:
+
+```ts
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    FileHandler.configure({
+      allowedMimeTypes: ["application/pdf", "text/*"],
+      onPaste: (editor, files) => attachments.add(files),
+      onDrop: (editor, files, pos) => attachments.add(files, { at: pos })
+    })
+  ]
+});
+```
+
+- `onPaste(editor, files, html)` and `onDrop(editor, files, pos)` get only the files whose type matches `allowedMimeTypes` (`null`, the default, allows every type; `type/*` wildcards work). `pos` is the document position under the pointer, or the selection when there is none. With no matching file, or when a handler returns `false`, the paste or drop goes on as usual.
+- When the clipboard also has HTML (Word and spreadsheets add a picture of the copied content), the HTML is pasted and `onPaste` is not called. `pasteWithHTML: true` calls it anyway, with the HTML as third argument.
+- Content dragged inside the editor is moved as usual and never reaches `onDrop`.
+- With `Image`'s `upload`, image files are uploaded by `Image` (registered first, in `StarterKit`) and `FileHandler` gets the other files. To handle images here too, leave `upload` unset or give the two different `allowedMimeTypes`. `isAllowedMimeType(file, allowed)` is the type matcher.
+
 ## Unique Ids
 
 `UniqueId` (not in `StarterKit`) gives every node of the configured types a unique `id` attribute, so comments, links to a block or a table of contents can point at one node:
@@ -519,6 +541,7 @@ new LexionEditor({
 - `CharacterCount`, `Typography`, `Focus`
 - `FindReplace`, `getFindState(state)`, `findMatches(doc, query, options?)`
 - `BlurredSelection`
+- `FileHandler`, `isAllowedMimeType(file, allowed)`, `FileHandlerOptions`
 - `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`, `PasteSanitizeContext`
 - `detectPasteSource(html)`, `readClassStyles(html)`, `cleanSpreadsheetHTML(root, classStyles)`, `PasteSource`
