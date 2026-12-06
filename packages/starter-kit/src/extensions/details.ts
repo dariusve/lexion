@@ -239,6 +239,24 @@ class DetailsView implements NodeView {
   }
 }
 
+/**
+ * The state with the DOM caret as its selection: a `beforeinput` can come before ProseMirror has
+ * read a caret that just moved.
+ */
+const withDOMCaret = (view: EditorView): EditorState => {
+  const selection = view.dom.ownerDocument.getSelection();
+  const node = selection?.anchorNode;
+  if (!selection?.isCollapsed || !node || !view.dom.contains(node)) {
+    return view.state;
+  }
+  const pos = view.posAtDOM(node, selection.anchorOffset);
+  const { state } = view;
+  if (pos === state.selection.head || pos < 0 || pos > state.doc.content.size) {
+    return state;
+  }
+  return state.apply(state.tr.setSelection(TextSelection.near(state.doc.resolve(pos))));
+};
+
 /** Opens closed details when the cursor gets into their content (arrow keys, find, undo). */
 const openAroundSelection = (state: EditorState): Transaction | null => {
   const { $from } = state.selection;
@@ -359,7 +377,24 @@ export const Details = Node.create<DetailsOptions>({
       appendTransaction: (transactions, _old, state) =>
         transactions.some((tr) => tr.docChanged || tr.selectionSet)
           ? openAroundSelection(state)
-          : null
+          : null,
+      props: {
+        handleDOMEvents: {
+          // Android Chrome leaves Enter to the browser, and ProseMirror reads the change from the
+          // DOM afterwards. A native split inside `<summary>` cannot be read back as one, so the
+          // paragraph request is handled here before the browser changes anything.
+          beforeinput: (view, event) => {
+            if (
+              event.inputType !== "insertParagraph" ||
+              !enterContent(withDOMCaret(view), view.dispatch)
+            ) {
+              return false;
+            }
+            event.preventDefault();
+            return true;
+          }
+        }
+      }
     })
   ],
   addNodeView:

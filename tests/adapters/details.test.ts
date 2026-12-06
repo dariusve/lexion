@@ -134,6 +134,23 @@ describe("Details", () => {
     });
   });
 
+  test("a paragraph input in the summary is handled before the browser splits it", () => {
+    // Android Chrome leaves Enter to the browser; the `beforeinput` is the last point to act.
+    const { editor, dom } = mount([details(false, "Title", paragraph("body"))]);
+    cursorIn(editor, "Title", 5);
+    const input = (inputType: string) => {
+      const event = new InputEvent("beforeinput", { inputType, cancelable: true, bubbles: true });
+      dom.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(input("insertText")).toBe(false);
+    expect(input("insertParagraph")).toBe(true);
+    expect(firstDetails(editor).attrs["open"]).toBe(true);
+    expect(editor.state.selection.$from.parent.textContent).toBe("body");
+    // Outside a summary the browser (and ProseMirror's own handling) takes over.
+    expect(input("insertParagraph")).toBe(false);
+  });
+
   test("the toggle button opens and closes; read-only only changes the view", () => {
     const { editor, controller, dom } = mount([details(false, "Title", paragraph("body"))]);
     const view = () => dom.querySelector<HTMLElement>(".lexion-details")!;
