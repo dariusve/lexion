@@ -196,6 +196,16 @@ export const lexionWebEditorStyles = `
   outline: 2px solid var(--lexion-selection-color, #3b82f6);
 }
 
+/* CommentMark: commented text, and the active comment. */
+.ProseMirror .lexion-comment {
+  background-color: var(--lexion-comment-color, rgba(250, 204, 21, 0.25));
+  border-bottom: 2px solid var(--lexion-comment-border-color, rgba(202, 138, 4, 0.6));
+}
+
+.ProseMirror .lexion-comment--active {
+  background-color: var(--lexion-comment-active-color, rgba(250, 204, 21, 0.55));
+}
+
 /* Image extension. */
 .ProseMirror img {
   max-width: 100%;
