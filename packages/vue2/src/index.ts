@@ -136,3 +136,11 @@ export class LexionVue2Adapter {
 export const createLexionVue2Adapter = (
   options: LexionVue2AdapterOptions = {}
 ): LexionVue2Adapter => new LexionVue2Adapter(options);
+
+export { LexionEditorComponent, LexionVue2Plugin } from "./component.js";
+export type {
+  LexionEditorComponentToolbar,
+  LexionEditorComponentToolbarOptions,
+  LexionEditorValueFormat,
+  LexionVue2PluginTarget
+} from "./component.js";
