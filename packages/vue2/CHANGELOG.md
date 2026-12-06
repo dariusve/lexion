@@ -1,5 +1,40 @@
 # @lexion-rte/vue2
 
+## 0.3.0
+
+### Minor Changes
+
+- 547ed34: Vue 2 component `LexionEditorComponent` (and `LexionVue2Plugin`, registering `<lexion-editor>`), for Vue 2.6 and 2.7. `v-model` is an HTML string by default (`format="json"` switches to JSON). Props: `extensions`, `readOnly`, `toolbar` (`true`, items or toolbar options), `ariaLabel`, `ariaLabelledBy`, `injectStyles`. Events: `input`, `ready`, `focus`, `blur`. The component exposes the editor and causes no update loop when the parent writes back the value it received. The JSON adapter is unchanged. The `vue` peer range now includes 2.6.
+- 430afa5: `<lexion-editor>` emits `content-loss(report)` when HTML from `value` lost content while parsing, so apps can warn before the document is saved. New guide: "Start from HTML".
+
+### Patch Changes
+
+- Updated dependencies [c356ad4]
+- Updated dependencies [7fd925b]
+- Updated dependencies [8be4dbf]
+- Updated dependencies [1f1f984]
+- Updated dependencies [19fa6d4]
+- Updated dependencies [5648007]
+- Updated dependencies [28b5984]
+- Updated dependencies [10cac49]
+- Updated dependencies [92be512]
+- Updated dependencies [9e22847]
+- Updated dependencies [0a237f9]
+- Updated dependencies [96c652b]
+- Updated dependencies [79024da]
+- Updated dependencies [4a6cbe8]
+- Updated dependencies [aff5bb5]
+- Updated dependencies [14313ad]
+- Updated dependencies [0f33f89]
+- Updated dependencies [f290b45]
+- Updated dependencies [9299809]
+- Updated dependencies [3575ffa]
+  - @lexion-rte/starter-kit@0.7.0
+  - @lexion-rte/web@0.5.0
+  - @lexion-rte/tools@0.4.0
+  - @lexion-rte/ui@0.6.0
+  - @lexion-rte/core@0.6.0
+
 ## 0.2.3
 
 ### Patch Changes
