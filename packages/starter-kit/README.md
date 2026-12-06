@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `FindReplace` and `UniqueId`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace` and `UniqueId`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -299,6 +299,14 @@ count.words();      // 7
 - **`Typography`**: replaces as you type: `--` → —, `...` → …, smart double and single quotes, `->` → →, `<-` → ←, `=>` → ⇒, `(c)` `(r)` `(tm)` → © ® ™, `1/2 ` `1/4 ` `3/4 ` → ½ ¼ ¾, `+/-` → ±, `!=` → ≠, `<=` → ≤, `>=` → ≥, `<<` → «, `>>` → », `2x3` → 2×3. Not in code blocks or inline code; `Backspace` right after a replacement undoes it. Every rule is an option: `false` turns it off, a string replaces it (`Typography.configure({ openDoubleQuote: "«", closeDoubleQuote: "»" })`). Option names: `emDash`, `ellipsis`, `openDoubleQuote`, `closeDoubleQuote`, `openSingleQuote`, `closeSingleQuote`, `leftArrow`, `rightArrow`, `doubleRightArrow`, `copyright`, `registeredTrademark`, `trademark`, `oneHalf`, `oneQuarter`, `threeQuarters`, `plusMinus`, `notEqual`, `lessThanOrEqual`, `greaterThanOrEqual`, `laquo`, `raquo`, `multiplication`.
 - **`Focus`**: adds `has-focus` to the nodes holding the selection while the editor has focus (for a "focus mode", e.g. `.ProseMirror > :not(.has-focus) { opacity: 0.4 }`). Options: `className`, `mode` (`"all"`, `"shallowest"`: top-level blocks only, `"deepest"`: innermost only), `onlyWhenFocused` (`true`).
 
+## Blurred Selection
+
+`BlurredSelection` (not in `StarterKit`) keeps the selection visible while the editor does not have focus, for example while a toolbar popover or a form field has it. The selected text, or the selected table cells, get the class `lexion-blurred-selection`, which `@lexion-rte/web` styles with `--lexion-blurred-selection-color`. The selection itself never changes. A selected node (an image, a rule) keeps ProseMirror's own `ProseMirror-selectednode` class. Option: `className`.
+
+```ts
+new LexionEditor({ extensions: [StarterKit, BlurredSelection] });
+```
+
 ## Unique Ids
 
 `UniqueId` (not in `StarterKit`) gives every node of the configured types a unique `id` attribute, so comments, links to a block or a table of contents can point at one node:
@@ -510,6 +518,7 @@ new LexionEditor({
 - `starterKitCommandNames`
 - `CharacterCount`, `Typography`, `Focus`
 - `FindReplace`, `getFindState(state)`, `findMatches(doc, query, options?)`
+- `BlurredSelection`
 - `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`, `PasteSanitizeContext`
 - `detectPasteSource(html)`, `readClassStyles(html)`, `cleanSpreadsheetHTML(root, classStyles)`, `PasteSource`

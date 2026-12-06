@@ -34,6 +34,11 @@ export const lexionWebEditorStyles = `
   white-space: pre-wrap;
 }
 
+/* BlurredSelection: the selection while the editor does not have focus. */
+.ProseMirror .lexion-blurred-selection {
+  background-color: var(--lexion-blurred-selection-color, rgba(59, 130, 246, 0.25));
+}
+
 /* Image extension. */
 .ProseMirror img {
   max-width: 100%;
