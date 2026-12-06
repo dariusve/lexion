@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji`, `Ruby`, `Mathematics` (from `@lexion-rte/starter-kit/mathematics`), and `Video` and `Audio` (from `@lexion-rte/starter-kit/media`)
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji`, `Ruby`, `CommentMark`, `Mathematics` (from `@lexion-rte/starter-kit/mathematics`), and `Video` and `Audio` (from `@lexion-rte/starter-kit/media`)
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -636,6 +636,32 @@ editor.commands.insertBlockMath("\\sum_{k=1}^n k = \\frac{n(n+1)}{2}");
 - The renderer receives LaTeX from documents and paste. Keep the renderer's own safety settings on (KaTeX's `trust` stays `false` by default).
 - The `@lexion-rte/web` stylesheet styles the formulas, the field and errors (`--lexion-math-error-color`).
 
+## Comments
+
+`CommentMark` (not in `StarterKit`) anchors comments to text with a `comment` mark that holds an `id`. Lexion stores only the ids. The comments themselves (text, authors, replies, resolved state) live in your app, keyed by the same ids.
+
+```ts
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    CommentMark.configure({ onSelectionComments: (ids) => sidebar.highlight(ids) })
+  ]
+});
+
+const id = crypto.randomUUID();
+editor.commands.setComment(id); // the selected text
+editor.commands.setActiveComment(id); // highlight it, e.g. while its card is focused
+editor.commands.unsetComment(id); // remove every range of it
+
+findComments(editor.doc); // Map { id => [{ from, to }, …] }
+getCommentIdsAt(editor.state); // ids at the cursor
+```
+
+- **HTML**: `<span class="lexion-comment" data-comment-id="…">`. Comments may overlap, and text typed at the edge of a comment is not part of it.
+- **Paste**: comment marks are removed from pasted and dropped content, so a copied range does not point a second place at the same comment. This includes text moved by drag and drop. `keepOnPaste: true` keeps them.
+- **Options**: `activeClass` (`"lexion-comment--active"`), `keepOnPaste` (`false`), `onSelectionComments(ids, editor)` (called when the ids at the cursor change), `HTMLAttributes`. `setActiveComment` is not an undo step.
+- The `@lexion-rte/web` stylesheet highlights comments (`--lexion-comment-color`, `--lexion-comment-border-color`, `--lexion-comment-active-color`).
+
 ## Ruby
 
 `Ruby` (not in `StarterKit`) keeps ruby annotations, the small text over East Asian characters that gives their reading: `<ruby>漢<rt>かん</rt>字<rt>じ</rt></ruby>`.
@@ -685,6 +711,7 @@ editor.commands.setAudio({ src: "/episodes/1.mp3" });
 - `TaskList`, `TaskItem`, `taskCheckboxLabel`
 - From `@lexion-rte/starter-kit/media`: `Video`, `Audio`, `getVideoEmbedUrl(src, options?)`, `defaultVideoProviders`, `youtubeProvider`, `vimeoProvider`, `VideoProvider`, `VideoOptions`, `AudioOptions`
 - From `@lexion-rte/starter-kit/mathematics`: `Mathematics`, `InlineMath`, `BlockMath`, `lexionMathClassNames`, `MathRenderer`, `MathNodeOptions`, `MathematicsOptions`
+- `CommentMark`, `findComments(doc, markName?)`, `getCommentIdsAt(state, pos?, markName?)`, `CommentOptions`, `CommentRange`
 - `Ruby`, `rubyPairsOf(value)`, `RubyOptions`, `RubyPair`
 - `Emoji`, `searchEmojis(list, query, limit?)`, `EmojiItem`, `EmojiOptions`, `EmojiSource`, `EmojiStorage`; from `@lexion-rte/starter-kit/emoji`: `emojis`
 - `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
