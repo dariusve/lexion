@@ -105,7 +105,7 @@ const editor = new LexionEditor({ extensions: [History, Bold, Italic, Link, Base
 | `gapcursor` | `Gapcursor` (`gapcursor`) | gap cursor | — |
 | `dropcursor` | `Dropcursor` (`dropcursor`) | drop cursor | `color`, `width`, `class` |
 | `trailingNode` | `TrailingNode` (`trailingNode`) | trailing paragraph | — |
-| `pasteCleanup` | `PasteCleanup` (`pasteCleanup`) | Word / Google Docs paste cleanup (see [Paste Cleanup](#paste-cleanup)) | `word`, `googleDocs`, `removeEmptyParagraphs`, `transform` |
+| `pasteCleanup` | `PasteCleanup` (`pasteCleanup`) | Word / Google Docs / spreadsheet paste cleanup (see [Paste Cleanup](#paste-cleanup)) | `word`, `googleDocs`, `spreadsheet`, `removeEmptyParagraphs`, `styles`, `sanitize`, `transform` |
 
 `BaseKeymap`, `Gapcursor`, `Dropcursor` and `TrailingNode` have priority `50` (`STARTER_KIT_FALLBACK_PRIORITY`), so key bindings from your own extensions (default priority `100`) run before `baseKeymap`. Lists need `ListItem`: disabling `listItem` while a list is enabled fails schema creation.
 
@@ -224,9 +224,16 @@ With a cursor, the style applies to the next typed text; unsetting the last styl
 
 - **Word / Outlook**: list paragraphs (`mso-list`) become real nested `<ul>` / `<ol>` (numbered when the marker is `1.`, `a)`…), their bullet glyphs are removed, `mso-*` styles and `Mso*` classes are dropped, and Word's empty spacer paragraphs removed. A paragraph's or heading's `font-size` (`<p style="font-size:14.0pt">`) moves into a span around its text, so it becomes a `textStyle` font size with `TextStyle` and `FontSize`; spans with their own size keep it.
 - **Google Docs**: the `<b id="docs-internal-guid-…">` wrapper around the whole clipboard (which would otherwise risk bolding everything) is removed; Docs' inline styles stay and map to marks (bold, italic, color…).
+- **Spreadsheets** (desktop and web): the cell formatting that desktop spreadsheets keep in `<style>` classes (`.xl65 { font-weight: 700; … }`) is inlined, and a cell's text formatting (color, font, weight, style, decoration) moves into a span inside it, so bold cells, text colors, backgrounds and borders survive with `HtmlKit`. Zero widths (`width: 0px`), `table-layout`, `overflow`, `mso-*` styles, spreadsheet classes, number and formula attributes (`x:num`, `x:fmla`) and `data-sheets-*` attributes are dropped, and the `<google-sheets-html-origin>` wrapper is unwrapped. `.5pt` becomes `0.5pt` and `windowtext` becomes `black`, so borders parse.
 - **Any source**: comments (including Word's conditional comments), `<style>`, `<script>`, `<meta>`, `<title>` and Office XML tags (`<o:p>`) are removed; their text is kept where there is text.
 
-Options: `word`, `googleDocs`, `removeEmptyParagraphs` (all `true`), `transform(html)` (a last step of your own). `StarterKit.configure({ pasteCleanup: false })` turns it off. `cleanPastedHTML(html, document, options?)` runs the same cleanup on its own (parsing in an inert document), e.g. before `fromHTML`.
+Then, in this order:
+
+1. **`sanitize(root, { source, html })`**: your own cleanup on the parsed content (an element in an inert document). `source` is `"word"`, `"googleDocs"`, `"excel"`, `"googleSheets"` or `"other"` (`detectPasteSource(html)`).
+2. **`styles`**: an allowlist (`sanitizeStyle` rules from `@lexion-rte/core`). Every inline style keeps only the declarations it allows. `null` (default) leaves styles to the schema. `HtmlKit` sets `htmlKitPasteStyles`, exactly the styles it keeps, so pasted content brings in nothing that stored HTML could not have. This also limits `HtmlSupport`, which otherwise keeps any style it allows. Extend it with `HtmlKit.configure({ starterKit: { pasteCleanup: { styles: { "letter-spacing": true } } } })`.
+3. **`transform(html)`**: a last step of your own, on the HTML string.
+
+Options: `word`, `googleDocs`, `spreadsheet`, `removeEmptyParagraphs` (all `true`), `styles`, `sanitize`, `transform` (all `null`). `StarterKit.configure({ pasteCleanup: false })` turns it off. `cleanPastedHTML(html, document, options?)` runs the same cleanup on its own (parsing in an inert document), e.g. before `fromHTML`. For async work (uploads, server-side checks), use a `beforePaste` hook (see `@lexion-rte/core`).
 
 ### Word images
 
@@ -504,7 +511,9 @@ new LexionEditor({
 - `CharacterCount`, `Typography`, `Focus`
 - `FindReplace`, `getFindState(state)`, `findMatches(doc, query, options?)`
 - `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
-- `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`
+- `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`, `PasteSanitizeContext`
+- `detectPasteSource(html)`, `readClassStyles(html)`, `cleanSpreadsheetHTML(root, classStyles)`, `PasteSource`
+- `htmlKitPasteStyles`
 - `replaceWordImages(html, rtf, options?)`, `hasLocalImages(html)`, `WordImagesOptions`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
 - `Table`, `TableRow`, `TableHeader`, `TableCell`, `TableKit`, `TableFigure`, `TableCaption`, `CellSelection`, `createTable(schema, options?)`, `tableNodeSpecs`, `createTableNodeSpecs(options?)`, `readTableStyles(style, cell)`, `writeTableStyles(attrs)`, `resizedTableClass`

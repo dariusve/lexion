@@ -23,3 +23,6 @@ packages/ui/src/svg-icons.ts
 
 # Round-trip fixtures: kept byte for byte
 tests/fixtures/roundtrip-html/*.html
+
+# Clipboard fixtures: kept byte for byte
+tests/fixtures/paste/*.html
