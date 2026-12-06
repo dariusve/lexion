@@ -91,7 +91,7 @@ Requires Node.js 22 (see `.nvmrc`; `>=20` is supported) and pnpm 9.15 (`corepack
 - `pnpm typecheck`: type-check tests and package sources together, without a build.
 - `pnpm test`: run unit, adapter, and integration tests.
 - `pnpm test:coverage`: run tests with coverage thresholds (as CI does).
-- `pnpm test:e2e`: build the docs site and run the Playwright browser and accessibility tests.
+- `pnpm test:e2e`: build the docs site and the Vue 3 and Vue 2 samples, then run the Playwright browser and accessibility tests.
 - `pnpm size`: report package sizes against the budgets in `size-limits.json` (after `pnpm build:packages`).
 - `pnpm bench`: run the large-document benchmark.
 - `pnpm run ci`: run every CI check in order (format, lint, typecheck, build, test with coverage).

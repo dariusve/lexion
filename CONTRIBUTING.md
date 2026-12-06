@@ -33,7 +33,7 @@ Before opening a pull request, run what CI runs:
 | Command | What it does |
 | --- | --- |
 | `pnpm size` | Minified/gzip/brotli size of every package entry point (after `pnpm build:packages`). Fails when an entry's own gzip size exceeds its budget in `size-limits.json`; raise a budget on purpose with `node scripts/size-report.mjs --update` and explain why in the PR. |
-| `pnpm test:e2e` | Playwright tests against the built docs site (`e2e/`): editing on desktop Chromium, Firefox and WebKit, touch on Pixel 7 / iPhone 14 emulation, IME composition (Chromium, through the DevTools protocol) and axe WCAG 2.1 A/AA checks of every live example. Needs `pnpm build:packages` and, once, `pnpm exec playwright install`. |
+| `pnpm test:e2e` | Playwright tests (`e2e/`) against the built docs site and the Vue 3 and Vue 2 samples (ports 4173, 4176 and 4175). They cover editing on desktop Chromium, Firefox and WebKit, a save and reload of nested lists in the Vue 3 sample (`e2e/vue3.spec.ts`), touch on Pixel 7 / iPhone 14 emulation, IME composition (Chromium, through the DevTools protocol) and axe WCAG 2.1 A/AA checks of every live example. Needs `pnpm build:packages` and, once, `pnpm exec playwright install`. |
 | `pnpm bench` | Large-document benchmark (`tests/bench/`, ~9,000 blocks; `LEXION_BENCH_SECTIONS` changes the size). Reported in the CI job summary, not enforced. |
 
 Compiled output belongs in `dist/` only. A test fails if `.js` or `.d.ts` files appear under `packages/*/src`, because they would shadow the TypeScript sources.

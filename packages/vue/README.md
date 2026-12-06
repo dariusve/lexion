@@ -111,6 +111,29 @@ const props = defineProps<{ node: VueNodeViewProps["node"]; updateAttributes: Vu
 - Inside `LexionEditorView` it renders with your app's context (global components, app-level `provide`).
 - Use `<NodeViewContent />` where the node's editable content goes. Options match the React renderer (`as`, `className`, `contentAs`, `stopEvent`, `ignoreMutation`).
 
+## Saving and Reloading
+
+Store `getJSON()` (for example as a string) and build a new editor from it later. The document
+comes back with the same structure, nested lists included:
+
+```ts
+import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
+import { starterKitExtension } from "@lexion-rte/starter-kit";
+
+const saved = JSON.stringify(editor.getJSON());
+
+// Later, e.g. after a page load:
+const restored = new LexionEditor({
+  doc: JSON.parse(saved) as JSONDocument,
+  extensions: [starterKitExtension]
+});
+```
+
+Pass the restored editor as the `editor` prop; changing that prop remounts the view. Use the same
+extensions for saving and loading: a node or mark the configuration does not know cannot be
+restored. The Vue 3 sample (`apps/vue-sample`, "Save & reload" panel) runs this round trip and
+compares the JSON and HTML, and `e2e/vue3.spec.ts` checks it in real browsers.
+
 ## Notes
 
 - In controlled mode, update `modelValue` from `update:modelValue` (or use `v-model`).
