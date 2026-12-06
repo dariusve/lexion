@@ -17,6 +17,7 @@ export default defineConfig({
         rootDir,
         "packages/starter-kit/src/mathematics.ts"
       ),
+      "@lexion-rte/starter-kit/media": path.resolve(rootDir, "packages/starter-kit/src/media.ts"),
       "@lexion-rte/starter-kit": path.resolve(rootDir, "packages/starter-kit/src/index.ts"),
       "@lexion-rte/react": path.resolve(rootDir, "packages/react/src/index.ts"),
       "@lexion-rte/vue": path.resolve(rootDir, "packages/vue/src/index.ts"),
