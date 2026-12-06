@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details` and `Emoji`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji` and `Mathematics` (from `@lexion-rte/starter-kit/mathematics`)
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -604,6 +604,38 @@ new LexionEditor({
 - Suggestions need `minQueryLength` (2) characters after the trigger and a space or the start of a line before it, so `10:30` and `Note:` do not trigger. `searchEmojis(list, query, limit?)` ranks shortcodes that start with the query first, then shortcodes and names that contain it, then search words.
 - **Options**: `char` (`":"`), `emojis` (`[]`), `minQueryLength` (`2`), `limit` (`8`), `shortcodes` (`true`: replace typed `:shortcode:`), `render`, `suggestion` (as for `Mention`).
 
+## Mathematics
+
+`Mathematics` (from `@lexion-rte/starter-kit/mathematics`, not in `StarterKit`) adds inline and block formulas stored as LaTeX. Lexion does not render LaTeX itself and depends on no math library: pass a `render` function, for example with KaTeX.
+
+```ts
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import { Mathematics } from "@lexion-rte/starter-kit/mathematics";
+
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    Mathematics.configure({
+      render: (latex, element, { displayMode }) =>
+        katex.render(latex, element, { displayMode, throwOnError: true })
+    })
+  ]
+});
+
+editor.commands.insertInlineMath("e^{i\\pi} + 1 = 0");
+editor.commands.insertBlockMath("\\sum_{k=1}^n k = \\frac{n(n+1)}{2}");
+```
+
+- **Nodes**: `inline_math` (`<span data-type="inline-math" data-latex="…">…</span>`) and `block_math` (`<div data-type="block-math" data-latex="…">…</div>`), atoms with a `latex` attribute. The LaTeX is also the element text, so the HTML reads as source without a renderer, and it is the node's text in plain-text output.
+- **Rendering**: `render(latex, element, { displayMode })` draws into `element`. When it throws, the source is shown with the class `lexion-math--error` and the message as `title`. Without `render`, the source is shown. An empty formula shows `emptyLabel` (`"Empty formula"`).
+- **Editing**: double-click a formula, or press Enter while it is selected, to edit its LaTeX in a field above the preview, which follows as you type. Enter saves (Mod-Enter in a block formula, where Enter is a new line), and so does leaving the field. Escape cancels. A read-only editor does not open the field.
+- **Commands**: `insertInlineMath(latex)`, `insertBlockMath(latex)`, `updateMath(latex)` (the selected formula, e.g. from your own dialog).
+- **Typing**: `$x^2$` becomes inline math (`$5 and $6` does not: the text inside must not start or end with a space), and `$$` plus a space in an empty paragraph makes a block formula (`inputRules: false` turns both off).
+- **Options**: `render` (`null`), `emptyLabel`, `inputRules` (`true`). `InlineMath` and `BlockMath` can also be registered on their own, with `render`, `emptyLabel` and `HTMLAttributes`.
+- The renderer receives LaTeX from documents and paste. Keep the renderer's own safety settings on (KaTeX's `trust` stays `false` by default).
+- The `@lexion-rte/web` stylesheet styles the formulas, the field and errors (`--lexion-math-error-color`).
+
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
@@ -613,6 +645,7 @@ new LexionEditor({
 - `HtmlSupport`, `defaultHtmlStyleAllowlist`, `htmlSpanStylesHandledElsewhere`
 - From `@lexion-rte/starter-kit/special-characters`: `SpecialCharacters`, `specialCharacterCategories`, `searchSpecialCharacters(categories, query)`, `isInsertableCharacter(text)`
 - `TaskList`, `TaskItem`, `taskCheckboxLabel`
+- From `@lexion-rte/starter-kit/mathematics`: `Mathematics`, `InlineMath`, `BlockMath`, `lexionMathClassNames`, `MathRenderer`, `MathNodeOptions`, `MathematicsOptions`
 - `Emoji`, `searchEmojis(list, query, limit?)`, `EmojiItem`, `EmojiOptions`, `EmojiSource`, `EmojiStorage`; from `@lexion-rte/starter-kit/emoji`: `emojis`
 - `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
 - `starterKitNodeSpecs`, `starterKitMarkSpecs`

@@ -104,7 +104,7 @@ The injected stylesheet (`lexionWebEditorStyles`) includes the status bar styles
 - `--lexion-status-bar-border-color`
 - `--lexion-status-bar-padding`
 
-The editor styles use `--lexion-placeholder-color`, `--lexion-selection-color` (selected images), `--lexion-blurred-selection-color` (the selection while the editor is blurred, with the starter-kit `BlurredSelection`), `--lexion-invisible-characters-color` (the marks of the starter-kit `InvisibleCharacters`), `--lexion-details-toggle-hover-background` (the open/close button of `Details`), `--lexion-image-uploading-color`, `--lexion-table-border-color`, `--lexion-table-header-background`, `--lexion-table-selected-cell-background` and `--lexion-table-resize-handle-color`.
+The editor styles use `--lexion-placeholder-color`, `--lexion-selection-color` (selected images), `--lexion-blurred-selection-color` (the selection while the editor is blurred, with the starter-kit `BlurredSelection`), `--lexion-invisible-characters-color` (the marks of the starter-kit `InvisibleCharacters`), `--lexion-details-toggle-hover-background` (the open/close button of `Details`), `--lexion-math-error-color` (formulas the `Mathematics` renderer rejected), `--lexion-image-uploading-color`, `--lexion-table-border-color`, `--lexion-table-header-background`, `--lexion-table-selected-cell-background` and `--lexion-table-resize-handle-color`.
 
 To hide or change the "Powered by lexion" item, pass `branding: false` or `branding: { text, align, className, style }` to the `LexionEditor` constructor.
 

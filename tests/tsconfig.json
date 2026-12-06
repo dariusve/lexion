@@ -16,6 +16,7 @@
         "packages/starter-kit/src/special-characters.ts"
       ],
       "@lexion-rte/starter-kit/emoji": ["packages/starter-kit/src/emoji.ts"],
+      "@lexion-rte/starter-kit/mathematics": ["packages/starter-kit/src/mathematics.ts"],
       "@lexion-rte/image-tools": ["packages/image-tools/src/index.ts"],
       "@lexion-rte/wproofreader": ["packages/wproofreader/src/index.ts"],
       "@lexion-rte/tools": ["packages/tools/src/index.ts"],

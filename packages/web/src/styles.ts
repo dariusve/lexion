@@ -126,6 +126,48 @@ export const lexionWebEditorStyles = `
   display: none;
 }
 
+/* Mathematics: formulas rendered by the app's renderer. */
+.ProseMirror .lexion-math {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.ProseMirror .lexion-math--block {
+  display: block;
+  margin: 0.75em 0;
+  text-align: center;
+}
+
+.ProseMirror .lexion-math--empty,
+.ProseMirror .lexion-math--error {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.ProseMirror .lexion-math--empty {
+  opacity: 0.6;
+}
+
+.ProseMirror .lexion-math--error {
+  color: var(--lexion-math-error-color, #b91c1c);
+}
+
+.ProseMirror .lexion-math.ProseMirror-selectednode {
+  outline: 2px solid var(--lexion-selection-color, #3b82f6);
+}
+
+.ProseMirror .lexion-math__source {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.ProseMirror .lexion-math--block .lexion-math__source {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5em;
+}
+
 /* Image extension. */
 .ProseMirror img {
   max-width: 100%;

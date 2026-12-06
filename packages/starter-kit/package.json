@@ -18,6 +18,10 @@
     "./emoji": {
       "types": "./dist/emoji.d.ts",
       "import": "./dist/emoji.js"
+    },
+    "./mathematics": {
+      "types": "./dist/mathematics.d.ts",
+      "import": "./dist/mathematics.js"
     }
   },
   "license": "MIT",
