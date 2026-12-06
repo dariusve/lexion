@@ -295,7 +295,7 @@ injectLexionDragHandleStyles(); // styles for the default handle (uses the Remix
 ```
 
 - Options: `element` (your own handle; default a `div.lexion-drag-handle`), `offset` (gap to the block in px, `8`), `onNodeChange({ editor, node, pos })` (the hovered block, `null` when hidden — e.g. to drive a block menu).
-- The handle is positioned with `position: fixed`, hidden in read-only views and after edits until the pointer moves again. A detached element is appended to `document.body` and removed with the view; your own element stays where it is.
+- The handle is positioned with `position: fixed`, hidden in read-only views and after edits until the pointer moves again. It is hidden with the `hidden` attribute: if you style your own handle element with a `display` value, add `[hidden] { display: none }` for it (the default styles do). A detached element is appended to `document.body` and removed with the view; your own element stays where it is.
 - Helpers: `blockAtCoords(view, { left, top })`, `lexionDragHandleStyles`, `lexionDragHandleClassName`.
 
 ## API

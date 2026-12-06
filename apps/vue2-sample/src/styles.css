@@ -56,3 +56,14 @@ button:hover {
   background: #fef3c7;
   color: #78350f;
 }
+
+/* The default drag handle uses an icon font this sample does not load: draw dots instead. */
+.lexion-drag-handle::before {
+  content: "⋮⋮";
+  letter-spacing: -2px;
+  font-size: 14px;
+}
+
+.lexion-drag-handle i {
+  display: none;
+}

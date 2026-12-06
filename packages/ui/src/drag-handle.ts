@@ -41,6 +41,11 @@ export const lexionDragHandleStyles = `
   user-select: none;
 }
 
+/* The handle hides itself with the \`hidden\` attribute; \`display: flex\` above would override it. */
+.${lexionDragHandleClassName}[hidden] {
+  display: none;
+}
+
 .${lexionDragHandleClassName}:hover {
   background: var(--lexion-drag-handle-hover-background, #f3f4f6);
 }
