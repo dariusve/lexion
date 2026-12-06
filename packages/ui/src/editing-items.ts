@@ -1,6 +1,7 @@
 import { ensureLexionPickerStyles } from "./style-registry.js";
 import { isActive } from "@lexion-rte/core";
 import {
+  areInvisibleCharactersVisible,
   bulletListStyleTypes,
   orderedListStyleTypes,
   starterKitCommandNames
@@ -96,6 +97,33 @@ export const defaultSpecialCharactersLabels: SpecialCharactersLabels = {
   results: "{count} characters found.",
   noResults: "No characters found.",
   unavailable: "No special characters are configured."
+};
+
+export interface InvisibleCharactersToolbarItemOptions {
+  readonly id?: string;
+  readonly state?: LexionToolbarItemState;
+  readonly withLabel?: boolean;
+  /** Default `"Show invisible characters"`. */
+  readonly label?: string;
+}
+
+/**
+ * A button that runs `toggleInvisibleCharacters` and shows as pressed while the marks are
+ * visible. Needs the starter-kit `InvisibleCharacters` extension; disabled without it.
+ */
+export const createInvisibleCharactersToolbarItem = (
+  options: InvisibleCharactersToolbarItemOptions = {}
+): LexionToolbarItemInput => {
+  const label = options.label ?? "Show invisible characters";
+  return {
+    id: options.id ?? "invisible-characters",
+    iconClass: lexionToolbarIcons.invisibleCharacters,
+    title: label,
+    ...(options.withLabel === false ? {} : { label }),
+    command: "toggleInvisibleCharacters",
+    isActive: (state) => areInvisibleCharactersVisible(state),
+    state: options.state ?? "enabled"
+  };
 };
 
 export interface SpecialCharactersToolbarItemOptions {

@@ -39,6 +39,46 @@ export const lexionWebEditorStyles = `
   background-color: var(--lexion-blurred-selection-color, rgba(59, 130, 246, 0.25));
 }
 
+/* InvisibleCharacters: marks drawn by CSS, never part of the text. */
+.ProseMirror .lexion-invisible-space,
+.ProseMirror .lexion-invisible-nbsp {
+  position: relative;
+}
+
+.ProseMirror .lexion-invisible-space::before,
+.ProseMirror .lexion-invisible-nbsp::before,
+.ProseMirror .lexion-invisible-break::before,
+.ProseMirror .lexion-invisible-paragraph::before {
+  color: var(--lexion-invisible-characters-color, #9ca3af);
+  font-style: normal;
+  font-weight: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ProseMirror .lexion-invisible-space::before,
+.ProseMirror .lexion-invisible-nbsp::before {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+}
+
+.ProseMirror .lexion-invisible-space::before {
+  content: "\\00B7";
+}
+
+.ProseMirror .lexion-invisible-nbsp::before {
+  content: "\\00B0";
+}
+
+.ProseMirror .lexion-invisible-break::before {
+  content: "\\21B5";
+}
+
+.ProseMirror .lexion-invisible-paragraph::before {
+  content: "\\00B6";
+}
+
 /* Image extension. */
 .ProseMirror img {
   max-width: 100%;

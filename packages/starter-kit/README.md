@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId` and `FileHandler`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler` and `InvisibleCharacters`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -329,6 +329,21 @@ new LexionEditor({
 - Content dragged inside the editor is moved as usual and never reaches `onDrop`.
 - With `Image`'s `upload`, image files are uploaded by `Image` (registered first, in `StarterKit`) and `FileHandler` gets the other files. To handle images here too, leave `upload` unset or give the two different `allowedMimeTypes`. `isAllowedMimeType(file, allowed)` is the type matcher.
 
+## Invisible Characters
+
+`InvisibleCharacters` (not in `StarterKit`) shows spaces (`·`), non-breaking spaces (`°`), hard breaks (`↵`) and the end of each paragraph or heading (`¶`), as in a word processor's formatting marks. `@lexion-rte/web` draws the marks with CSS (`--lexion-invisible-characters-color`), so they are never part of the document, its HTML or copied text, and the cursor moves as usual.
+
+```ts
+new LexionEditor({ extensions: [StarterKit, InvisibleCharacters.configure({ visible: false })] });
+
+editor.commands.toggleInvisibleCharacters(); // also showInvisibleCharacters(), hideInvisibleCharacters()
+areInvisibleCharactersVisible(editor.state); // true
+```
+
+- **Options**: `visible` (`true`: shown from the start), and `space`, `nonBreakingSpace`, `hardBreak`, `paragraph` (all `true`) to choose the marks.
+- Showing and hiding are not undo steps. After an edit, only the changed text blocks are marked again.
+- The marks have the classes in `invisibleCharacterClassNames` (`lexion-invisible-space`, `-nbsp`, `-break`, `-paragraph`), to restyle them. `createInvisibleCharactersToolbarItem()` in `@lexion-rte/ui` is the toggle button.
+
 ## Unique Ids
 
 `UniqueId` (not in `StarterKit`) gives every node of the configured types a unique `id` attribute, so comments, links to a block or a table of contents can point at one node:
@@ -542,6 +557,7 @@ new LexionEditor({
 - `FindReplace`, `getFindState(state)`, `findMatches(doc, query, options?)`
 - `BlurredSelection`
 - `FileHandler`, `isAllowedMimeType(file, allowed)`, `FileHandlerOptions`
+- `InvisibleCharacters`, `areInvisibleCharactersVisible(state)`, `invisibleCharacterClassNames`, `InvisibleCharactersOptions`
 - `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`, `PasteSanitizeContext`
 - `detectPasteSource(html)`, `readClassStyles(html)`, `cleanSpreadsheetHTML(root, classStyles)`, `PasteSource`
