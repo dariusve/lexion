@@ -21,7 +21,7 @@
     "test:watch": "vitest",
     "bench": "vitest bench --run",
     "size": "node scripts/size-report.mjs",
-    "test:e2e": "pnpm --filter @lexion-rte/docs --filter @lexion-rte/vue2-sample build && playwright test",
+    "test:e2e": "pnpm --filter @lexion-rte/docs --filter @lexion-rte/vue-sample --filter @lexion-rte/vue2-sample build && playwright test",
     "ci": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test:coverage",
     "changeset": "changeset",
     "version-packages": "changeset version",

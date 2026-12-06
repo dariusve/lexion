@@ -171,4 +171,40 @@ describe("@lexion-rte/vue", () => {
     app.unmount();
     editor.destroy();
   });
+  test("nested lists survive saving the JSON and recreating the editor", async () => {
+    const mountEditor = async (doc?: JSONDocument) => {
+      const editor = new LexionEditor({
+        extensions: [starterKitExtension],
+        ...(doc ? { doc } : {})
+      });
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp(
+        defineComponent({ setup: () => () => h(LexionEditorView, { editor }) })
+      );
+      app.mount(container);
+      await nextTick();
+      return { editor, app, container };
+    };
+
+    const first = await mountEditor();
+    first.editor.setContent(
+      "<ul><li>Parent<ul><li>Child<ol><li>Grandchild</li></ol></li></ul></li><li>Sibling</li></ul>"
+    );
+    const savedJson = JSON.stringify(first.editor.getJSON());
+    const savedHtml = first.editor.getHTML();
+    expect(savedHtml).toContain("<li><p>Parent</p><ul><li><p>Child</p><ol>");
+    first.app.unmount();
+    first.editor.destroy();
+
+    const second = await mountEditor(JSON.parse(savedJson) as JSONDocument);
+    expect(JSON.stringify(second.editor.getJSON())).toBe(savedJson);
+    expect(second.editor.getHTML()).toBe(savedHtml);
+    expect(
+      second.container.querySelector(".ProseMirror > ul > li > ul > li > ol > li")?.textContent
+    ).toBe("Grandchild");
+    second.app.unmount();
+    second.editor.destroy();
+    document.body.innerHTML = "";
+  });
 });
