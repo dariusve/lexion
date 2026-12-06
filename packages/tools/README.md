@@ -22,6 +22,7 @@ Conversion utilities for Lexion editor documents.
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
 - `setCamelCaseJSON(editor, json)` / `getCamelCaseJSON(editor)` and `fromCamelCaseJSON` / `toCamelCaseJSON` (see [camelCase JSON](#camelcase-json))
 - `compareHTML(expected, actual, options?)` / `normalizeHTML(html)` from `@lexion-rte/tools/compare`: HTML equivalence for round-trip tests (see [Comparing HTML](#comparing-html))
+- `diffDocuments(a, b)` from `@lexion-rte/tools/diff`: what changed between two versions of a document, with positions in both (see [Comparing Documents](#comparing-documents))
 
 ## Install
 
@@ -178,6 +179,26 @@ if (!result.equal) {
 - `normalizeHTML(html, options?)` returns the canonical form (sorted attributes, expanded and sorted styles); equivalent strings normalize to the same text, so it is the thing to diff or snapshot. `expandStyle(style)` does the style part alone.
 - Expanded shorthands: `margin`, `padding`, `border`, `border-top|right|bottom|left`, `border-width|style|color` and a color-only `background`. Others (`font`, `list-style`…) are compared as written.
 - Parsing always uses linkedom, so browsers and servers give the same result; it does not apply every HTML5 parser fix-up, except that rows directly in a `<table>` get an implied `<tbody>`.
+
+## Comparing Documents
+
+`@lexion-rte/tools/diff` compares two versions of a document, for a "compare versions" view, a change summary or a check on a server. It works on ProseMirror nodes of the same schema and needs no DOM.
+
+```ts
+import { diffDocuments } from "@lexion-rte/tools/diff";
+
+const { equal, changes } = diffDocuments(editor.schema.nodeFromJSON(savedJson), editor.state.doc);
+for (const change of changes) {
+  console.log(change.type, JSON.stringify(change.textA), "→", JSON.stringify(change.textB));
+}
+// replace "brwn" → "brown"
+// block "Title" → "Title"  (a heading level changed)
+```
+
+- **Change types**: `insert` and `delete` (content only in `b` / only in `a`), `replace` (text or inline content replaced), `format` (the same text with other marks), and `block` (a block whose type, attributes or place in the structure changed, such as a paragraph that became a heading or moved into a list, or a changed image).
+- **Positions**: `fromA` / `toA` in `a` and `fromB` / `toB` in `b`. An insertion has `fromA === toA` (where it goes in `a`), a deletion `fromB === toB`. `textA` / `textB` are the text of each range (leaf nodes as `\uFFFC`, blocks separated by a line break). Use them to highlight changes, e.g. as decorations in two read-only editors.
+- **How it compares**: blocks (paragraphs and headings, also inside lists, quotes and tables, plus leaf blocks such as images) are matched first. Changed blocks in the same place are compared word by word, and CJK text character by character, so a typo fix is one small `replace` rather than a replaced paragraph. Unchanged runs at the start and end are skipped, so a large document with a few edits is fast.
+- Only the content is compared: the selection, history and storage are not part of a document.
 
 ## Content Loss
 
