@@ -147,6 +147,7 @@ export type {
   LexionToolbarStyleInjectionOptions
 } from "./types.js";
 export {
+  createEmojiMenu,
   createSuggestionMenu,
   lexionSuggestionMenuClassName,
   lexionSuggestionMenuStyles

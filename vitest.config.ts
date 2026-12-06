@@ -12,6 +12,7 @@ export default defineConfig({
         rootDir,
         "packages/starter-kit/src/special-characters.ts"
       ),
+      "@lexion-rte/starter-kit/emoji": path.resolve(rootDir, "packages/starter-kit/src/emoji.ts"),
       "@lexion-rte/starter-kit": path.resolve(rootDir, "packages/starter-kit/src/index.ts"),
       "@lexion-rte/react": path.resolve(rootDir, "packages/react/src/index.ts"),
       "@lexion-rte/vue": path.resolve(rootDir, "packages/vue/src/index.ts"),

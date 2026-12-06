@@ -82,6 +82,8 @@ export {
   invisibleCharacterClassNames
 } from "./extensions/invisible-characters.js";
 export type { InvisibleCharactersOptions } from "./extensions/invisible-characters.js";
+export { Emoji, searchEmojis } from "./extensions/emoji.js";
+export type { EmojiItem, EmojiOptions, EmojiSource, EmojiStorage } from "./extensions/emoji.js";
 export { Details, DetailsContent, DetailsSummary } from "./extensions/details.js";
 export type { DetailsOptions } from "./extensions/details.js";
 export { TableOfContents, getTableOfContents } from "./extensions/table-of-contents.js";
