@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler` and `InvisibleCharacters`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters` and `TableOfContents`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -344,6 +344,29 @@ areInvisibleCharactersVisible(editor.state); // true
 - Showing and hiding are not undo steps. After an edit, only the changed text blocks are marked again.
 - The marks have the classes in `invisibleCharacterClassNames` (`lexion-invisible-space`, `-nbsp`, `-break`, `-paragraph`), to restyle them. `createInvisibleCharactersToolbarItem()` in `@lexion-rte/ui` is the toggle button.
 
+## Table of Contents
+
+`TableOfContents` (not in `StarterKit`) keeps a list of the document's headings for an outline or a sidebar:
+
+```ts
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    UniqueId.configure({ types: ["heading"] }), // optional: stable ids for links
+    TableOfContents.configure({ onUpdate: (headings) => renderOutline(headings) })
+  ]
+});
+
+editor.storage.tableOfContents.headings; // [{ id, level, text, pos, index, active }, …]
+editor.commands.scrollToHeading("3f2a…"); // by id, or by index: scrollToHeading(2)
+```
+
+- Each heading has its `level`, `text`, `pos` (in the current document), `index` in the list, `id` (the `UniqueId` attribute, or `null`), and `active`: whether the cursor is in its section (the last heading at or before the cursor).
+- `onUpdate(headings, editor)` runs when the editor is created and whenever the list changes: a heading's text, level or id, or the active heading. Edits elsewhere, which only move positions, do not call it.
+- `scrollToHeading(idOrIndex)` puts the cursor at the start of the heading and scrolls it into view. It returns `false` for an unknown heading.
+- **Options**: `types` (`["heading"]`), `idAttribute` (`"id"`, as in `UniqueId`), `onUpdate` (`null`). `getTableOfContents(doc, options?, cursor?)` builds the same list from any document, e.g. on a server.
+- `createTableOfContents` in `@lexion-rte/ui` renders the list as a sidebar.
+
 ## Unique Ids
 
 `UniqueId` (not in `StarterKit`) gives every node of the configured types a unique `id` attribute, so comments, links to a block or a table of contents can point at one node:
@@ -558,6 +581,7 @@ new LexionEditor({
 - `BlurredSelection`
 - `FileHandler`, `isAllowedMimeType(file, allowed)`, `FileHandlerOptions`
 - `InvisibleCharacters`, `areInvisibleCharactersVisible(state)`, `invisibleCharacterClassNames`, `InvisibleCharactersOptions`
+- `TableOfContents`, `getTableOfContents(doc, options?, cursor?)`, `TableOfContentsHeading`, `TableOfContentsOptions`, `TableOfContentsStorage`
 - `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`, `PasteSanitizeContext`
 - `detectPasteSource(html)`, `readClassStyles(html)`, `cleanSpreadsheetHTML(root, classStyles)`, `PasteSource`

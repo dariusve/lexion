@@ -82,6 +82,12 @@ export {
   invisibleCharacterClassNames
 } from "./extensions/invisible-characters.js";
 export type { InvisibleCharactersOptions } from "./extensions/invisible-characters.js";
+export { TableOfContents, getTableOfContents } from "./extensions/table-of-contents.js";
+export type {
+  TableOfContentsHeading,
+  TableOfContentsOptions,
+  TableOfContentsStorage
+} from "./extensions/table-of-contents.js";
 export type { FileHandlerOptions } from "./extensions/file-handler.js";
 export type { BlurredSelectionOptions } from "./extensions/blurred-selection.js";
 export {

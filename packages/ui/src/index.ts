@@ -172,3 +172,16 @@ export type {
   FloatingMenuOptions,
   MenuShouldShowProps
 } from "./floating-menus.js";
+export {
+  createTableOfContents,
+  defaultTableOfContentsLabels,
+  injectLexionTableOfContentsStyles,
+  lexionTableOfContentsClassNames,
+  lexionTableOfContentsStyles
+} from "./table-of-contents.js";
+export type {
+  LexionTableOfContents,
+  LexionTableOfContentsOptions,
+  TableOfContentsEditor,
+  TableOfContentsLabels
+} from "./table-of-contents.js";
