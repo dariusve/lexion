@@ -1,5 +1,20 @@
 import { Plugin, PluginKey } from "prosemirror-state";
-import { Extension } from "@lexion-rte/core";
+import { Extension, sanitizeStyle, serializeStyle, type CssAllowlist } from "@lexion-rte/core";
+
+import {
+  cleanSpreadsheetHTML,
+  detectPasteSource,
+  readClassStyles,
+  type PasteSource
+} from "./spreadsheet-paste.js";
+
+/** What a `sanitize` hook receives besides the pasted content. */
+export interface PasteSanitizeContext {
+  /** The program the HTML came from (see `detectPasteSource`). */
+  readonly source: PasteSource;
+  /** The raw clipboard HTML, before any cleanup. */
+  readonly html: string;
+}
 
 export interface PasteCleanupOptions {
   /**
@@ -11,6 +26,23 @@ export interface PasteCleanupOptions {
   readonly googleDocs: boolean;
   /** Drop Word's empty spacer paragraphs (`<p>&nbsp;</p>`). Default `true`. */
   readonly removeEmptyParagraphs: boolean;
+  /**
+   * Clean tables copied from desktop and web spreadsheets: cell formatting from `<style>`
+   * classes is inlined, and zero widths, `mso-*` styles, number and formula attributes are
+   * dropped. Default `true`.
+   */
+  readonly spreadsheet: boolean;
+  /**
+   * Keep only these inline style declarations in pasted HTML (`sanitizeStyle` rules); `null`
+   * (default) leaves styles to the schema. `HtmlKit` sets `htmlKitPasteStyles`, exactly what
+   * it keeps. Useful with `HtmlSupport`, which otherwise keeps any style it allows.
+   */
+  readonly styles: CssAllowlist | null;
+  /**
+   * Your own cleanup on the parsed content (a detached element in an inert document), after
+   * the built-in steps and before `styles`. Default `null`.
+   */
+  readonly sanitize: ((root: HTMLElement, context: PasteSanitizeContext) => void) | null;
   /** Your own last step, given the cleaned HTML. Default `null`. */
   readonly transform: ((html: string) => string) | null;
 }
@@ -19,13 +51,13 @@ export const defaultPasteCleanupOptions: PasteCleanupOptions = {
   word: true,
   googleDocs: true,
   removeEmptyParagraphs: true,
+  spreadsheet: true,
+  styles: null,
+  sanitize: null,
   transform: null
 };
 
 const removedTags = new Set(["script", "style", "meta", "link", "title", "xml", "head"]);
-
-const isWordHTML = (html: string): boolean =>
-  /urn:schemas-microsoft-com:office|class="?Mso|mso-[a-z-]+\s*:/i.test(html);
 
 const unwrap = (element: Element): void => {
   const parent = element.parentNode;
@@ -234,6 +266,18 @@ const removeWordFormatting = (root: Element): void => {
   }
 };
 
+/** Filters every `style` attribute under `root` through `allowlist`. */
+const applyStyleAllowlist = (root: Element, allowlist: CssAllowlist): void => {
+  for (const element of Array.from(root.querySelectorAll("[style]"))) {
+    const style = serializeStyle(sanitizeStyle(element.getAttribute("style"), allowlist));
+    if (style) {
+      element.setAttribute("style", style);
+    } else {
+      element.removeAttribute("style");
+    }
+  }
+};
+
 const removeEmptyParagraphs = (root: Element): void => {
   for (const paragraph of Array.from(root.querySelectorAll("p"))) {
     const text = (paragraph.textContent ?? "").replace(/ /g, " ").trim();
@@ -251,8 +295,9 @@ const cleanGoogleDocs = (root: Element): void => {
 };
 
 /**
- * Cleans pasted HTML from Word, Outlook and Google Docs, and drops comments, `<style>`,
- * `<script>`, `<meta>` and Office XML from any source. Parsing happens in an inert document
+ * Cleans pasted HTML from Word, Outlook, Google Docs and spreadsheets, and drops comments,
+ * `<style>`, `<script>`, `<meta>` and Office XML from any source. Then runs `sanitize`, the
+ * `styles` allowlist and `transform`. Parsing happens in an inert document
  * created from `documentNode` (nothing is loaded or run). Used by `PasteCleanup`; also
  * usable on its own (e.g. before `fromHTML`).
  */
@@ -262,6 +307,10 @@ export const cleanPastedHTML = (
   options: Partial<PasteCleanupOptions> = {}
 ): string => {
   const settings = { ...defaultPasteCleanupOptions, ...options };
+  const source = detectPasteSource(html);
+  const spreadsheet = settings.spreadsheet && (source === "excel" || source === "googleSheets");
+  // Read before the <style> blocks are dropped with the rest of the noise.
+  const classStyles = spreadsheet ? readClassStyles(html) : new Map<string, string>();
   const inert = documentNode.implementation.createHTMLDocument("");
   const root = inert.createElement("div");
   // Keep only the body of full documents (Word puts styles in <head>).
@@ -269,16 +318,23 @@ export const cleanPastedHTML = (
   root.innerHTML = body;
 
   removeNoise(root);
+  if (spreadsheet) {
+    cleanSpreadsheetHTML(root, classStyles);
+  }
   if (settings.googleDocs) {
     cleanGoogleDocs(root);
   }
-  if (settings.word && isWordHTML(html)) {
+  if (settings.word && (source === "word" || source === "excel")) {
     moveBlockFontSize(root);
     convertWordLists(root);
     removeWordFormatting(root);
     if (settings.removeEmptyParagraphs) {
       removeEmptyParagraphs(root);
     }
+  }
+  settings.sanitize?.(root, { source, html });
+  if (settings.styles) {
+    applyStyleAllowlist(root, settings.styles);
   }
   const cleaned = root.innerHTML;
   return settings.transform ? settings.transform(cleaned) : cleaned;

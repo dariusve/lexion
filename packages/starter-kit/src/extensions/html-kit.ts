@@ -1,5 +1,7 @@
 import {
   Extension,
+  cssValueRules,
+  type CssAllowlist,
   type DeepPartial,
   type LexionExtension,
   type LexionExtensionDefinition
@@ -45,8 +47,60 @@ export interface HtmlKitOptions {
 
 type AnyDefinition = LexionExtensionDefinition<unknown, unknown>;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+/** Plain objects only: arrays, regular expressions and class instances are values. */
+const isObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value) as unknown;
+  return prototype === Object.prototype || prototype === null;
+};
+
+const sides = ["top", "right", "bottom", "left"] as const;
+const sideRules = (prefix: string, rule: (value: string) => boolean): Record<string, typeof rule> =>
+  Object.fromEntries(sides.map((side) => [`${prefix}-${side}`, rule]));
+/**
+ * The inline styles `HtmlKit` keeps, as a paste allowlist (`PasteCleanup`'s `styles`, set by
+ * `HtmlKit`): bold, italic, underline and strike written as styles, text color, background,
+ * font family and size, alignment, indent, line height, list style, sub/superscript, and
+ * table, cell and figure sizes, borders, padding and backgrounds. Extend it with
+ * `HtmlKit.configure({ starterKit: { pasteCleanup: { styles: { … } } } })`.
+ */
+export const htmlKitPasteStyles: CssAllowlist = {
+  "font-weight": (value) => /^(?:normal|bold|bolder|lighter|[1-9]00)$/i.test(value),
+  "font-style": cssValueRules.keywords("normal", "italic", "oblique"),
+  "text-decoration": (value) =>
+    /^(?:none|underline|line-through)(?:\s+(?:underline|line-through))?$/i.test(value),
+  "text-decoration-line": (value) =>
+    /^(?:none|underline|line-through)(?:\s+(?:underline|line-through))?$/i.test(value),
+  color: cssValueRules.color,
+  "background-color": cssValueRules.color,
+  background: cssValueRules.color,
+  "font-family": (value) => /^[\w\s,"'-]+$/.test(value),
+  "font-size": cssValueRules.length,
+  "text-align": cssValueRules.keywords("left", "center", "right", "justify", "start", "end"),
+  "vertical-align": cssValueRules.keywords("top", "middle", "bottom", "baseline", "sub", "super"),
+  "margin-left": cssValueRules.length,
+  "line-height": cssValueRules.lineHeight,
+  "list-style-type": (value) => /^[a-z-]+$/i.test(value),
+  width: cssValueRules.lengthOrAuto,
+  height: cssValueRules.lengthOrAuto,
+  float: cssValueRules.keywords("left", "right", "none"),
+  border: cssValueRules.border,
+  "border-width": cssValueRules.borderWidths,
+  "border-style": cssValueRules.borderStyles,
+  "border-color": cssValueRules.colors,
+  ...sideRules("border", cssValueRules.border),
+  ...Object.fromEntries(
+    sides.flatMap((side) => [
+      [`border-${side}-width`, cssValueRules.borderWidth],
+      [`border-${side}-style`, cssValueRules.borderStyle],
+      [`border-${side}-color`, cssValueRules.color]
+    ])
+  ),
+  padding: cssValueRules.lengths,
+  ...sideRules("padding", cssValueRules.length)
+};
 
 /** Deep merge of plain objects; arrays and other values from `override` replace `base`. */
 const merge = (base: unknown, override: unknown): unknown => {
@@ -69,7 +123,9 @@ export const htmlKitDefaults = {
     image: { figure: true, dimensions: true, allowBase64: true },
     // Saved HTML should come back without an extra empty paragraph after a final table or
     // heading.
-    trailingNode: false
+    trailingNode: false,
+    // Pasted content keeps the same styles as stored HTML, and nothing more.
+    pasteCleanup: { styles: htmlKitPasteStyles }
   },
   textStyle: { styleProperties: ["color", "font-family", "font-size", "background-color"] },
   color: {},

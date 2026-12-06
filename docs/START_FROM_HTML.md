@@ -118,7 +118,7 @@ The server writes the same elements and attributes as the browser's `editor.getH
 
 - **No trailing paragraph.** `StarterKit` keeps an empty paragraph at the end of the document so the cursor can move below a final table or image. In saved HTML that is an extra `<p></p>`, so `HtmlKit` turns it off (`trailingNode: false`).
 - **JSON content from older versions.** If you also store JSON, `new LexionEditor({ invalidContent: "recover", onContentError })` repairs documents that do not fit the schema instead of throwing, and reports what it changed. Use `onContentError` to warn before the repaired document is saved.
-- **Pasted content** goes through the same schema, so whatever the configuration drops from stored HTML is also dropped from paste.
+- **Pasted content** goes through the same schema, so whatever the configuration drops from stored HTML is also dropped from paste. `HtmlKit` also limits pasted inline styles to `htmlKitPasteStyles`, exactly what it keeps. Tables copied from spreadsheets keep their bold cells, colors, backgrounds and borders. For your own rules, use `HtmlKit.configure({ starterKit: { pasteCleanup: { sanitize, styles } } })`.
 
 ## Sample
 

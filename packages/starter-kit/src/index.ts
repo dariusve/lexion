@@ -7,7 +7,7 @@ export {
   starterKitSchema
 } from "./starter-kit.js";
 export type { StarterKitOptions } from "./starter-kit.js";
-export { HtmlKit, htmlKitDefaults } from "./extensions/html-kit.js";
+export { HtmlKit, htmlKitDefaults, htmlKitPasteStyles } from "./extensions/html-kit.js";
 export type { HtmlKitOptions } from "./extensions/html-kit.js";
 export {
   Blockquote,
@@ -58,7 +58,13 @@ export {
   cleanPastedHTML,
   defaultPasteCleanupOptions
 } from "./extensions/paste-cleanup.js";
-export type { PasteCleanupOptions } from "./extensions/paste-cleanup.js";
+export type { PasteCleanupOptions, PasteSanitizeContext } from "./extensions/paste-cleanup.js";
+export {
+  cleanSpreadsheetHTML,
+  detectPasteSource,
+  readClassStyles
+} from "./extensions/spreadsheet-paste.js";
+export type { PasteSource } from "./extensions/spreadsheet-paste.js";
 export { hasLocalImages, replaceWordImages } from "./extensions/word-images.js";
 export type { WordImagesOptions } from "./extensions/word-images.js";
 export { CharacterCount } from "./extensions/character-count.js";
