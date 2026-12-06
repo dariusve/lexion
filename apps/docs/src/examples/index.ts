@@ -4,6 +4,8 @@ import imagesSource from "./images.ts?raw";
 import linksSource from "./links.ts?raw";
 import markdownSource from "./markdown.ts?raw";
 import mentionsSource from "./mentions.ts?raw";
+import outlineSource from "./outline.ts?raw";
+import richContentSource from "./rich-content.ts?raw";
 import menusSource from "./menus.ts?raw";
 import placeholderSource from "./placeholder.ts?raw";
 import starterKitSource from "./starter-kit.ts?raw";
@@ -94,6 +96,21 @@ export const examples: readonly Example[] = [
     summary: "A toolbar over selected text and next to empty lines.",
     source: menusSource,
     load: () => import("./menus.js")
+  },
+  {
+    id: "example-outline",
+    title: "Sections & Outline",
+    summary:
+      "TableOfContents with the outline sidebar, Details, CommentMark and InvisibleCharacters.",
+    source: outlineSource,
+    load: () => import("./outline.js")
+  },
+  {
+    id: "example-rich-content",
+    title: "Math, Media, Ruby, Emoji",
+    summary: "Mathematics with an app renderer, Video and Audio embeds, Ruby and Emoji.",
+    source: richContentSource,
+    load: () => import("./rich-content.js")
   },
   {
     id: "example-utilities",

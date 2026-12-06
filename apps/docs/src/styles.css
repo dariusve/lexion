@@ -361,3 +361,25 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.demo-outline {
+  float: right;
+  width: 13rem;
+  margin: 0 0 1rem 1rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .demo-outline {
+    float: none;
+    width: auto;
+    margin: 0 0 1rem;
+  }
+}
+
+.demo-math {
+  font-family: "Times New Roman", serif;
+}
