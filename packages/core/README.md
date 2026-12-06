@@ -65,6 +65,7 @@ console.log(editor.getJSON());
 - `commands?: CommandMap`
 - `invalidContent?: "throw" | "recover"` (default `"throw"`) and `onContentError?(event)`: see [Invalid Content](#invalid-content)
 - `beforePaste?(event)`: see [Paste](#paste)
+- `html?: LexionHTMLConverter`: see [HTML](#html)
 
 ## Core API
 
@@ -76,6 +77,7 @@ Main instance members:
 - `getJSON()`
 - `getStatusBarItems()`
 - `setJSON(document)`
+- `getHTML()`, `setContent(htmlOrJSON, options?)`, `htmlConverter`, `setHTMLConverter(converter)`: see [HTML](#html)
 - `dispatchTransaction(transaction)`
 - `execute(command, ...args)`
 - `commands`: typed command methods (`editor.commands.toggleBold()`)
@@ -254,6 +256,27 @@ editor.on("contentError", (event) => showRepairedNotice(event));
   - text outside a textblock is wrapped (consecutive inline content into one paragraph), blocks where they are not allowed unwrapped, and required content (e.g. a list item) filled in.
 - `onContentError` is called synchronously, also during construction (before `editor.state` exists); the `contentError` event fires for `setJSON()`, and for the `doc` option right after `create`. Both carry `{ editor, error, content, problems, recovered }`.
 - Without an editor: `repairJSONDocument(schema, json)` → `{ doc, problems }` (never throws, any input) and `isValidJSONDocument(schema, json)`.
+
+## HTML
+
+`editor.getHTML()` returns the document as HTML and `editor.setContent(html)` replaces it, both with the editor's own schema and extensions. The core has no DOM, so it uses a pluggable HTML converter (`{ parse(html, schema, options?), serialize(doc, schema) }`):
+
+- In the browser, `@lexion-rte/web` and every framework adapter set one when they mount an editor that has none, so `getHTML()` and `setContent(html)` just work there.
+- On a server, pass `serverHTMLConverter` from `@lexion-rte/tools/server`:
+
+```ts
+import { LexionEditor } from "@lexion-rte/core";
+import { StarterKit } from "@lexion-rte/starter-kit";
+import { serverHTMLConverter } from "@lexion-rte/tools/server";
+
+const editor = new LexionEditor({ extensions: [StarterKit], html: serverHTMLConverter });
+editor.setContent("<h1>Title</h1><p>Body</p>", {
+  onContentLoss: (report) => console.warn("Dropped on import", report)
+});
+editor.getHTML(); // "<h1>Title</h1><p>Body</p>"
+```
+
+Without a converter both methods throw. `setContent()` with an object sets JSON, like `setJSON()`. Either way it emits the same `update` (source `"setJSON"`), and the undo history starts over. `onContentLoss` is the option `@lexion-rte/tools`' converters add (see its Content Loss section); custom converters receive whatever options are passed.
 
 ## Paste
 

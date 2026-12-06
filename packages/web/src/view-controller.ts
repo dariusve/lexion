@@ -6,6 +6,7 @@ import {
   type LexionStatusBarItem
 } from "@lexion-rte/core";
 import { starterKitExtension } from "@lexion-rte/starter-kit";
+import { createHTMLConverter } from "@lexion-rte/tools";
 import { EditorView } from "prosemirror-view";
 
 import {
@@ -96,6 +97,12 @@ export class LexionViewController {
         initialDoc === undefined
           ? { extensions: [starterKitExtension] }
           : { doc: initialDoc, extensions: [starterKitExtension] }
+      );
+    }
+    // `editor.getHTML()` / `setContent(html)` with the browser DOM, unless the app chose one.
+    if (!this.editorInstance.htmlConverter) {
+      this.editorInstance.setHTMLConverter(
+        createHTMLConverter({ document: options.element.ownerDocument })
       );
     }
 

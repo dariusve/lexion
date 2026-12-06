@@ -40,6 +40,18 @@ export interface ContentLossReport {
 /** Called after parsing when content was lost (`report.lost` is always `true`). */
 export type ContentLossHandler = (report: ContentLossReport) => void;
 
+declare module "@lexion-rte/core" {
+  interface LexionHTMLParseOptions {
+    /**
+     * Called after parsing when the schema dropped content (text, images, tables, styles or
+     * elements), with a report of what. Not called when nothing was lost. Honored by the
+     * converters of `@lexion-rte/tools` (`createHTMLConverter`, `serverHTMLConverter`); with
+     * `editor.setContent(html)` it runs while parsing, before the document is replaced.
+     */
+    readonly onContentLoss?: ContentLossHandler;
+  }
+}
+
 /** Elements dropped on purpose, with everything inside them. */
 const droppedOnPurpose = new Set([
   "script",

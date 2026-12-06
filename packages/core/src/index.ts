@@ -101,6 +101,8 @@ export type {
   LexionExtension,
   LexionGlobalAttribute,
   LexionGlobalAttributes,
+  LexionHTMLConverter,
+  LexionHTMLParseOptions,
   LexionPlugin,
   LexionStorage,
   LexionStatusBarAlignment,

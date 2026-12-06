@@ -40,6 +40,7 @@
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
     "@lexion-rte/starter-kit": "workspace:^",
+    "@lexion-rte/tools": "workspace:^",
     "prosemirror-view": "^1.37.2"
   }
 }

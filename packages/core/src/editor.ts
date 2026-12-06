@@ -47,6 +47,8 @@ import type {
   LexionEditorEventName,
   LexionEditorEvents,
   LexionExtension,
+  LexionHTMLConverter,
+  LexionHTMLParseOptions,
   LexionStorage,
   PluginFactoryContext,
   PluginLifecycleContext,
@@ -115,6 +117,7 @@ export class LexionEditor implements LexionEditorContract {
   private destroyed: boolean;
   private readonly invalidContent: "throw" | "recover";
   private readonly onContentError: LexionEditorOptions["onContentError"];
+  private converter: LexionHTMLConverter | null;
   /** Content errors found during construction, emitted once handlers can be registered. */
   private pendingContentErrors: LexionContentErrorEvent[] | null = [];
 
@@ -137,6 +140,7 @@ export class LexionEditor implements LexionEditorContract {
     this.invalidContent = options.invalidContent ?? "throw";
     this.onContentError = options.onContentError;
     this.beforePasteOption = options.beforePaste;
+    this.converter = options.html ?? null;
     this.pasteController = new PasteController({
       editor: this,
       state: () => this._state,
@@ -251,15 +255,32 @@ export class LexionEditor implements LexionEditorContract {
     return items;
   }
 
+  public get htmlConverter(): LexionHTMLConverter | null {
+    return this.converter;
+  }
+
+  public setHTMLConverter(converter: LexionHTMLConverter | null): void {
+    this.assertNotDestroyed();
+    this.converter = converter;
+  }
+
+  public getHTML(): string {
+    this.assertNotDestroyed();
+    return this.requireHTMLConverter().serialize(this._state.doc, this._schema);
+  }
+
+  public setContent(content: string | JSONDocument, options?: LexionHTMLParseOptions): void {
+    this.assertNotDestroyed();
+    if (typeof content !== "string") {
+      this.setJSON(content);
+      return;
+    }
+    this.replaceDocument(this.requireHTMLConverter().parse(content, this._schema, options));
+  }
+
   public setJSON(document: JSONDocument): void {
     this.assertNotDestroyed();
-    const nextDocument = this.parseDocument(document);
-    this.pasteController.abortAll();
-    const previousState = this._state;
-    this._state = this.initializeState(this.createState(nextDocument));
-    const docChanged = !previousState.doc.eq(this._state.doc);
-    this.emitUpdate("setJSON", null, previousState, docChanged);
-    this.emitStateEvents(null, previousState, docChanged);
+    this.replaceDocument(this.parseDocument(document));
   }
 
   public dispatchTransaction(transaction: Transaction): void {
@@ -728,6 +749,26 @@ export class LexionEditor implements LexionEditorContract {
     for (const listener of [...this.updateListeners]) {
       listener(event);
     }
+  }
+
+  private requireHTMLConverter(): LexionHTMLConverter {
+    if (!this.converter) {
+      throw new Error(
+        "This editor has no HTML converter. Mount it with @lexion-rte/web (or a framework " +
+          "adapter), or pass `html` (serverHTMLConverter from @lexion-rte/tools/server) " +
+          "to the LexionEditor constructor."
+      );
+    }
+    return this.converter;
+  }
+
+  private replaceDocument(nextDocument: DocNode): void {
+    this.pasteController.abortAll();
+    const previousState = this._state;
+    this._state = this.initializeState(this.createState(nextDocument));
+    const docChanged = !previousState.doc.eq(this._state.doc);
+    this.emitUpdate("setJSON", null, previousState, docChanged);
+    this.emitStateEvents(null, previousState, docChanged);
   }
 
   private parseDocument(document: JSONDocument): DocNode {

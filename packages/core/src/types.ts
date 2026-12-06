@@ -48,6 +48,31 @@ export interface LexionEditorOptions {
    * `LexionBeforePasteHook`).
    */
   readonly beforePaste?: LexionBeforePasteHook;
+  /**
+   * Converts HTML for `getHTML()` and `setContent(html)`. `@lexion-rte/web` (and every
+   * framework adapter) sets a browser converter when it mounts an editor that has none; on a
+   * server pass `serverHTMLConverter` from `@lexion-rte/tools/server`. Without one those
+   * methods throw.
+   */
+  readonly html?: LexionHTMLConverter;
+}
+
+/**
+ * Options of `setContent()` and `LexionHTMLConverter.parse`. Packages that provide a
+ * converter add their options through declaration merging (`@lexion-rte/tools` adds
+ * `onContentLoss`).
+ */
+export interface LexionHTMLParseOptions {}
+
+/**
+ * Turns HTML into a document of the editor's schema and back. Pluggable so the core needs no
+ * DOM: the browser and the server provide their own (see `LexionEditorOptions.html`).
+ */
+export interface LexionHTMLConverter {
+  /** Parses `html` into a document of `schema`. Must be inert: no scripts, no network. */
+  readonly parse: (html: string, schema: Schema, options?: LexionHTMLParseOptions) => DocNode;
+  /** Writes `doc` as HTML. */
+  readonly serialize: (doc: DocNode, schema: Schema) => string;
 }
 
 /** Invalid content passed to the editor (`doc` option or `setJSON()`). */
@@ -234,7 +259,7 @@ export interface LexionExtension {
 export interface LexionEditorEvents {
   /** After construction, once every extension's `onCreate` ran. */
   readonly create: { readonly editor: LexionEditor };
-  /** The document changed (`transaction` is `null` for `setJSON()`). */
+  /** The document changed (`transaction` is `null` for `setJSON()` / `setContent()`). */
   readonly update: { readonly editor: LexionEditor; readonly transaction: Transaction | null };
   /** The selection changed (`transaction` is `null` for `setJSON()`). */
   readonly selectionUpdate: {
@@ -326,7 +351,7 @@ export type LexionPlugin = LexionExtension;
 /**
  * What caused an editor update:
  * - `transaction`: a ProseMirror transaction was dispatched (user input or a command)
- * - `setJSON`: the document was replaced via `setJSON()`
+ * - `setJSON`: the document was replaced via `setJSON()` or `setContent()`
  * - `extensions`: an extension was added or removed, which reconfigures the state (the
  *   document, selection, undo history and the state of the remaining plugins are kept)
  */
@@ -380,6 +405,21 @@ export interface LexionEditor {
   /** Per-editor storage of each extension that defines `storage`, by extension key. */
   readonly storage: LexionStorage & Readonly<Record<string, unknown>>;
   getJSON: () => JSONDocument;
+  /**
+   * The document as HTML, written by the editor's HTML converter (see
+   * `LexionEditorOptions.html`). Throws when the editor has none.
+   */
+  getHTML: () => string;
+  /**
+   * Replaces the document. A string is parsed as HTML by the editor's HTML converter (throws
+   * when there is none); an object is JSON, as with `setJSON()`. Emits `update` like
+   * `setJSON()` (source `"setJSON"`). The undo history starts over.
+   */
+  setContent: (content: string | JSONDocument, options?: LexionHTMLParseOptions) => void;
+  /** The HTML converter used by `getHTML()` and `setContent()`, or `null`. */
+  readonly htmlConverter: LexionHTMLConverter | null;
+  /** Sets (or with `null` removes) the HTML converter. */
+  setHTMLConverter: (converter: LexionHTMLConverter | null) => void;
   getStatusBarItems: () => readonly LexionStatusBarItem[];
   setJSON: (document: JSONDocument) => void;
   dispatchTransaction: (transaction: Transaction) => void;

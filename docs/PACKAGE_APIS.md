@@ -61,6 +61,7 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `plugins?: LexionPlugin[]` (deprecated alias of `extensions`)
 - `branding?: boolean | { text?, align?, className?, style? }` (`false` hides the "Powered by lexion" status bar item)
 - `invalidContent?: "throw" | "recover"` (default `"throw"`) and `onContentError?(event)`: see Document Helpers above
+- `html?: LexionHTMLConverter`: `{ parse(html, schema, options?), serialize(doc, schema) }`, used by `getHTML()` and `setContent(html)`. `@lexion-rte/web` (and every framework adapter) sets a browser converter (`createHTMLConverter()` from `@lexion-rte/tools`) when it mounts an editor without one; on a server pass `serverHTMLConverter` from `@lexion-rte/tools/server`
 
 ### Instance API
 - `schema`
@@ -69,6 +70,9 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `getJSON()`
 - `getStatusBarItems()`
 - `setJSON(document)`
+- `getHTML()`: the document as HTML, written by the HTML converter. Throws when the editor has none.
+- `setContent(content, options?)`: a string is parsed as HTML by the converter (`options.onContentLoss` with `@lexion-rte/tools`' converters), an object is set as JSON. Same update events as `setJSON()`; the undo history starts over.
+- `htmlConverter`, `setHTMLConverter(converter | null)`
 - `dispatchTransaction(transaction)`
 - `execute(commandName, ...args)`
 - `can(commandName, ...args)`: whether the command could run now; runs the handler without `dispatch`, so nothing changes. `false` for unknown commands.
