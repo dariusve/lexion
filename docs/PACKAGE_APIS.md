@@ -835,10 +835,10 @@ const value = ref<JSONDocument>(doc);
 ### Exports
 - `toHTML(editor, context?)`
 - `toText(editor)`
-- `fromHTML(editor, html, context?)`
+- `fromHTML(editor, html, options?)`: `options` is `{ document?, onContentLoss? }`; `onContentLoss(report)` runs after parsing when the schema dropped text, images, tables, styles or elements (`ContentLossReport`, also from `findContentLoss(source, doc, document)`)
 - `fromText(editor, text)`
 - `renderHTML(node | fragment)`, `generateHTML(json, extensions | schema)`: HTML without a DOM (`toHTML` falls back to it when there is no `document`)
-- From `@lexion-rte/tools/server`: `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)`, `setHTML(editor, html)`, `createServerDocument()` (linkedom-based, no jsdom)
+- From `@lexion-rte/tools/server`: `generateJSON(html, extensions | schema, options?)`, `parseHTML(schema, html, options?)`, `setHTML(editor, html, options?)` (`options.onContentLoss`), `checkHTML(html, extensions | schema)` (the loss report without an editor), `createServerDocument()` (linkedom-based, no jsdom)
 - camelCase JSON (ProseMirror JSON with camelCase type names, as several editors store it): `fromCamelCaseJSON(json, options?)`, `toCamelCaseJSON(json, options?)`, `setCamelCaseJSON(editor, json, options?)`, `getCamelCaseJSON(editor, options?)`, type `CamelCaseJSONOptions`, and the name maps `camelCaseNodeNames`, `camelCaseMarkNames`, `camelCaseAttributeNames` (see [Migrating to Lexion](MIGRATING.md)). The names from before 0.3 are deprecated aliases.
 - From `@lexion-rte/tools/compare`: `compareHTML(expected, actual, options?)`, `normalizeHTML(html, options?)`, `expandStyle(style)`, `formatHTMLDifferences(result)`, types `CompareHTMLOptions`, `HTMLComparison`, `HTMLDifference`, `HTMLDifferenceKind`: HTML equivalence for round-trip tests, ignoring attribute, class and style order and expanding style shorthands (see the [tools README](../packages/tools/README.md#comparing-html))
 - From `@lexion-rte/tools/markdown`: `toMarkdown(editor, options?)`, `fromMarkdown(editor, markdown, options?)`, `serializeMarkdown(node, options?)`, `parseMarkdown(schema, markdown, options?)`, types `MarkdownOptions`, `MarkdownNodeSpec`, `MarkdownMarkSpec` (see the [tools README](../packages/tools/README.md#markdown))

@@ -15,8 +15,9 @@ Conversion utilities for Lexion editor documents.
 - `toText(editor)`
 - `fromText(editor, text)`
 - `toHTML(editor, context?)`
-- `fromHTML(editor, html, context?)`
-- `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions)` / `setHTML(editor, html)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
+- `fromHTML(editor, html, options?)` (`{ document?, onContentLoss? }`)
+- `renderHTML(node)` / `generateHTML(json, extensions)` (no DOM needed), and `generateJSON(html, extensions, options?)` / `setHTML(editor, html, options?)` / `checkHTML(html, extensions)` from `@lexion-rte/tools/server` (see [Server / Node Example](#server--node-example))
+- `findContentLoss(source, doc, document)` and the `onContentLoss` option: what parsing dropped (see [Content Loss](#content-loss))
 - `toMarkdown(editor)` / `fromMarkdown(editor, markdown)` from `@lexion-rte/tools/markdown` (see [Markdown](#markdown))
 - `setCamelCaseJSON(editor, json)` / `getCamelCaseJSON(editor)` and `fromCamelCaseJSON` / `toCamelCaseJSON` (see [camelCase JSON](#camelcase-json))
 - `compareHTML(expected, actual, options?)` / `normalizeHTML(html)` from `@lexion-rte/tools/compare`: HTML equivalence for round-trip tests (see [Comparing HTML](#comparing-html))
@@ -159,6 +160,36 @@ if (!result.equal) {
 - `normalizeHTML(html, options?)` returns the canonical form (sorted attributes, expanded and sorted styles); equivalent strings normalize to the same text, so it is the thing to diff or snapshot. `expandStyle(style)` does the style part alone.
 - Expanded shorthands: `margin`, `padding`, `border`, `border-top|right|bottom|left`, `border-width|style|color` and a color-only `background`. Others (`font`, `list-style`…) are compared as written.
 - Parsing always uses linkedom, so browsers and servers give the same result; it does not apply every HTML5 parser fix-up, except that rows directly in a `<table>` get an implied `<tbody>`.
+
+## Content Loss
+
+Parsing HTML keeps what the schema knows and drops the rest without an error: a `<figure>` becomes paragraphs, `data:` images, table styles or `pt` font sizes disappear when the matching extensions or options are off. Pass `onContentLoss` to find out before the document is saved:
+
+```ts
+import { fromHTML } from "@lexion-rte/tools";
+
+fromHTML(editor, storedHtml, {
+  onContentLoss: (report) => {
+    if (report.text.count > 0) {
+      warn(`Some text could not be opened: "${report.text.example}"`);
+    }
+  }
+});
+```
+
+It is called after the document is set, and only when something was lost. `generateJSON`, `parseHTML` and `setHTML` from `@lexion-rte/tools/server` take the same option, and `checkHTML(html, extensions)` returns the report without an editor, to check stored documents in bulk before changing extensions.
+
+The report has a `count` and an `example` (shortened to 60 characters) per category, and `lost` when any count is above 0:
+
+| Category | Counts |
+| --- | --- |
+| `text` | Characters of visible text lost, whitespace ignored; the example is the first missing words. The category that matters most. |
+| `images` | `<img>` elements with a `src` that did not become an image node; the example is the `src`. |
+| `tables` | `<table>` elements that did not become a table node (their text is usually kept as paragraphs). |
+| `styles` | Inline declarations whose property appears nowhere in the result; a shorthand and its longhands (`border`, `border-color`) count as one. `mso-*` and vendor (`-webkit-*`) properties are ignored. |
+| `elements` | Elements whose tag appears nowhere in the result, such as `<figure>` without image figures or `<sub>` without `Subscript`. Equivalent tags (`b`/`strong`, `i`/`em`, `strike`/`s`) count as kept; wrappers whose content is kept (`div`, `span`, `font`, `tbody`…) are ignored. |
+
+Markup dropped on purpose for safety (`<script>`, `<style>`, `<iframe>`, event handlers) is never reported. The comparison is by category, not element by element, so it is cheap enough to run on every load.
 
 ## Notes
 
