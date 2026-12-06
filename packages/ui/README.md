@@ -403,7 +403,7 @@ An item with `popover` opens an accessible popover anchored to its button: `role
 }
 ```
 
-The popover stays open while the editor updates, and closes when its item is removed, disabled or the toolbar becomes read-only. `LexionPopover` / `createPopover({ anchor, content, label, ... })` is the same primitive for use outside the toolbar; `anchor` may be a function, for anchors that are re-rendered.
+The popover stays open while the editor updates, and closes when its item is removed, disabled or the toolbar becomes read-only. Commands from buttons and popovers apply to the editor's selection even while a popover field has focus: the editor keeps its selection when it loses focus, buttons give focus back before running, and popovers run their command and then give focus back. To keep the selection visible while a popover is open, add the starter-kit `BlurredSelection` extension. `LexionPopover` / `createPopover({ anchor, content, label, ... })` is the same primitive for use outside the toolbar; `anchor` may be a function, for anchors that are re-rendered.
 
 ### Link and image popovers
 

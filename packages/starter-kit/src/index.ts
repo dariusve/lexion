@@ -68,6 +68,8 @@ export type {
   CharacterCountStorage
 } from "./extensions/character-count.js";
 export { Focus } from "./extensions/focus.js";
+export { BlurredSelection } from "./extensions/blurred-selection.js";
+export type { BlurredSelectionOptions } from "./extensions/blurred-selection.js";
 export {
   UniqueId,
   assignUniqueIds,
