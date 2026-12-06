@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji` and `Mathematics` (from `@lexion-rte/starter-kit/mathematics`)
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details`, `Emoji`, `Ruby` and `Mathematics` (from `@lexion-rte/starter-kit/mathematics`)
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -636,6 +636,22 @@ editor.commands.insertBlockMath("\\sum_{k=1}^n k = \\frac{n(n+1)}{2}");
 - The renderer receives LaTeX from documents and paste. Keep the renderer's own safety settings on (KaTeX's `trust` stays `false` by default).
 - The `@lexion-rte/web` stylesheet styles the formulas, the field and errors (`--lexion-math-error-color`).
 
+## Ruby
+
+`Ruby` (not in `StarterKit`) keeps ruby annotations, the small text over East Asian characters that gives their reading: `<ruby>漢<rt>かん</rt>字<rt>じ</rt></ruby>`.
+
+```ts
+new LexionEditor({ extensions: [StarterKit, Ruby] });
+
+editor.commands.setRuby("とうきょう"); // annotate the selected text
+editor.commands.unsetRuby(); // the selected ruby back to plain text
+```
+
+- **Node**: an inline atom with `pairs`, a list of `{ base, text }`, so per-character annotations survive a round trip. The base text keeps the marks around it (`<strong><ruby>…</ruby></strong>`). In plain-text output a ruby is its base text.
+- **Parsing**: each run of base text with the `<rt>` after it becomes a pair. `<rp>` fallbacks are ignored, a base without `<rt>` gets an empty annotation, and a ruby without base text is dropped. Pairs from JSON are validated (`rubyPairsOf(value)`) and written as text.
+- **Commands**: `setRuby(text)` turns the selected plain text (within one block) into a ruby with one pair, or replaces the annotation of a selected ruby. `unsetRuby()` replaces a selected ruby with its base text and selects it.
+- **Options**: `parentheses` (`false`: `true` writes `<rp>(</rp>…<rp>)</rp>` around annotations for readers that do not show ruby), `HTMLAttributes`.
+
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
@@ -646,6 +662,7 @@ editor.commands.insertBlockMath("\\sum_{k=1}^n k = \\frac{n(n+1)}{2}");
 - From `@lexion-rte/starter-kit/special-characters`: `SpecialCharacters`, `specialCharacterCategories`, `searchSpecialCharacters(categories, query)`, `isInsertableCharacter(text)`
 - `TaskList`, `TaskItem`, `taskCheckboxLabel`
 - From `@lexion-rte/starter-kit/mathematics`: `Mathematics`, `InlineMath`, `BlockMath`, `lexionMathClassNames`, `MathRenderer`, `MathNodeOptions`, `MathematicsOptions`
+- `Ruby`, `rubyPairsOf(value)`, `RubyOptions`, `RubyPair`
 - `Emoji`, `searchEmojis(list, query, limit?)`, `EmojiItem`, `EmojiOptions`, `EmojiSource`, `EmojiStorage`; from `@lexion-rte/starter-kit/emoji`: `emojis`
 - `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
 - `starterKitNodeSpecs`, `starterKitMarkSpecs`
