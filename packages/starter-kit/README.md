@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents` and `Details`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `BlurredSelection`, `FindReplace`, `UniqueId`, `FileHandler`, `InvisibleCharacters`, `TableOfContents`, `Details` and `Emoji`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -579,6 +579,31 @@ new LexionEditor({
 - **Behavior** (`suggestion` option, or `createSuggestionPlugin` directly): `allowSpaces` (`false`), `allowedPrefixes` (`[" "]`, so `name@example.com` does not trigger; `null` allows any), `startOfLine` (`false`), `decorationClass` (`"suggestion"`), `allow({ editor, state, range })`.
 - **Renderer** (`SuggestionRenderer`): `onStart` / `onUpdate` / `onExit` receive `{ editor, range, query, text, items, command(item), decorationNode, clientRect() }`; `onKeyDown({ view, event, range })` returns `true` to consume a key. Escape is handled by the plugin: it closes the suggestion until the trigger moves. Async `items` are supported; results of outdated queries are dropped.
 
+## Emoji
+
+`Emoji` (not in `StarterKit`) offers emoji while `:name` is typed (`:thu` → 👍), on the same suggestion plugin. Picking one inserts the character itself, not a node, so the document and its HTML hold plain text. A complete `:shortcode:` is replaced as it is typed.
+
+```ts
+import { Emoji, StarterKit } from "@lexion-rte/starter-kit";
+import { createEmojiMenu } from "@lexion-rte/ui";
+
+new LexionEditor({
+  extensions: [
+    StarterKit,
+    Emoji.configure({
+      // Loaded on first use, in a chunk of its own.
+      emojis: () => import("@lexion-rte/starter-kit/emoji").then((module) => module.emojis),
+      render: createEmojiMenu()
+    })
+  ]
+});
+```
+
+- `@lexion-rte/starter-kit/emoji` exports `emojis`: nearly 400 common emoji, each `{ emoji, name, shortcodes, tags }`. Use your own list in the same shape to offer others, or a smaller set.
+- `emojis` is the list, or a function that loads it. It is called once, when the first `:` query is typed; `editor.storage.emoji` has the loaded list (`emojis`, `null` before) and `load()`. A `:shortcode:` typed before the list has loaded stays as text.
+- Suggestions need `minQueryLength` (2) characters after the trigger and a space or the start of a line before it, so `10:30` and `Note:` do not trigger. `searchEmojis(list, query, limit?)` ranks shortcodes that start with the query first, then shortcodes and names that contain it, then search words.
+- **Options**: `char` (`":"`), `emojis` (`[]`), `minQueryLength` (`2`), `limit` (`8`), `shortcodes` (`true`: replace typed `:shortcode:`), `render`, `suggestion` (as for `Mention`).
+
 ## Exports
 
 - `StarterKit` / `starterKitExtension`, and every part listed above
@@ -588,6 +613,7 @@ new LexionEditor({
 - `HtmlSupport`, `defaultHtmlStyleAllowlist`, `htmlSpanStylesHandledElsewhere`
 - From `@lexion-rte/starter-kit/special-characters`: `SpecialCharacters`, `specialCharacterCategories`, `searchSpecialCharacters(categories, query)`, `isInsertableCharacter(text)`
 - `TaskList`, `TaskItem`, `taskCheckboxLabel`
+- `Emoji`, `searchEmojis(list, query, limit?)`, `EmojiItem`, `EmojiOptions`, `EmojiSource`, `EmojiStorage`; from `@lexion-rte/starter-kit/emoji`: `emojis`
 - `Mention`, `SlashCommands`, `defaultSlashCommandItems`, `filterSlashCommandItems`, `createSuggestionPlugin(options)`, `findSuggestionMatch`
 - `starterKitNodeSpecs`, `starterKitMarkSpecs`
 - `starterKitSchema`

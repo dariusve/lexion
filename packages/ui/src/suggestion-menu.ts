@@ -1,4 +1,5 @@
 import type {
+  EmojiItem,
   SuggestionKeyDownProps,
   SuggestionProps,
   SuggestionRenderer
@@ -234,3 +235,16 @@ export const createSuggestionMenu =
       }
     };
   };
+
+/**
+ * `createSuggestionMenu` for the starter-kit `Emoji` extension: each item shows the emoji
+ * and its main shortcode (`😄 :smile:`). Options override the defaults.
+ */
+export const createEmojiMenu = (
+  options: Partial<LexionSuggestionMenuOptions<EmojiItem>> = {}
+): (() => SuggestionRenderer<EmojiItem>) =>
+  createSuggestionMenu<EmojiItem>({
+    itemLabel: (item) => `${item.emoji}  :${item.shortcodes[0] ?? item.name}:`,
+    ariaLabel: "Emoji",
+    ...options
+  });

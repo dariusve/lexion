@@ -242,6 +242,8 @@ Mention.configure({
 
 Options: `itemLabel` (required), `itemDescription`, `emptyLabel` (without it the menu hides when there are no items), `className`, `ariaLabel` (`"Suggestions"`), `container` (default `document.body`), `injectStyles` (default `true`). The menu is a `role="listbox"` with `aria-activedescendant`; colors come from `--lexion-menu-bg`, `--lexion-menu-text`, `--lexion-menu-border` and `--lexion-menu-active-bg`.
 
+`createEmojiMenu(options?)` is the same menu set up for the starter-kit `Emoji` extension: each item shows the emoji and its main shortcode (`👍  :+1:`), and the list is labeled "Emoji". Options override these defaults.
+
 ## Bubble Menu and Floating Menu
 
 `BubbleMenu` shows an element over selected text; `FloatingMenu` shows one next to an empty line. Both take any element (a `LexionToolbar`, your own buttons, a framework component's root) and position it with `position: fixed`.
