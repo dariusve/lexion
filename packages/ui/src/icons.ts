@@ -58,6 +58,7 @@ export const lexionToolbarIcons = {
   edit: "ri-pencil-line",
   openLink: "ri-external-link-line",
   close: "ri-close-line",
+  findReplace: "ri-find-replace-line",
   dropdownCaret: "ri-arrow-down-s-line",
   tableProperties: "ri-table-view",
   cellProperties: "ri-layout-grid-line",

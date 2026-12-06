@@ -28,6 +28,13 @@ export type {
   LinkToolbarItemOptions,
   NormalizeLinkHrefOptions
 } from "./popover-items.js";
+export {
+  createFindReplaceToolbarItem,
+  defaultFindReplaceLabels,
+  lexionFindReplaceClassNames,
+  lexionFindReplaceStyles
+} from "./find-items.js";
+export type { FindReplaceLabels, FindReplaceToolbarItemOptions } from "./find-items.js";
 export { formatShortcut, matchesShortcut, toAriaKeyShortcut } from "./shortcuts.js";
 export {
   lexionColorPalette,

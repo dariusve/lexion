@@ -24,6 +24,9 @@ Everything below is exported from `@lexion-rte/starter-kit`. Extensions marked "
 | `replaceWordImages`, `hasLocalImages`, `WordImagesOptions` | `function` / `type` | Word desktop images: give `<img src="file:///…">` their pictures from the clipboard's `text/rtf` (uploaded, or `data:` URLs). Used by `Image`'s `beforePaste` hook (`wordImages`). |
 | `CharacterCount`, `Typography`, `Focus` | `LexionExtensionDefinition` | Character/word counts with an optional limit and status bar item (`editor.storage.characterCount`); typographic input rules; a class on the nodes holding the selection. Not in `StarterKit`. |
 | `CharacterCountOptions`, `CharacterCountStorage`, `CharacterCountMode`, `TypographyOptions`, `FocusOptions` | `type` | Options and storage of those extensions. |
+| `FindReplace` | `LexionExtensionDefinition` | Find and replace: `find`, `findNext`, `findPrevious`, `replace`, `replaceAll`, `clearFind` commands and match decorations. Not in `StarterKit`. |
+| `getFindState`, `findMatches` | `function` | The current search and its matches; search any document. |
+| `FindReplaceOptions`, `FindOptions`, `FindState`, `FindMatch` | `type` | Options, search options and state of `FindReplace`. |
 | `CodeBlockHighlight` | `LexionExtensionDefinition` | Syntax highlighting of code blocks through decorations, with any `CodeHighlighter` (`(code, language) => CodeToken[] \| null`). Not in `StarterKit`. |
 | `createLowlightHighlighter`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec`, `normalizeCodeLanguage` | `function` / `const` | lowlight adapter (`autoDetect` option); code block spec with `language`; language-name check. |
 | `CodeBlockOptions`, `CodeBlockHighlightOptions`, `CodeHighlighter`, `CodeToken`, `LowlightLike` | `type` | `CodeBlock` options (`languageClassPrefix`, `defaultLanguage`, `enableTabIndentation`, `tabSize`, `exitOnTripleEnter`, `exitOnArrowDown`, `HTMLAttributes`) and highlighting types. |
