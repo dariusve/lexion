@@ -2,6 +2,7 @@ import { lexionToolbarAppearance } from "./appearance.js";
 import { lexionPopoverFormStyles } from "./popover-items.js";
 import { lexionPopoverStyles } from "./popover.js";
 import { lexionEditingItemStyles } from "./editing-items.js";
+import { lexionFindReplaceStyles } from "./find-items.js";
 import { lexionImageResizeStyles } from "./image-items.js";
 import { lexionTableGridStyles } from "./table-items.js";
 import { lexionColorPickerStyles } from "./text-style-items.js";
@@ -249,7 +250,7 @@ ${lexionPopoverStyles}${lexionPopoverFormStyles}`;
  * Every toolbar style, pickers included: for apps that ship the CSS themselves instead of
  * calling `injectLexionToolbarStyles()` (for example under a Content Security Policy).
  */
-export const lexionToolbarStyles = `${lexionToolbarBaseStyles}${lexionColorPickerStyles}${lexionTableGridStyles}${lexionImageResizeStyles}${lexionEditingItemStyles}`;
+export const lexionToolbarStyles = `${lexionToolbarBaseStyles}${lexionColorPickerStyles}${lexionTableGridStyles}${lexionImageResizeStyles}${lexionEditingItemStyles}${lexionFindReplaceStyles}`;
 
 export const injectLexionToolbarStyles = (
   options: LexionToolbarStyleInjectionOptions = {}

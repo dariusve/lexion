@@ -427,6 +427,18 @@ createLexionToolbar({
 
 `createStarterKitToolbarItems()` now includes the link popover as its `link` item. Pass `linkAttributes` to get the earlier fixed "Set Link" / "Unset Link" buttons instead.
 
+### Find and replace
+
+```ts
+import { FindReplace, StarterKit } from "@lexion-rte/starter-kit";
+import { createFindReplaceToolbarItem } from "@lexion-rte/ui";
+
+// Editor extensions: [StarterKit, FindReplace]
+createLexionToolbar({ element, editor, items: [createFindReplaceToolbarItem()] });
+```
+
+`createFindReplaceToolbarItem(options?)` is a "Find and replace" button (`Mod-f` while the editor has focus) whose popover searches as you type and shows "2 of 5" (announced to screen readers). Enter and Shift+Enter in the search field go to the next and previous match; Enter in the replace field replaces the current match; "Replace all" replaces every match. "Match case" and "Whole words" refine the search. Short selected text in one block is the initial search, and closing the popover clears the highlights. Needs the starter-kit `FindReplace` extension. Options: `id` (default `"findReplace"`), `state`, `withLabel`, `shortcut` (`null` for none), `replace` (`false` for search only; the item then stays usable while the toolbar is read-only), `labels` (translations; `count` uses `{current}` and `{total}`).
+
 ### Colors, font size and block format
 
 ```ts

@@ -69,6 +69,13 @@ export type {
 } from "./extensions/character-count.js";
 export { Focus } from "./extensions/focus.js";
 export type { FocusOptions } from "./extensions/focus.js";
+export { FindReplace, findMatches, getFindState } from "./extensions/find-replace.js";
+export type {
+  FindMatch,
+  FindOptions,
+  FindReplaceOptions,
+  FindState
+} from "./extensions/find-replace.js";
 export { Typography } from "./extensions/typography.js";
 export type { TypographyOptions } from "./extensions/typography.js";
 export {

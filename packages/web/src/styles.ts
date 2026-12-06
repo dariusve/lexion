@@ -160,6 +160,15 @@ export const lexionWebEditorStyles = `
 .ProseMirror[contenteditable="false"] [data-placeholder-editable-only]::before {
   content: none;
 }
+
+/* FindReplace extension: every match, and the current one. */
+.ProseMirror .lexion-find-match {
+  background: var(--lexion-find-match-color, #fde68a);
+}
+
+.ProseMirror .lexion-find-match--active {
+  background: var(--lexion-find-active-match-color, #f59e0b);
+}
 ${lexionStatusBarStyles}`;
 
 const getDefaultDocument = (): Document => {

@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography` and `Focus`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus` and `FindReplace`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -292,6 +292,29 @@ count.words();      // 7
 - **`Typography`**: replaces as you type: `--` → —, `...` → …, smart double and single quotes, `->` → →, `<-` → ←, `=>` → ⇒, `(c)` `(r)` `(tm)` → © ® ™, `1/2 ` `1/4 ` `3/4 ` → ½ ¼ ¾, `+/-` → ±, `!=` → ≠, `<=` → ≤, `>=` → ≥, `<<` → «, `>>` → », `2x3` → 2×3. Not in code blocks or inline code; `Backspace` right after a replacement undoes it. Every rule is an option: `false` turns it off, a string replaces it (`Typography.configure({ openDoubleQuote: "«", closeDoubleQuote: "»" })`). Option names: `emDash`, `ellipsis`, `openDoubleQuote`, `closeDoubleQuote`, `openSingleQuote`, `closeSingleQuote`, `leftArrow`, `rightArrow`, `doubleRightArrow`, `copyright`, `registeredTrademark`, `trademark`, `oneHalf`, `oneQuarter`, `threeQuarters`, `plusMinus`, `notEqual`, `lessThanOrEqual`, `greaterThanOrEqual`, `laquo`, `raquo`, `multiplication`.
 - **`Focus`**: adds `has-focus` to the nodes holding the selection while the editor has focus (for a "focus mode", e.g. `.ProseMirror > :not(.has-focus) { opacity: 0.4 }`). Options: `className`, `mode` (`"all"`, `"shallowest"`: top-level blocks only, `"deepest"`: innermost only), `onlyWhenFocused` (`true`).
 
+## Find and Replace
+
+`FindReplace` (not in `StarterKit`) searches the document and replaces matches:
+
+```ts
+import { FindReplace, StarterKit, getFindState } from "@lexion-rte/starter-kit";
+
+const editor = new LexionEditor({ extensions: [StarterKit, FindReplace] });
+editor.commands.find("colour", { wholeWord: true });
+getFindState(editor.state); // { query, matches: [{ from, to }, ...], activeIndex, ... }
+editor.commands.findNext();
+editor.commands.replaceAll("color");
+editor.commands.clearFind();
+```
+
+- `find(query, { caseSensitive?, wholeWord?, regex? })` highlights every match and makes the first one at or after the selection current. Matching is case-insensitive by default; `wholeWord` treats letters and digits of any script as word characters; with `regex` an invalid expression finds nothing. Matches never cross block boundaries; marks inside a match do not matter, and an image or hard break counts as one character.
+- `findNext()` / `findPrevious()` select the next or previous match and scroll to it, wrapping around.
+- `replace(text)` replaces the current match and moves to the next one; `replaceAll(text)` replaces every match in one undo step. Replaced text keeps the marks of the match. With `regex`, `$1`, `$&`… in `text` are expanded; otherwise `text` is literal.
+- `clearFind()` ends the search. Searching never adds undo steps, and the matches follow edits while a search is active.
+- `getFindState(state)` returns `{ query, caseSensitive, wholeWord, regex, matches, activeIndex }`; `findMatches(doc, query, options?)` searches any document.
+- Matches get the class `lexion-find-match`, the current one also `lexion-find-match--active` (options `className`, `activeClassName`). `@lexion-rte/web` styles both (`--lexion-find-match-color`, `--lexion-find-active-match-color`).
+- `@lexion-rte/ui` has a search box for it: `createFindReplaceToolbarItem()` (`Mod-f`).
+
 The drop cursor (`Dropcursor` in `StarterKit`) is configured with `StarterKit.configure({ dropcursor: { color, width, class } })`. A drag handle for blocks is in `@lexion-rte/ui` (`DragHandle`).
 
 ## Code Blocks
@@ -459,6 +482,7 @@ new LexionEditor({
 - `createStarterKitCommands()`
 - `starterKitCommandNames`
 - `CharacterCount`, `Typography`, `Focus`
+- `FindReplace`, `getFindState(state)`, `findMatches(doc, query, options?)`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`
 - `replaceWordImages(html, rtf, options?)`, `hasLocalImages(html)`, `WordImagesOptions`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
