@@ -82,6 +82,8 @@ export {
   invisibleCharacterClassNames
 } from "./extensions/invisible-characters.js";
 export type { InvisibleCharactersOptions } from "./extensions/invisible-characters.js";
+export { Ruby, rubyPairsOf } from "./extensions/ruby.js";
+export type { RubyOptions, RubyPair } from "./extensions/ruby.js";
 export { Emoji, searchEmojis } from "./extensions/emoji.js";
 export type { EmojiItem, EmojiOptions, EmojiSource, EmojiStorage } from "./extensions/emoji.js";
 export { Details, DetailsContent, DetailsSummary } from "./extensions/details.js";
