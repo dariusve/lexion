@@ -61,6 +61,19 @@ Events: `input(value)` (only when the user changes the document), `ready(editor)
 
 `v-model` causes no update loop. Writing back the value the component just emitted does nothing, and a value equal to the editor's current HTML is not applied again. Values set by the parent are never emitted back. Once mounted, the component exposes the `LexionEditor` as `editor` (`this.$refs.editor.editor`, not reactive), so `editor.getHTML()` and the editor's commands are available. The component destroys its editor when it is destroyed.
 
+### Drag handle
+
+The `@lexion-rte/ui` drag handle works with the component. Add it to `extensions`:
+
+```ts
+import { DragHandle, injectLexionDragHandleStyles } from "@lexion-rte/ui";
+
+injectLexionDragHandleStyles();
+// <lexion-editor v-model="html" :extensions="[HtmlKit, DragHandle]" />
+```
+
+The default handle draws the Remix Icon `ri-draggable`. Without that icon font, style `.lexion-drag-handle` yourself (the Vue 2 sample draws dots with `::before`). The Vue 2 sample and its browser tests (`e2e/vue2.spec.ts`) use it.
+
 ## Adapter
 
 The adapter works with JSON and leaves rendering and lifecycle to you.

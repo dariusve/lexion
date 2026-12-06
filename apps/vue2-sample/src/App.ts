@@ -2,9 +2,11 @@ import Vue from "vue";
 
 import type { ContentLossReport } from "@lexion-rte/tools";
 import {
+  DragHandle,
+  createFontSizeToolbarItem,
   createStarterKitToolbarItems,
-  ptFontSizes,
-  createFontSizeToolbarItem
+  injectLexionDragHandleStyles,
+  ptFontSizes
 } from "@lexion-rte/ui";
 import { LexionEditorComponent } from "@lexion-rte/vue2";
 
@@ -13,7 +15,8 @@ import { extensions } from "./editor-config";
 const initialHtml = [
   "<h2>Quarterly report</h2>",
   '<p>Select text to try the toolbar. <span style="font-size: 12pt; color: #c00000">Sizes in pt</span> and colors are kept.</p>',
-  "<ul><li><p>Edit here, and the HTML below follows</p></li><li><p>Change the HTML from the parent with the buttons</p></li></ul>"
+  "<ul><li><p>Edit here, and the HTML below follows</p></li><li><p>Change the HTML from the parent with the buttons</p></li></ul>",
+  "<p>Drag a block by the handle on its left to move it.</p>"
 ].join("");
 
 /** HTML with a `<details>` element the configuration does not know: it is reported as lost. */
@@ -32,6 +35,11 @@ const describeLoss = (report: ContentLossReport): string => {
     .map((key) => `${key}: ${report[key].count} (e.g. ${report[key].example ?? "?"})`);
   return `Dropped while loading: ${parts.join(", ")}`;
 };
+
+// The drag handle is editor behavior only (no schema), so it is added here rather than in the
+// shared configuration that servers use.
+const editorExtensions = [...extensions, DragHandle];
+injectLexionDragHandleStyles();
 
 const toolbar = {
   items: [...createStarterKitToolbarItems(), createFontSizeToolbarItem({ sizes: ptFontSizes })]
@@ -82,7 +90,7 @@ export const App = Vue.extend({
         class: "editor",
         props: {
           value: vm.html,
-          extensions,
+          extensions: editorExtensions,
           readOnly: vm.readOnly,
           toolbar,
           ariaLabel: "Report"

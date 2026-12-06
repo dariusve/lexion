@@ -202,4 +202,12 @@ describe("DragHandle", () => {
     expect(injectLexionDragHandleStyles()).toBe(first);
     expect(first.textContent).toContain(`.${lexionDragHandleClassName}`);
   });
+
+  test("the default styles let the hidden attribute hide the handle", () => {
+    const styles = injectLexionDragHandleStyles().textContent ?? "";
+    // `display: flex` on the handle would otherwise override `[hidden]`.
+    expect(styles).toMatch(
+      new RegExp(`\\.${lexionDragHandleClassName}\\[hidden\\]\\s*\\{\\s*display: none;`)
+    );
+  });
 });
