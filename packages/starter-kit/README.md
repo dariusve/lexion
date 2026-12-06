@@ -14,7 +14,7 @@ Community starter-kit extensions for Lexion.
 
 - `StarterKit`, a bundle of 23 small extensions that gives a usable editor out of the box: schema, commands, history, keyboard shortcuts, Markdown input rules and paste cleanup
 - `HtmlKit`: `StarterKit` plus the text, block, list, table and image options that stored HTML usually needs, in one extension (see [HTML Kit](#html-kit))
-- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus` and `FindReplace`
+- opt-in extensions that are not in the bundle: `Placeholder`, text formatting (`TextStyle`, `Color`, `BackgroundColor`, `FontFamily`, `FontSize`, `TextTransform`, `Highlight`, `TextAlign`, `Subscript`, `Superscript`), block and list styles (`BlockStyles`, `ListStyles`), `HtmlSupport`, `CodeBlockHighlight`, tables (`TableKit`, with optional styles, figures and captions), task lists, `Mention`, `SlashCommands`, `SpecialCharacters`, `CharacterCount`, `Typography`, `Focus`, `FindReplace` and `UniqueId`
 - block images with captions, sizes and placement (`Image.configure({ figure: true, dimensions: true })`), and Word desktop images on paste
 
 Commercial features such as AI and collaboration live in separate premium packages.
@@ -292,6 +292,26 @@ count.words();      // 7
 - **`Typography`**: replaces as you type: `--` → —, `...` → …, smart double and single quotes, `->` → →, `<-` → ←, `=>` → ⇒, `(c)` `(r)` `(tm)` → © ® ™, `1/2 ` `1/4 ` `3/4 ` → ½ ¼ ¾, `+/-` → ±, `!=` → ≠, `<=` → ≤, `>=` → ≥, `<<` → «, `>>` → », `2x3` → 2×3. Not in code blocks or inline code; `Backspace` right after a replacement undoes it. Every rule is an option: `false` turns it off, a string replaces it (`Typography.configure({ openDoubleQuote: "«", closeDoubleQuote: "»" })`). Option names: `emDash`, `ellipsis`, `openDoubleQuote`, `closeDoubleQuote`, `openSingleQuote`, `closeSingleQuote`, `leftArrow`, `rightArrow`, `doubleRightArrow`, `copyright`, `registeredTrademark`, `trademark`, `oneHalf`, `oneQuarter`, `threeQuarters`, `plusMinus`, `notEqual`, `lessThanOrEqual`, `greaterThanOrEqual`, `laquo`, `raquo`, `multiplication`.
 - **`Focus`**: adds `has-focus` to the nodes holding the selection while the editor has focus (for a "focus mode", e.g. `.ProseMirror > :not(.has-focus) { opacity: 0.4 }`). Options: `className`, `mode` (`"all"`, `"shallowest"`: top-level blocks only, `"deepest"`: innermost only), `onlyWhenFocused` (`true`).
 
+## Unique Ids
+
+`UniqueId` (not in `StarterKit`) gives every node of the configured types a unique `id` attribute, so comments, links to a block or a table of contents can point at one node:
+
+```ts
+import { StarterKit, UniqueId, findNodeById } from "@lexion-rte/starter-kit";
+
+const editor = new LexionEditor({
+  extensions: [StarterKit, UniqueId.configure({ types: ["paragraph", "heading", "table"] })]
+});
+findNodeById(editor.doc, "3f2a…"); // { node, pos } or null
+```
+
+- Ids are added when content is loaded (`doc`, `setJSON()`, `setContent()`) and when nodes are created. Typing inside a block leaves ids alone.
+- Duplicates get a new id. When splitting a block, the first part keeps the id. A pasted copy of a block that is still in the document gets a new id, and the original keeps its own.
+- HTML: written and read as `data-id` (`data-<attributeName>`), in the editor and with `@lexion-rte/tools` on the server. `generateJSON` / `generateHTML` keep existing ids but add none; an editor adds them when the content is loaded.
+- Options: `types` (default `["paragraph", "heading"]`; types the schema lacks are skipped), `attributeName` (default `"id"`), `generateId` (default `crypto.randomUUID()`, with a random fallback). If `generateId` returns an id that is already used, a random one is used instead.
+- Adding ids is part of the change that caused it: one undo step removes both. Ids added on load are not an undo step.
+- `assignUniqueIds(state, options)` returns the transaction that fixes a state's ids, or `null`.
+
 ## Find and Replace
 
 `FindReplace` (not in `StarterKit`) searches the document and replaces matches:
@@ -483,6 +503,7 @@ new LexionEditor({
 - `starterKitCommandNames`
 - `CharacterCount`, `Typography`, `Focus`
 - `FindReplace`, `getFindState(state)`, `findMatches(doc, query, options?)`
+- `UniqueId`, `findNodeById(doc, id, attributeName?)`, `assignUniqueIds(state, options, changedRanges?)`, `defaultGenerateId()`
 - `PasteCleanup`, `cleanPastedHTML(html, document, options?)`, `defaultPasteCleanupOptions`
 - `replaceWordImages(html, rtf, options?)`, `hasLocalImages(html)`, `WordImagesOptions`
 - `CodeBlockHighlight`, `createLowlightHighlighter(lowlight, options?)`, `codeBlockNodeSpec`, `createCodeBlockNodeSpec({ languageClassPrefix })`, `normalizeCodeLanguage(value)`
