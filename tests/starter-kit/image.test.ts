@@ -232,6 +232,22 @@ describe("Image uploads", () => {
     expect(images(editor)).toEqual([]);
   });
 
+  test("with figure: true, an uploaded file becomes an image figure", async () => {
+    const { editor, view } = mount(
+      paragraph("ab"),
+      kit({ figure: true, upload: () => Promise.resolve("https://cdn.dev/cat.png") })
+    );
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)));
+    expect(paste(view, [file()])).toBe(true);
+    await flush();
+
+    expect(images(editor)).toEqual([]);
+    const types: string[] = [];
+    editor.doc.forEach((node) => types.push(node.type.name));
+    expect(types.slice(0, 2)).toEqual(["paragraph", "image_figure"]);
+    expect(editor.doc.child(1).firstChild?.attrs["src"]).toBe("https://cdn.dev/cat.png");
+  });
+
   test("a rejected upload removes the placeholder and reports the error", async () => {
     const upload = deferred();
     const onUploadError = vi.fn();

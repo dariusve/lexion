@@ -544,7 +544,9 @@ editor.use(BubbleMenu.configure({ element: imageMenu, shouldShow: imageMenuShoul
   - The alternative text popover writes `alt=""` (a decorative image) when left empty, never a missing `alt`.
   - Size presets (`sizes`, default 25%, 50% and 75%, plus Original) are the keyboard and screen-reader path for resizing.
   - Caption and size apply to block images only and are disabled for inline images.
-- `ImageResize`: corner handles on a selected block image. Dragging previews the size, and releasing sets the width once, as a percentage of the editor width (`width: 48.5%`). Mouse and touch only; the handles are `aria-hidden`.
+- `ImageResize`: corner handles on a selected block image (the figure, its image, or a cursor in it outside the caption). Dragging previews the size, and releasing sets the width once, as a percentage of the width available to the figure (its container's content box, without padding: `width: 48.5%`). The figure stays selected; a click on a handle without dragging changes nothing. Mouse and touch only; the handles are `aria-hidden`.
+  - The preview is a decoration (the `lexion-image-resize-preview` class and the `--lexion-image-resize-width` custom property), never a direct DOM change, so integrators need no `nodeView` for `image_figure`. Its rule is in `lexionImageResizeStyles` (part of `lexionToolbarStyles`): include it if you ship the toolbar CSS yourself.
+  - The figure must size by its `width` for the preview and the result to show: a block box, as with the `@lexion-rte/web` styles. Content CSS that makes `figure.image` a `display: table` treats `width` as a minimum; switch resized figures (`figure.image.image_resized`) to `display: block`.
 - `imageMenuShouldShow` shows a `BubbleMenu` while an image is selected.
 
 ### Special characters, list properties and editing buttons

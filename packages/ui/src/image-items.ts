@@ -2,7 +2,7 @@ import { ensureLexionPickerStyles } from "./style-registry.js";
 import { Extension, type PluginLifecycleContext } from "@lexion-rte/core";
 import { getImagePlacement, getSelectedImage, type ImagePlacement } from "@lexion-rte/starter-kit";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "prosemirror-state";
-import type { EditorView } from "prosemirror-view";
+import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 
 import { lexionToolbarIcons } from "./icons.js";
 import {
@@ -182,8 +182,12 @@ export const imageMenuShouldShow = ({
 
 export const lexionImageResizeClassNames = {
   overlay: "lexion-image-resize",
-  handle: "lexion-image-resize__handle"
+  handle: "lexion-image-resize__handle",
+  /** On the figure while a handle is dragged; sizes it from `--lexion-image-resize-width`. */
+  preview: "lexion-image-resize-preview"
 } as const;
+
+const previewWidthProperty = "--lexion-image-resize-width";
 
 export interface ImageResizeOptions {
   /** Smallest width in pixels. Default `40`. */
@@ -193,30 +197,102 @@ export interface ImageResizeOptions {
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 const corners: readonly Corner[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
-/** The selected image figure and its position, or `null`. */
+/**
+ * The image figure the handles belong to: a selected figure, its selected image, or a cursor
+ * inside it outside the caption. `null` otherwise.
+ */
 const selectedFigure = (state: EditorState): { readonly pos: number } | null => {
   const { selection } = state;
-  return selection instanceof NodeSelection && selection.node.type.name === "image_figure"
-    ? { pos: selection.from }
-    : null;
+  if (selection instanceof NodeSelection) {
+    if (selection.node.type.name === "image_figure") {
+      return { pos: selection.from };
+    }
+    const $pos = selection.$from;
+    return selection.node.type.name === "image_figure_image" &&
+      $pos.parent.type.name === "image_figure"
+      ? { pos: $pos.before() }
+      : null;
+  }
+  const { $from } = selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const name = $from.node(depth).type.name;
+    if (name === "image_caption") return null;
+    if (name === "image_figure") return { pos: $from.before(depth) };
+  }
+  return null;
 };
+
+/** The width being previewed while a handle is dragged. */
+interface ResizePreview {
+  readonly pos: number;
+  readonly width: string;
+}
+
+const resizeKey = new PluginKey<ResizePreview | null>("lexion-image-resize");
+
+/** Pointer travel, in pixels, below which pressing a handle is a click and changes nothing. */
+const dragThreshold = 3;
 
 /**
  * Corner handles on the selected block image (`image_figure`): dragging one resizes the
- * image and, on release, sets its width as a percentage of the editor width
- * (`setImageFigureAttribute("width", "48.5%")`). Mouse and touch
+ * image and, on release, sets its width as a percentage of the width available to it
+ * (`setImageFigureAttribute("width", "48.5%")`). The figure stays selected. Mouse and touch
  * only; the image toolbar's size presets are the keyboard path.
+ *
+ * The preview is a decoration: the `lexion-image-resize-preview` class (and `image_resized`)
+ * sets the figure's `width`, so the figure must size by its `width` for the preview to show:
+ * a block box, not `display: table`, where `width` is a minimum.
  */
 export const ImageResize = Extension.create<ImageResizeOptions>({
   name: "imageResize",
   addOptions: () => ({ minWidth: 40 }),
   addEditorPlugins: ({ editor, options }) => [
-    new Plugin({
-      key: new PluginKey("lexion-image-resize"),
+    new Plugin<ResizePreview | null>({
+      key: resizeKey,
+      state: {
+        init: () => null,
+        apply: (tr, preview) => {
+          const meta = tr.getMeta(resizeKey) as ResizePreview | null | undefined;
+          if (meta !== undefined) return meta;
+          if (!preview || !tr.docChanged) return preview;
+          const mapped = tr.mapping.mapResult(preview.pos, 1);
+          return mapped.deleted ? null : { ...preview, pos: mapped.pos };
+        }
+      },
+      props: {
+        // Drawn by ProseMirror, so the DOM observer does not read the preview back as an
+        // edit of the figure (a `style` change on a node with content is re-parsed). Only
+        // a custom property and classes the figure lacks: removing the decoration removes
+        // what it set, which must not take the figure's own `width` or class with it.
+        decorations: (state) => {
+          const preview = resizeKey.getState(state);
+          const figure = preview ? state.doc.nodeAt(preview.pos) : null;
+          if (!preview || figure?.type.name !== "image_figure") return null;
+          const resized = typeof figure.attrs["width"] === "string";
+          return DecorationSet.create(state.doc, [
+            Decoration.node(preview.pos, preview.pos + figure.nodeSize, {
+              class: resized
+                ? lexionImageResizeClassNames.preview
+                : `${lexionImageResizeClassNames.preview} image_resized`,
+              style: `${previewWidthProperty}: ${preview.width}`
+            })
+          ]);
+        }
+      },
       view: (view) => createResizeView(view, editor, options)
     })
   ]
 });
+
+/** The width a percentage `width` on a child of `element` resolves against: its content box. */
+const contentWidth = (element: HTMLElement): number => {
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  const padding =
+    (Number.parseFloat(style?.paddingLeft ?? "") || 0) +
+    (Number.parseFloat(style?.paddingRight ?? "") || 0);
+  const width = element.clientWidth - padding;
+  return width > 0 ? width : element.clientWidth;
+};
 
 const createResizeView = (
   view: EditorView,
@@ -247,8 +323,10 @@ const createResizeView = (
     readonly startX: number;
     readonly startWidth: number;
     readonly maxWidth: number;
-    readonly figure: HTMLElement;
+    readonly handle: HTMLElement;
+    readonly pointerId: number | undefined;
     width: number;
+    moved: boolean;
   } | null = null;
 
   const figureElement = (): HTMLElement | null => {
@@ -273,7 +351,12 @@ const createResizeView = (
   };
 
   const update = (): void => {
-    if (drag) return;
+    if (drag) {
+      // Previewing: follow the figure as the decoration resizes it.
+      figurePos = resizeKey.getState(view.state)?.pos ?? figurePos;
+      place();
+      return;
+    }
     const found = view.editable ? selectedFigure(view.state) : null;
     figurePos = found?.pos ?? null;
     if (figurePos === null) {
@@ -286,40 +369,95 @@ const createResizeView = (
   const percentOf = (width: number, maxWidth: number): string =>
     `${Math.round((width / maxWidth) * 10000) / 100}%`;
 
+  const setPreview = (preview: ResizePreview | null): void => {
+    if (destroyed || view.isDestroyed) return;
+    view.dispatch(view.state.tr.setMeta(resizeKey, preview).setMeta("addToHistory", false));
+  };
+
   const onPointerMove = (event: PointerEvent): void => {
-    if (!drag) return;
+    if (!drag || figurePos === null) return;
     const dx = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) < dragThreshold) return;
+    drag.moved = true;
     const sign = drag.corner.endsWith("left") ? -1 : 1;
     drag.width = Math.max(
       Math.min(options.minWidth, drag.maxWidth),
       Math.min(drag.maxWidth, drag.startWidth + sign * dx)
     );
     // Preview only; the document changes once, on release.
-    drag.figure.style.width = percentOf(drag.width, drag.maxWidth);
-    place();
+    setPreview({ pos: figurePos, width: percentOf(drag.width, drag.maxWidth) });
   };
 
-  const onPointerUp = (): void => {
+  /** Swallows the click that ends a handle gesture, so it does not select text under it. */
+  const swallowNextClick = (): void => {
+    const win = documentNode.defaultView;
+    const swallow = (event: Event): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      stop();
+    };
+    const stop = (): void => {
+      win?.removeEventListener("click", swallow, true);
+    };
+    win?.addEventListener("click", swallow, true);
+    win?.setTimeout(stop, 0);
+  };
+
+  let destroyed = false;
+
+  const onPointerUp = (event?: Event): void => {
     if (!drag) return;
-    const { width, maxWidth } = drag;
+    const { width, maxWidth, moved, handle, pointerId } = drag;
+    const pos = resizeKey.getState(view.state)?.pos ?? figurePos;
     drag = null;
     documentNode.removeEventListener("pointermove", onPointerMove);
     documentNode.removeEventListener("pointerup", onPointerUp);
     documentNode.removeEventListener("pointercancel", onPointerUp);
-    if (maxWidth > 0 && !editor.isDestroyed) {
+    if (pointerId !== undefined && handle.hasPointerCapture?.(pointerId)) {
+      handle.releasePointerCapture(pointerId);
+    }
+    if (event?.type === "pointerup") swallowNextClick();
+    if (destroyed || view.isDestroyed || editor.isDestroyed) return;
+    const figure = pos === null ? null : view.state.doc.nodeAt(pos);
+    const tr = view.state.tr.setMeta(resizeKey, null).setMeta("addToHistory", false);
+    if (pos !== null && figure?.type.name === "image_figure") {
+      // Commands act on the selected figure; keep it selected (not its image) afterwards.
+      tr.setSelection(NodeSelection.create(tr.doc, pos));
+    }
+    view.dispatch(tr);
+    if (moved && event?.type === "pointerup" && maxWidth > 0 && figure) {
       editor.execute("setImageFigureAttribute", "width", percentOf(width, maxWidth));
     }
     update();
   };
 
   const onPointerDown = (event: PointerEvent): void => {
-    const corner = (event.target as HTMLElement | null)?.dataset?.["corner"] as Corner | undefined;
+    const handle = event.currentTarget as HTMLElement;
+    const corner = handle.dataset["corner"] as Corner | undefined;
     const figure = figureElement();
-    if (!corner || !figure || event.button !== 0) return;
+    if (!corner || !figure || event.button !== 0 || drag) return;
     event.preventDefault();
+    event.stopPropagation();
     const startWidth = figure.getBoundingClientRect().width;
-    const maxWidth = (figure.parentElement ?? view.dom).clientWidth;
-    drag = { corner, startX: event.clientX, startWidth, maxWidth, figure, width: startWidth };
+    const maxWidth = contentWidth(figure.parentElement ?? view.dom);
+    const pointerId = typeof event.pointerId === "number" ? event.pointerId : undefined;
+    if (pointerId !== undefined) {
+      try {
+        handle.setPointerCapture?.(pointerId);
+      } catch {
+        // Not an active pointer (synthetic events): the document listeners still track it.
+      }
+    }
+    drag = {
+      corner,
+      startX: event.clientX,
+      startWidth,
+      maxWidth,
+      handle,
+      pointerId,
+      width: startWidth,
+      moved: false
+    };
     documentNode.addEventListener("pointermove", onPointerMove);
     documentNode.addEventListener("pointerup", onPointerUp);
     documentNode.addEventListener("pointercancel", onPointerUp);
@@ -336,6 +474,7 @@ const createResizeView = (
   return {
     update,
     destroy: () => {
+      destroyed = true;
       onPointerUp();
       documentNode.removeEventListener("scroll", onReposition, true);
       documentNode.defaultView?.removeEventListener("resize", onReposition);
@@ -345,6 +484,10 @@ const createResizeView = (
 };
 
 export const lexionImageResizeStyles = `
+.${lexionImageResizeClassNames.preview} {
+  width: var(${previewWidthProperty}) !important;
+}
+
 .${lexionImageResizeClassNames.overlay} {
   z-index: 30;
   outline: 2px solid #2563eb;
