@@ -236,4 +236,17 @@ describe("image figure commands", () => {
     expect(editor.execute("setImageFigureAttribute", "imageStyle", null)).toBe(true);
     expect(html(editor)).toBe(`<figure class="image"><img src="a.png"></figure>`);
   });
+
+  test("setImageFigureAttribute and setImageStyle keep the node selection", () => {
+    const editor = editorWith(`<p>x</p><figure class="image"><img src="a.png"></figure>`);
+    for (const pos of [3, 4]) {
+      selectFigure(editor, pos);
+      expect(editor.execute("setImageFigureAttribute", "width", "40%")).toBe(true);
+      expect(editor.execute("setImageStyle", "alignLeft")).toBe(true);
+      expect(editor.execute("setImageAttributes", { alt: "A" })).toBe(true);
+      const { selection } = editor.state;
+      expect(selection).toBeInstanceOf(NodeSelection);
+      expect(selection.from).toBe(pos);
+    }
+  });
 });

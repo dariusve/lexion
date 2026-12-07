@@ -4,7 +4,13 @@ import {
   type Node as DocNode,
   type NodeType
 } from "prosemirror-model";
-import { NodeSelection, TextSelection, type EditorState } from "prosemirror-state";
+import {
+  NodeSelection,
+  TextSelection,
+  type EditorState,
+  type Selection,
+  type Transaction
+} from "prosemirror-state";
 import {
   cssValueRules,
   isSafeCssValue,
@@ -122,6 +128,14 @@ const findFigure = (state: EditorState): FigureContext | null => {
 
 const stringOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
+/**
+ * `setNodeMarkup` replaces the node's tokens, which maps a node selection on it to a nearby
+ * selection (text, or the figure's image). Selects the same node again; `setNodeMarkup`
+ * does not move positions.
+ */
+const keepNodeSelection = (tr: Transaction, before: Selection): Transaction =>
+  before instanceof NodeSelection ? tr.setSelection(NodeSelection.create(tr.doc, before.from)) : tr;
+
 /** Adds a caption to the selected image figure, or removes it. */
 const toggleImageCaption: CommandHandler = (context) => {
   const found = findFigure(context.state);
@@ -155,9 +169,11 @@ const setImageFigureAttribute: CommandHandler = (context, name, value) => {
     return false;
   }
   const next = typeof value === "string" ? value.trim() : null;
-  context.dispatch?.(
-    context.state.tr.setNodeMarkup(found.pos, null, { ...found.figure.attrs, [name]: next })
-  );
+  const tr = context.state.tr.setNodeMarkup(found.pos, null, {
+    ...found.figure.attrs,
+    [name]: next
+  });
+  context.dispatch?.(keepNodeSelection(tr, context.state.selection));
   return true;
 };
 
@@ -204,7 +220,7 @@ export const setImageAttributes: CommandHandler = (context, input) => {
   if (!found.figure) {
     tr.setSelection(NodeSelection.create(tr.doc, found.pos));
   }
-  context.dispatch?.(tr);
+  context.dispatch?.(keepNodeSelection(tr, context.state.selection));
   return true;
 };
 
@@ -250,7 +266,7 @@ export const setImageStyle: CommandHandler = (context, value) => {
   }
   if (found.figure) {
     tr.setNodeMarkup(found.figure.pos, null, { ...found.figure.figure.attrs, imageStyle: value });
-    context.dispatch?.(tr);
+    context.dispatch?.(keepNodeSelection(tr, state.selection));
     return true;
   }
   // Inline image to a block figure: split its paragraph around it.

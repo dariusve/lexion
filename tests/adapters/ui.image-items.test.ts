@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection, TextSelection } from "prosemirror-state";
 
 import { LexionEditor } from "@lexion-rte/core";
 import { StarterKit, getImagePlacement, getSelectedImage } from "@lexion-rte/starter-kit";
@@ -165,7 +165,10 @@ describe("ImageResize", () => {
     document.querySelector<HTMLElement>(`.${lexionImageResizeClassNames.overlay}`);
 
   test("shows handles on a selected figure and sets a percentage width on release", () => {
-    const { editor, web } = setup('<figure class="image"><img src="/a.png"></figure>', true);
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"></figure>',
+      true
+    );
     // jsdom has no layout: give the figure 200px in a 400px editor.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement
@@ -229,6 +232,180 @@ describe("ImageResize", () => {
     document.dispatchEvent(new MouseEvent("pointermove", { clientX: 5000 }));
     document.dispatchEvent(new MouseEvent("pointerup", { clientX: 5000 }));
     expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("100%");
+  });
+
+  /** A 200px figure in a 400px-wide editor content box (jsdom has no layout). */
+  const sized = (web: LexionWebEditor, padding = 0): HTMLElement => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      left: 0,
+      width: 200,
+      height: 100,
+      right: 200,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({})
+    });
+    const dom = web.editor.view?.dom as HTMLElement;
+    dom.style.paddingLeft = `${padding}px`;
+    dom.style.paddingRight = `${padding}px`;
+    vi.spyOn(dom, "clientWidth", "get").mockReturnValue(400 + 2 * padding);
+    return dom;
+  };
+  const handle = (corner = "bottom-right"): HTMLElement => {
+    const found = overlay()?.querySelector<HTMLElement>(`[data-corner="${corner}"]`);
+    if (!found) throw new Error("Missing handle");
+    return found;
+  };
+  const figureSelected = (editor: LexionEditor): boolean =>
+    editor.state.selection instanceof NodeSelection &&
+    editor.state.selection.node.type.name === "image_figure";
+
+  test("the drag previews with a decoration, keeping the figure selected and the document unchanged", () => {
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"></figure>',
+      true
+    );
+    sized(web);
+    selectNode(editor, "image_figure");
+    const before = editor.state.doc;
+    handle().dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 200, button: 0 })
+    );
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 260 }));
+
+    const figure = web.editor.view?.dom.querySelector("figure");
+    expect(figure?.classList.contains(lexionImageResizeClassNames.preview)).toBe(true);
+    expect(figure?.classList.contains("image_resized")).toBe(true);
+    expect(figure?.getAttribute("style")).toContain("--lexion-image-resize-width: 65%");
+    expect(editor.state.doc.eq(before)).toBe(true);
+    expect(figureSelected(editor)).toBe(true);
+    expect(overlay()?.hidden).toBe(false);
+
+    document.dispatchEvent(new MouseEvent("pointerup", { clientX: 260 }));
+    expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("65%");
+    expect(figureSelected(editor)).toBe(true);
+    const after = web.editor.view?.dom.querySelector("figure");
+    expect(after?.classList.contains(lexionImageResizeClassNames.preview)).toBe(false);
+    expect(after?.style.width).toBe("65%");
+    expect(after?.getAttribute("style")).not.toContain("--lexion-image-resize-width");
+    expect(overlay()?.hidden).toBe(false);
+    // The preview is not in the history: one undo step restores the size.
+    editor.commands.undo();
+    expect(getSelectedImage(editor.state)?.figure?.["width"]).toBeNull();
+  });
+
+  test("removing the preview keeps the figure's own width and class", () => {
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image image_resized" style="width: 50%"><img src="/a.png"></figure>',
+      true
+    );
+    sized(web);
+    selectNode(editor, "image_figure");
+    handle().dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 200, button: 0 })
+    );
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 300 }));
+    document.dispatchEvent(new MouseEvent("pointercancel", { clientX: 300 }));
+
+    expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("50%");
+    const figure = web.editor.view?.dom.querySelector("figure");
+    expect(figure?.classList.contains("image_resized")).toBe(true);
+    expect(figure?.classList.contains(lexionImageResizeClassNames.preview)).toBe(false);
+    expect(figure?.style.width).toBe("50%");
+    expect(figureSelected(editor)).toBe(true);
+  });
+
+  test("a click on a handle changes nothing and keeps the figure selected", () => {
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"></figure>',
+      true
+    );
+    sized(web);
+    selectNode(editor, "image_figure");
+    const before = editor.state.doc;
+    handle().dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 200, button: 0 })
+    );
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 201 }));
+    document.dispatchEvent(new MouseEvent("pointerup", { clientX: 201 }));
+    expect(editor.state.doc.eq(before)).toBe(true);
+    expect(figureSelected(editor)).toBe(true);
+    expect(overlay()?.hidden).toBe(false);
+  });
+
+  test("the width is a percentage of the content box, without the editor's padding", () => {
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"></figure>',
+      true
+    );
+    sized(web, 12);
+    selectNode(editor, "image_figure");
+    handle().dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 200, button: 0 })
+    );
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 300 }));
+    document.dispatchEvent(new MouseEvent("pointerup", { clientX: 300 }));
+    expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("75%");
+  });
+
+  test("the click that ends a handle gesture is swallowed", () => {
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"></figure>',
+      true
+    );
+    sized(web);
+    selectNode(editor, "image_figure");
+    const onClick = vi.fn();
+    document.addEventListener("click", onClick);
+    cleanups.push(() => document.removeEventListener("click", onClick));
+    handle().dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 200, button: 0 })
+    );
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 260 }));
+    document.dispatchEvent(new MouseEvent("pointerup", { clientX: 260 }));
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    web.editor.view?.dom.dispatchEvent(click);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(click.defaultPrevented).toBe(true);
+    // Only that one click.
+    web.editor.view?.dom.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test("shows handles when the figure's image or a cursor in it is selected, not in the caption", () => {
+    const { editor } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"><figcaption>cap</figcaption></figure>',
+      true
+    );
+    editor.dispatchTransaction(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1))
+    );
+    expect(overlay()?.hidden).toBe(true);
+    selectNode(editor, "image_figure_image");
+    expect(overlay()?.hidden).toBe(false);
+    const caption = posOf(editor, "image_caption");
+    editor.dispatchTransaction(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, caption + 2))
+    );
+    expect(overlay()?.hidden).toBe(true);
+  });
+
+  test("dragging from the selected image resizes its figure and selects the figure", () => {
+    const { editor, web } = setup(
+      '<p>x</p><figure class="image"><img src="/a.png"></figure>',
+      true
+    );
+    sized(web);
+    selectNode(editor, "image_figure_image");
+    handle().dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 200, button: 0 })
+    );
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 220 }));
+    document.dispatchEvent(new MouseEvent("pointerup", { clientX: 220 }));
+    expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("55%");
+    expect(figureSelected(editor)).toBe(true);
   });
 
   test("hides for inline images, read-only views, and is removed on destroy", () => {

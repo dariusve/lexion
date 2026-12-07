@@ -1,4 +1,4 @@
-import type { Node as DocNode, NodeSpec, NodeType } from "prosemirror-model";
+import type { Node as DocNode, NodeSpec, Schema } from "prosemirror-model";
 import { Plugin, PluginKey, type EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { Node } from "@lexion-rte/core";
@@ -52,8 +52,9 @@ export interface ImageOptions extends HTMLAttributesOptions {
   readonly figure: boolean;
   /**
    * Uploads a pasted, dropped or `uploadImage`-inserted file and resolves to its URL. A
-   * placeholder is shown at the insert position meanwhile. Default `null`: files are not
-   * handled.
+   * placeholder is shown at the insert position meanwhile. With `figure: true` the file
+   * becomes a block image figure (captioned and resized like `insertImageFigure`), otherwise
+   * an image. Default `null`: files are not handled.
    */
   readonly upload: ((file: File) => Promise<string>) | null;
   /** MIME types `upload` accepts; `type/*` wildcards work. Default `["image/*"]`. */
@@ -237,12 +238,26 @@ const createUploadPlugin = (
     }
   });
 
+/**
+ * The node an uploaded file becomes: an image figure with `figure: true` (so it can be
+ * captioned and resized like `insertImageFigure`), otherwise an image.
+ */
+const uploadedImage = (schema: Schema, name: string, options: ImageOptions) => {
+  const figureType = options.figure ? schema.nodes["image_figure"] : undefined;
+  const figureImageType = options.figure ? schema.nodes["image_figure_image"] : undefined;
+  if (figureType && figureImageType) {
+    return (src: string): DocNode => figureType.create(null, figureImageType.create({ src }));
+  }
+  const imageType = getNodeType(name, schema);
+  return (src: string): DocNode => imageType.create({ src });
+};
+
 /** Uploads `files` with a placeholder at `pos` each, inserting the images as they resolve. */
 const uploadFiles = (
   view: EditorView,
   files: readonly File[],
   pos: number,
-  imageType: NodeType,
+  createImage: (src: string) => DocNode,
   options: ImageOptions
 ): void => {
   const uploadFile = options.upload;
@@ -266,7 +281,7 @@ const uploadFiles = (
       }
       const tr = view.state.tr;
       if (src !== null && isSafeImageSrc(src, options)) {
-        tr.replaceRangeWith(at, at, imageType.create({ src }));
+        tr.replaceRangeWith(at, at, createImage(src));
         const inserted = { from: tr.mapping.map(at, -1), to: tr.mapping.map(at, 1) };
         view.dispatch(tr.setMeta(uploadKey, { remove: { upload, inserted } }));
         return;
@@ -363,7 +378,13 @@ export const Image = Node.create<ImageOptions>({
           tr = tr.deleteSelection();
           context.dispatch(tr);
         }
-        uploadFiles(view, files, tr.selection.from, getNodeType(name, context.schema), options);
+        uploadFiles(
+          view,
+          files,
+          tr.selection.from,
+          uploadedImage(context.schema, name, options),
+          options
+        );
       }
       return true;
     }
@@ -385,7 +406,7 @@ export const Image = Node.create<ImageOptions>({
     if (!options.upload) {
       return [];
     }
-    const imageType = getNodeType(name, schema);
+    const createImage = uploadedImage(schema, name, options);
     return [
       createUploadPlugin({
         handlePaste: (view, event) => {
@@ -403,7 +424,7 @@ export const Image = Node.create<ImageOptions>({
           if (!view.state.selection.empty) {
             view.dispatch(view.state.tr.deleteSelection());
           }
-          uploadFiles(view, files, view.state.selection.from, imageType, options);
+          uploadFiles(view, files, view.state.selection.from, createImage, options);
           return true;
         },
         handleDrop: (view, event, _slice, moved) => {
@@ -415,7 +436,7 @@ export const Image = Node.create<ImageOptions>({
           const pos =
             view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ??
             view.state.selection.from;
-          uploadFiles(view, files, pos, imageType, options);
+          uploadFiles(view, files, pos, createImage, options);
           return true;
         }
       })
