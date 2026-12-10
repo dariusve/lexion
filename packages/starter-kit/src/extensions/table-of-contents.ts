@@ -45,18 +45,14 @@ declare module "@lexion-rte/core" {
   }
 }
 
-/**
- * The headings of `doc` (the node types of `options.types`, default `heading`), in document
- * order. `cursor` marks the heading of the section that holds that position as active.
- */
-export const getTableOfContents = (
+type RawHeading = Omit<TableOfContentsHeading, "active" | "index">;
+
+const collectHeadings = (
   doc: DocNode,
-  options: Partial<Pick<TableOfContentsOptions, "types" | "idAttribute">> = {},
-  cursor: number | null = null
-): TableOfContentsHeading[] => {
-  const types = options.types ?? ["heading"];
-  const idAttribute = options.idAttribute ?? "id";
-  const found: Omit<TableOfContentsHeading, "active" | "index">[] = [];
+  types: readonly string[],
+  idAttribute: string
+): readonly RawHeading[] => {
+  const found: RawHeading[] = [];
   doc.descendants((node, pos) => {
     if (!types.includes(node.type.name)) {
       return !node.isTextblock;
@@ -71,16 +67,43 @@ export const getTableOfContents = (
     });
     return false;
   });
+  return found;
+};
+
+const withActiveHeading = (
+  found: readonly RawHeading[],
+  cursor: number | null
+): TableOfContentsHeading[] => {
   let activeIndex = -1;
   if (cursor !== null) {
-    found.forEach((heading, index) => {
-      if (heading.pos <= cursor) {
-        activeIndex = index;
+    let low = 0;
+    let high = found.length - 1;
+    while (low <= high) {
+      const mid = (low + high) >>> 1;
+      if (found[mid]!.pos <= cursor) {
+        activeIndex = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
       }
-    });
+    }
   }
   return found.map((heading, index) => ({ ...heading, index, active: index === activeIndex }));
 };
+
+/**
+ * The headings of `doc` (the node types of `options.types`, default `heading`), in document
+ * order. `cursor` marks the heading of the section that holds that position as active.
+ */
+export const getTableOfContents = (
+  doc: DocNode,
+  options: Partial<Pick<TableOfContentsOptions, "types" | "idAttribute">> = {},
+  cursor: number | null = null
+): TableOfContentsHeading[] =>
+  withActiveHeading(
+    collectHeadings(doc, options.types ?? ["heading"], options.idAttribute ?? "id"),
+    cursor
+  );
 
 const sameList = (
   a: readonly TableOfContentsHeading[],
@@ -101,6 +124,8 @@ const sameList = (
 interface StorageState {
   editor: LexionEditor | null;
   state: EditorState | null;
+  doc: DocNode | null;
+  rawHeadings: readonly RawHeading[];
   headings: readonly TableOfContentsHeading[];
   unsubscribe: (() => void) | null;
 }
@@ -119,13 +144,24 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
   name: "tableOfContents",
   addOptions: () => ({ types: ["heading"], idAttribute: "id", onUpdate: null }),
   addStorage: ({ options }) => {
-    const internal: StorageState = { editor: null, state: null, headings: [], unsubscribe: null };
+    const internal: StorageState = {
+      editor: null,
+      state: null,
+      doc: null,
+      rawHeadings: [],
+      headings: [],
+      unsubscribe: null
+    };
     const storage: TableOfContentsStorage = {
       get headings() {
         const state = internal.editor?.state ?? null;
         if (state && state !== internal.state) {
           internal.state = state;
-          internal.headings = getTableOfContents(state.doc, options, state.selection.from);
+          if (state.doc !== internal.doc) {
+            internal.doc = state.doc;
+            internal.rawHeadings = collectHeadings(state.doc, options.types, options.idAttribute);
+          }
+          internal.headings = withActiveHeading(internal.rawHeadings, state.selection.from);
         }
         return internal.headings;
       }

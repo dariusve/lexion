@@ -265,22 +265,4 @@ export class LexionPopover {
 export const createPopover = (options: LexionPopoverOptions): LexionPopover =>
   new LexionPopover(options);
 
-export const lexionPopoverStyles = `
-.${lexionPopoverClassName} {
-  z-index: 40;
-  min-width: 200px;
-  max-width: min(360px, calc(100vw - 16px));
-  padding: 10px;
-  border: 1px solid #cdd5df;
-  background: #ffffff;
-  color: #1f2937;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
-  font: inherit;
-  font-size: 13px;
-}
-
-.${lexionPopoverClassName}:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 1px;
-}
-`;
+export const lexionPopoverStyles = `.${lexionPopoverClassName}{z-index:40;min-width:200px;max-width:min(360px,calc(100vw - 16px));padding:10px;border:1px solid #cdd5df;background:#ffffff;color:#1f2937;box-shadow:0 6px 18px rgba(15,23,42,0.16);font:inherit;font-size:13px}.${lexionPopoverClassName}:focus-visible{outline:2px solid #2563eb;outline-offset:1px}`;

@@ -23,21 +23,6 @@ describe("status bar helpers", () => {
     expect(web.lexionWebEditorStyles).toContain(web.lexionStatusBarStyles);
   });
 
-  test("the deprecated core exports still work and match", () => {
-    expect(core.lexionStatusBarStyles).toBe(web.lexionStatusBarStyles);
-    expect(core.lexionStatusBarAppearance.className).toBe(web.lexionStatusBarAppearance.className);
-    expect(core.lexionStatusBarAppearance.style).toBeDefined();
-    const items = [
-      { key: "a", text: "A" },
-      { key: "b", text: "B", align: "end" as const }
-    ];
-    expect(core.splitStatusBarItems(items)).toEqual(web.splitStatusBarItems(items));
-    expect(core.getStatusBarGroupClassName("start")).toBe(web.getStatusBarGroupClassName("start"));
-    expect(core.getStatusBarItemClassName(items[0]!)).toBe(
-      web.getStatusBarItemClassName(items[0]!)
-    );
-  });
-
   test("branding stays on by default", () => {
     const editor = new LexionEditor();
     expect(editor.getStatusBarItems()).toEqual([core.lexionBrandingStatusItem]);

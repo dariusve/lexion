@@ -5,7 +5,6 @@ import {
   type LexionEditorUpdateEvent,
   type LexionStatusBarItem
 } from "@lexion-rte/core";
-import { starterKitExtension } from "@lexion-rte/starter-kit";
 import { createHTMLConverter } from "@lexion-rte/tools";
 import { EditorView } from "prosemirror-view";
 
@@ -35,7 +34,7 @@ export interface LexionAccessibilityOptions {
 export interface LexionViewControllerOptions extends LexionAccessibilityOptions {
   /** Element the ProseMirror view mounts into. */
   readonly element: HTMLElement;
-  /** Shared editor. When omitted, the controller creates and owns one (with the starter kit). */
+  /** Shared editor. When omitted, the controller creates and owns a minimal core editor. */
   readonly editor?: LexionEditor;
   /** Controlled value. */
   readonly value?: JSONDocument;
@@ -93,11 +92,7 @@ export class LexionViewController {
       this.editorInstance = options.editor;
     } else {
       const initialDoc = options.value ?? options.defaultValue;
-      this.editorInstance = new LexionEditor(
-        initialDoc === undefined
-          ? { extensions: [starterKitExtension] }
-          : { doc: initialDoc, extensions: [starterKitExtension] }
-      );
+      this.editorInstance = new LexionEditor(initialDoc === undefined ? {} : { doc: initialDoc });
     }
     // `editor.getHTML()` / `setContent(html)` with the browser DOM, unless the app chose one.
     if (!this.editorInstance.htmlConverter) {
@@ -262,7 +257,7 @@ export class LexionViewController {
 
     this.applyingValue = true;
     try {
-      this.editorInstance.setJSON(value);
+      this.editorInstance.setDocument(nextDocument);
     } finally {
       this.applyingValue = false;
     }

@@ -14,6 +14,26 @@
     "./svg-icons": {
       "types": "./dist/svg-icons.d.ts",
       "import": "./dist/svg-icons.js"
+    },
+    "./toolbar": {
+      "types": "./dist/toolbar.d.ts",
+      "import": "./dist/toolbar.js"
+    },
+    "./drag-handle": {
+      "types": "./dist/drag-handle.d.ts",
+      "import": "./dist/drag-handle.js"
+    },
+    "./floating-menus": {
+      "types": "./dist/floating-menus.d.ts",
+      "import": "./dist/floating-menus.js"
+    },
+    "./suggestion-menu": {
+      "types": "./dist/suggestion-menu.d.ts",
+      "import": "./dist/suggestion-menu.js"
+    },
+    "./table-of-contents": {
+      "types": "./dist/table-of-contents.d.ts",
+      "import": "./dist/table-of-contents.js"
     }
   },
   "sideEffects": false,
@@ -38,7 +58,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "lint": "eslint src"
   },
   "dependencies": {

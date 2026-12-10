@@ -136,7 +136,8 @@ describe("toolbar automatic state", () => {
 
   test("works through a web editor and stops after setEditor(null) and destroy()", () => {
     const element = document.createElement("div");
-    const webEditor = createLexionWebEditor({ element, defaultValue: boldThenPlain });
+    const editor = new LexionEditor({ extensions: [starterKitExtension], doc: boldThenPlain });
+    const webEditor = createLexionWebEditor({ element, editor });
     const host = document.createElement("div");
     const toolbar = createLexionToolbar({
       element: host,

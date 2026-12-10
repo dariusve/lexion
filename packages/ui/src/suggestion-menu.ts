@@ -24,50 +24,7 @@ export interface LexionSuggestionMenuOptions<Item> {
 
 export const lexionSuggestionMenuClassName = "lexion-suggestion-menu";
 
-export const lexionSuggestionMenuStyles = `
-.${lexionSuggestionMenuClassName} {
-  position: fixed;
-  z-index: 1000;
-  min-width: 12rem;
-  max-height: 18rem;
-  overflow-y: auto;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-  background: var(--lexion-menu-bg, #ffffff);
-  color: var(--lexion-menu-text, #1f2937);
-  border: 1px solid var(--lexion-menu-border, #cdd5df);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-  font: inherit;
-}
-
-.${lexionSuggestionMenuClassName}[hidden] {
-  display: none;
-}
-
-.${lexionSuggestionMenuClassName}__item {
-  display: flex;
-  flex-direction: column;
-  padding: 6px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.${lexionSuggestionMenuClassName}__item[aria-selected="true"] {
-  background: var(--lexion-menu-active-bg, #e8edf4);
-}
-
-.${lexionSuggestionMenuClassName}__description {
-  font-size: 0.85em;
-  opacity: 0.7;
-}
-
-.${lexionSuggestionMenuClassName}__empty {
-  padding: 6px 10px;
-  opacity: 0.7;
-}
-`;
+export const lexionSuggestionMenuStyles = `.${lexionSuggestionMenuClassName}{position:fixed;z-index:1000;min-width:12rem;max-height:18rem;overflow-y:auto;margin:0;padding:4px;list-style:none;background:var(--lexion-menu-bg,#ffffff);color:var(--lexion-menu-text,#1f2937);border:1px solid var(--lexion-menu-border,#cdd5df);border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,0.16);font:inherit}.${lexionSuggestionMenuClassName}[hidden]{display:none}.${lexionSuggestionMenuClassName}__item{display:flex;flex-direction:column;padding:6px 10px;border-radius:4px;cursor:pointer}.${lexionSuggestionMenuClassName}__item[aria-selected="true"]{background:var(--lexion-menu-active-bg,#e8edf4)}.${lexionSuggestionMenuClassName}__description{font-size:0.85em;opacity:0.7}.${lexionSuggestionMenuClassName}__empty{padding:6px 10px;opacity:0.7}`;
 
 const injectStyles = (documentNode: Document): void => {
   const id = "lexion-suggestion-menu-styles";

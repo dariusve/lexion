@@ -28,32 +28,7 @@ export interface DragHandleOptions {
 export const lexionDragHandleClassName = "lexion-drag-handle";
 
 /** Default styles for the built-in handle element. */
-export const lexionDragHandleStyles = `
-.${lexionDragHandleClassName} {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.5rem;
-  border-radius: 4px;
-  color: var(--lexion-drag-handle-color, #9ca3af);
-  cursor: grab;
-  user-select: none;
-}
-
-/* The handle hides itself with the \`hidden\` attribute; \`display: flex\` above would override it. */
-.${lexionDragHandleClassName}[hidden] {
-  display: none;
-}
-
-.${lexionDragHandleClassName}:hover {
-  background: var(--lexion-drag-handle-hover-background, #f3f4f6);
-}
-
-.${lexionDragHandleClassName}:active {
-  cursor: grabbing;
-}
-`;
+export const lexionDragHandleStyles = `.${lexionDragHandleClassName}{display:flex;align-items:center;justify-content:center;width:1.25rem;height:1.5rem;border-radius:4px;color:var(--lexion-drag-handle-color,#9ca3af);cursor:grab;user-select:none}.${lexionDragHandleClassName}[hidden]{display: none;}.${lexionDragHandleClassName}:hover{background:var(--lexion-drag-handle-hover-background,#f3f4f6)}.${lexionDragHandleClassName}:active{cursor:grabbing}`;
 
 const createDefaultHandle = (documentNode: Document): HTMLElement => {
   const element = documentNode.createElement("div");
@@ -133,6 +108,9 @@ export const DragHandle = Extension.create<DragHandleOptions>({
         };
 
         const showAt = (target: { node: DocNode; pos: number }): void => {
+          if (current?.pos === target.pos && current?.node === target.node && !element.hidden) {
+            return;
+          }
           const dom = asElement(view.nodeDOM(target.pos));
           if (!dom) {
             hide();
@@ -219,7 +197,7 @@ export const DragHandle = Extension.create<DragHandleOptions>({
         return {
           update: (updated, previousState) => {
             // Typing moves blocks around; show the handle again on the next mouse move.
-            if (!previousState.doc.eq(updated.state.doc) || !updated.editable) {
+            if (previousState.doc !== updated.state.doc || !updated.editable) {
               hide();
             }
           },

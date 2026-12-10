@@ -709,34 +709,4 @@ export const tableMenuShouldShow = ({
   return state.selection instanceof CellSelection;
 };
 
-export const lexionTableGridStyles = `
-.${lexionTableGridClassNames.grid} {
-  display: grid;
-  gap: 2px;
-}
-
-.${lexionTableGridClassNames.cell} {
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid #c6cfda;
-  background: #ffffff;
-  cursor: pointer;
-}
-
-.${lexionTableGridClassNames.cellHighlighted} {
-  border-color: #1d4ed8;
-  background: #dbeafe;
-}
-
-.${lexionTableGridClassNames.cell}:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 1px;
-}
-
-.${lexionTableGridClassNames.status} {
-  margin-top: 6px;
-  text-align: center;
-  font-size: 12px;
-}
-`;
+export const lexionTableGridStyles = `.${lexionTableGridClassNames.grid}{display:grid;gap:2px}.${lexionTableGridClassNames.cell}{width:16px;height:16px;padding:0;border:1px solid #c6cfda;background:#ffffff;cursor:pointer}.${lexionTableGridClassNames.cellHighlighted}{border-color:#1d4ed8;background:#dbeafe}.${lexionTableGridClassNames.cell}:focus-visible{outline:2px solid #2563eb;outline-offset:1px}.${lexionTableGridClassNames.status}{margin-top:6px;text-align:center;font-size:12px}`;

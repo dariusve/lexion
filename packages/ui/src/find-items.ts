@@ -57,24 +57,7 @@ export const lexionFindReplaceClassNames = {
   status: "lexion-find-replace__status"
 } as const;
 
-export const lexionFindReplaceStyles = `
-.${lexionFindReplaceClassNames.form} {
-  min-width: 260px;
-}
-
-.${lexionFindReplaceClassNames.row} {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-}
-
-.${lexionFindReplaceClassNames.status} {
-  margin: 0;
-  min-height: 1.2em;
-  font-size: 12px;
-}
-`;
+export const lexionFindReplaceStyles = `.${lexionFindReplaceClassNames.form}{min-width:260px}.${lexionFindReplaceClassNames.row}{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.${lexionFindReplaceClassNames.status}{margin:0;min-height:1.2em;font-size:12px}`;
 
 // Longest selection used as the initial search.
 const maxInitialQuery = 200;

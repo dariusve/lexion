@@ -36,23 +36,44 @@ export const getSelectedTextblocks = (state: EditorState): DocNode[] => {
   return textblocks;
 };
 
-/** Marks of `markType` that apply to the selection: at the cursor, or on selected text. */
-const findMarks = (state: EditorState, markType: MarkType): DocMark[] => {
+/** First mark of `markType` (optionally matching `attributes`) that applies to the selection. */
+const findFirstMark = (
+  state: EditorState,
+  markType: MarkType,
+  attributes?: Attrs
+): DocMark | undefined => {
   const { empty, $from } = state.selection;
   if (empty) {
-    return (state.storedMarks ?? $from.marks()).filter((mark) => mark.type === markType);
+    const marks = state.storedMarks ?? $from.marks();
+    for (const mark of marks) {
+      if (mark.type === markType && matchesAttributes(mark.attrs, attributes)) {
+        return mark;
+      }
+    }
+    return undefined;
   }
 
-  const marks: DocMark[] = [];
+  let found: DocMark | undefined;
   for (const range of state.selection.ranges) {
     state.doc.nodesBetween(range.$from.pos, range.$to.pos, (node) => {
+      if (found) {
+        return false;
+      }
       if (node.isInline) {
-        marks.push(...node.marks.filter((mark) => mark.type === markType));
+        for (const mark of node.marks) {
+          if (mark.type === markType && matchesAttributes(mark.attrs, attributes)) {
+            found = mark;
+            return false;
+          }
+        }
       }
       return true;
     });
+    if (found) {
+      return found;
+    }
   }
-  return marks;
+  return undefined;
 };
 
 /**
@@ -61,7 +82,7 @@ const findMarks = (state: EditorState, markType: MarkType): DocMark[] => {
  * rule `toggleMark` uses to remove).
  */
 export const isMarkActive = (state: EditorState, markType: MarkType, attributes?: Attrs): boolean =>
-  findMarks(state, markType).some((mark) => matchesAttributes(mark.attrs, attributes));
+  findFirstMark(state, markType, attributes) !== undefined;
 
 /**
  * Whether the selection is in a block of `nodeType` (optionally with `attributes`, e.g.
@@ -81,13 +102,35 @@ export const isBlockActive = (
   }
 
   if (nodeType.isTextblock) {
-    const textblocks = getSelectedTextblocks(state);
-    return (
-      textblocks.length > 0 &&
-      textblocks.every(
-        (node) => node.type === nodeType && matchesAttributes(node.attrs, attributes)
-      )
-    );
+    let foundAny = false;
+    let allMatch = true;
+    for (const range of selection.ranges) {
+      state.doc.nodesBetween(range.$from.pos, range.$to.pos, (node) => {
+        if (!allMatch) {
+          return false;
+        }
+        if (node.isTextblock) {
+          foundAny = true;
+          if (node.type !== nodeType || !matchesAttributes(node.attrs, attributes)) {
+            allMatch = false;
+          }
+          return false;
+        }
+        return true;
+      });
+      if (!allMatch) {
+        return false;
+      }
+    }
+    if (!foundAny) {
+      const parent = selection.$from.parent;
+      return (
+        parent.isTextblock &&
+        parent.type === nodeType &&
+        matchesAttributes(parent.attrs, attributes)
+      );
+    }
+    return true;
   }
 
   const { $from } = selection;
@@ -123,7 +166,7 @@ export const isActive = (state: EditorState, name: string, attributes?: Attrs): 
 export const getAttributes = (state: EditorState, name: string): Record<string, unknown> => {
   const markType = state.schema.marks[name];
   if (markType) {
-    return { ...(findMarks(state, markType)[0]?.attrs ?? {}) };
+    return { ...(findFirstMark(state, markType)?.attrs ?? {}) };
   }
 
   const nodeType = state.schema.nodes[name];

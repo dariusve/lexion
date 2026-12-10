@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import { TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
+import { LexionEditor } from "@lexion-rte/core";
+import { StarterKit } from "@lexion-rte/starter-kit";
 import { LexionViewController } from "@lexion-rte/web";
 
 import { createDoc } from "../helpers/documents.js";
@@ -9,9 +11,9 @@ import { createDoc } from "../helpers/documents.js";
 const mount = (text: string) => {
   const element = document.createElement("div");
   document.body.appendChild(element);
-  const defaultValue =
-    text === "" ? { type: "doc", content: [{ type: "paragraph" }] } : createDoc(text);
-  const controller = new LexionViewController({ element, defaultValue });
+  const doc = text === "" ? { type: "doc", content: [{ type: "paragraph" }] } : createDoc(text);
+  const editor = new LexionEditor({ extensions: [StarterKit], doc });
+  const controller = new LexionViewController({ element, editor });
   return { controller, view: controller.view, element };
 };
 

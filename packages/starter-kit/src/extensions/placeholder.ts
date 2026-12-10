@@ -36,13 +36,13 @@ const isEmptyNode = (node: DocNode): boolean => !node.isLeaf && node.content.siz
 const isEmptyDocument = (state: EditorState): boolean => {
   const { doc } = state;
   // The starter kit keeps a trailing paragraph, so a document of empty textblocks counts.
-  let empty = true;
-  doc.forEach((child) => {
+  for (let i = 0; i < doc.childCount; i += 1) {
+    const child = doc.child(i);
     if (!child.isTextblock || child.content.size > 0) {
-      empty = false;
+      return false;
     }
-  });
-  return empty;
+  }
+  return true;
 };
 
 /**
@@ -72,35 +72,56 @@ export const Placeholder = Extension.create<PlaceholderOptions>({
         key: new PluginKey("lexion-placeholder"),
         props: {
           decorations: (state) => {
-            const anchor = state.selection.anchor;
+            const { $anchor } = state.selection;
+            const anchor = $anchor.pos;
             const editorEmpty = isEmptyDocument(state);
             const decorations: Decoration[] = [];
 
-            state.doc.descendants((node, pos) => {
-              const hasAnchor = anchor >= pos && anchor <= pos + node.nodeSize;
-              if ((hasAnchor || !options.showOnlyCurrent) && isEmptyNode(node)) {
-                const text =
-                  typeof options.placeholder === "function"
-                    ? options.placeholder({ editor, node, pos, hasAnchor })
-                    : options.placeholder;
-                if (text) {
-                  const classes = editorEmpty
-                    ? [options.emptyNodeClass, options.emptyEditorClass]
-                    : [options.emptyNodeClass];
-                  decorations.push(
-                    Decoration.node(pos, pos + node.nodeSize, {
-                      class: classes.join(" "),
-                      "data-placeholder": text,
-                      // Hidden by the stylesheet while the view is read-only.
-                      ...(options.showOnlyWhenEditable
-                        ? { "data-placeholder-editable-only": "" }
-                        : {})
-                    })
-                  );
+            const decorateNode = (node: DocNode, pos: number, hasAnchor: boolean): void => {
+              if (!isEmptyNode(node)) {
+                return;
+              }
+              const text =
+                typeof options.placeholder === "function"
+                  ? options.placeholder({ editor, node, pos, hasAnchor })
+                  : options.placeholder;
+              if (!text) {
+                return;
+              }
+              const classes = editorEmpty
+                ? `${options.emptyNodeClass} ${options.emptyEditorClass}`
+                : options.emptyNodeClass;
+              decorations.push(
+                Decoration.node(pos, pos + node.nodeSize, {
+                  class: classes,
+                  "data-placeholder": text,
+                  // Hidden by the stylesheet while the view is read-only.
+                  ...(options.showOnlyWhenEditable ? { "data-placeholder-editable-only": "" } : {})
+                })
+              );
+            };
+
+            if (options.showOnlyCurrent) {
+              // Only nodes containing `anchor` can match: O(depth) instead of walking the whole doc.
+              if ($anchor.depth >= 1) {
+                const maxDepth = options.includeChildren ? $anchor.depth : 1;
+                for (let depth = 1; depth <= maxDepth; depth += 1) {
+                  decorateNode($anchor.node(depth), $anchor.before(depth), true);
+                }
+              } else {
+                if ($anchor.nodeBefore) {
+                  decorateNode($anchor.nodeBefore, anchor - $anchor.nodeBefore.nodeSize, true);
+                }
+                if ($anchor.nodeAfter) {
+                  decorateNode($anchor.nodeAfter, anchor, true);
                 }
               }
-              return options.includeChildren;
-            });
+            } else {
+              state.doc.descendants((node, pos) => {
+                decorateNode(node, pos, anchor >= pos && anchor <= pos + node.nodeSize);
+                return options.includeChildren;
+              });
+            }
 
             return DecorationSet.create(state.doc, decorations);
           }

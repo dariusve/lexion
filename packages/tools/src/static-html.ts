@@ -36,10 +36,18 @@ const voidElements = new Set([
 
 const namePattern = /^[a-zA-Z][a-zA-Z0-9:._-]*$/;
 
-const escapeText = (value: string): string =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const textEscapeRe = /[&<>]/;
+const textEscapeGlobalRe = /[&<>]/g;
+const attrEscapeRe = /[&<>"]/;
+const attrEscapeGlobalRe = /[&<>"]/g;
+const escapeChar = (ch: string): string =>
+  ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : "&quot;";
 
-const escapeAttribute = (value: string): string => escapeText(value).replace(/"/g, "&quot;");
+const escapeText = (value: string): string =>
+  textEscapeRe.test(value) ? value.replace(textEscapeGlobalRe, escapeChar) : value;
+
+const escapeAttribute = (value: string): string =>
+  attrEscapeRe.test(value) ? value.replace(attrEscapeGlobalRe, escapeChar) : value;
 
 const isPlainAttrs = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" &&
@@ -86,24 +94,32 @@ const renderSpec = (spec: DOMOutputSpec): Rendered => {
     }
     throw new Error("Unsupported toDOM output");
   }
-  const [rawTag, ...rest] = spec as readonly unknown[];
+  const rawTag = (spec as readonly unknown[])[0];
   if (typeof rawTag !== "string") {
     throw new Error("toDOM array must start with a tag name");
   }
   // "namespace tag" (e.g. SVG): the tag is the part after the space.
-  const tag = rawTag.includes(" ") ? rawTag.slice(rawTag.indexOf(" ") + 1) : rawTag;
+  const spaceIdx = rawTag.indexOf(" ");
+  const tag = spaceIdx >= 0 ? rawTag.slice(spaceIdx + 1) : rawTag;
   if (!namePattern.test(tag)) {
     throw new Error(`Invalid tag name in toDOM output: ${tag}`);
   }
   const attrs: Array<readonly [string, string]> = [];
-  let children = rest;
-  if (isPlainAttrs(rest[0])) {
-    children = rest.slice(1);
-    for (const [rawName, value] of Object.entries(rest[0])) {
+  const items = spec as readonly unknown[];
+  let startIndex = 1;
+  if (items.length > 1 && isPlainAttrs(items[1])) {
+    startIndex = 2;
+    const rawAttrs = items[1];
+    for (const rawName in rawAttrs) {
+      if (!Object.prototype.hasOwnProperty.call(rawAttrs, rawName)) {
+        continue;
+      }
+      const value = rawAttrs[rawName];
       if (value === null || value === undefined) {
         continue;
       }
-      const name = rawName.includes(" ") ? rawName.slice(rawName.indexOf(" ") + 1) : rawName;
+      const attrSpace = rawName.indexOf(" ");
+      const name = attrSpace >= 0 ? rawName.slice(attrSpace + 1) : rawName;
       if (!namePattern.test(name)) {
         throw new Error(`Invalid attribute name in toDOM output: ${name}`);
       }
@@ -112,9 +128,11 @@ const renderSpec = (spec: DOMOutputSpec): Rendered => {
   }
   const element: StaticElement = { tag: tag.toLowerCase(), attrs, children: [] };
   let content: StaticElement | null = null;
-  for (const child of children) {
+  const childCount = items.length - startIndex;
+  for (let i = startIndex; i < items.length; i += 1) {
+    const child = items[i];
     if (child === 0) {
-      if (children.length > 1) {
+      if (childCount > 1) {
         throw new RangeError("Content hole must be the only child of its parent node");
       }
       content = element;
@@ -249,18 +267,28 @@ const renderNode = (node: DocNode): StaticNode => {
   return rendered;
 };
 
-const stringify = (node: StaticNode): string => {
+const writeNode = (node: StaticNode, out: string[]): void => {
   if ("text" in node) {
-    return escapeText(node.text);
+    out.push(escapeText(node.text));
+    return;
   }
   if ("html" in node) {
-    return node.html;
+    out.push(node.html);
+    return;
   }
-  const attrs = node.attrs.map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
+  out.push("<", node.tag);
+  for (let i = 0; i < node.attrs.length; i += 1) {
+    const [name, value] = node.attrs[i]!;
+    out.push(" ", name, '="', escapeAttribute(value), '"');
+  }
+  out.push(">");
   if (voidElements.has(node.tag)) {
-    return `<${node.tag}${attrs}>`;
+    return;
   }
-  return `<${node.tag}${attrs}>${node.children.map(stringify).join("")}</${node.tag}>`;
+  for (let i = 0; i < node.children.length; i += 1) {
+    writeNode(node.children[i]!, out);
+  }
+  out.push("</", node.tag, ">");
 };
 
 /**
@@ -277,7 +305,11 @@ export const renderHTML = (content: DocNode | Fragment): string => {
   } else {
     renderFragment(Fragment.from(content), root);
   }
-  return root.children.map(stringify).join("");
+  const out: string[] = [];
+  for (let i = 0; i < root.children.length; i += 1) {
+    writeNode(root.children[i]!, out);
+  }
+  return out.join("");
 };
 
 const schemaOf = (source: Schema | readonly LexionExtension[]): Schema =>

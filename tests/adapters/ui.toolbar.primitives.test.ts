@@ -326,7 +326,7 @@ describe("toolbar dropdown checked options", () => {
 
     place(10);
     expect(option(host, "paragraph").getAttribute("aria-checked")).toBe("true");
-    expect(trigger.isConnected).toBe(false);
+    expect(trigger.isConnected).toBe(true);
     expect(
       button(host, "block-format").querySelector(`.${lexionToolbarAppearance.labelClassName}`)
         ?.textContent

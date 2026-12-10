@@ -37,7 +37,24 @@ export const Focus = Extension.create<FocusOptions>({
           if (options.onlyWhenFocused && !focusKey.getState(state)) {
             return null;
           }
-          const { from, to } = state.selection;
+          const { from, to, $from } = state.selection;
+          if (from === to) {
+            // Fast path for collapsed cursor: only ancestors of `$from` hold the selection.
+            if ($from.depth === 0) {
+              return null;
+            }
+            const decorations: Decoration[] = [];
+            const startDepth = options.mode === "deepest" ? $from.depth : 1;
+            const endDepth = options.mode === "shallowest" ? 1 : $from.depth;
+            for (let depth = startDepth; depth <= endDepth; depth += 1) {
+              decorations.push(
+                Decoration.node($from.before(depth), $from.after(depth), {
+                  class: options.className
+                })
+              );
+            }
+            return DecorationSet.create(state.doc, decorations);
+          }
           const nodes: Array<{
             readonly pos: number;
             readonly end: number;

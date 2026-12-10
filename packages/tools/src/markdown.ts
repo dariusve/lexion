@@ -1,4 +1,4 @@
-import { type JSONDocument, type LexionEditor } from "@lexion-rte/core";
+import { type LexionEditor } from "@lexion-rte/core";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import {
@@ -517,5 +517,5 @@ export const fromMarkdown = (
   markdown: string,
   options: MarkdownOptions = noOptions
 ): void => {
-  editor.setJSON(parseMarkdown(editor.schema, markdown, options).toJSON() as JSONDocument);
+  editor.setDocument(parseMarkdown(editor.schema, markdown, options));
 };

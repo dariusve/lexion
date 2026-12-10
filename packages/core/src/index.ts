@@ -17,14 +17,6 @@ export {
   lexionBrandingStatusItem,
   resolveBrandingStatusItem
 } from "./branding.js";
-// Deprecated: moved to `@lexion-rte/web`. Kept for at least one minor version.
-export {
-  getStatusBarGroupClassName,
-  getStatusBarItemClassName,
-  lexionStatusBarAppearance,
-  lexionStatusBarStyles,
-  splitStatusBarItems
-} from "./status-bar.js";
 export {
   findMarkRange,
   getAttributes,
@@ -112,4 +104,3 @@ export type {
   SingleCommands,
   StatusBarContext
 } from "./types.js";
-export type { LexionStatusBarAppearance, LexionStatusBarGroups } from "./status-bar.js";

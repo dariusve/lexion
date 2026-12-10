@@ -19,7 +19,7 @@
 - Loads extensions (including nested `extensions`) and turns their hooks into ProseMirror plugins: commands, keyboard shortcuts, input and paste rules, node views, editor plugins, storage and event hooks.
 - Offers chainable command and query APIs: `commands`, `chain()`, `can()`, `isActive()`, `getAttributes()`, `on()` / `off()`.
 - Can repair invalid documents instead of throwing (`invalidContent: "recover"`, `repairJSONDocument`).
-- Aggregates status bar items as data (`getStatusBarItems()`), including the optional "Powered by lexion" branding item (`branding` option). Rendering helpers and the status bar stylesheet live in `@lexion-rte/web` (core keeps deprecated re-exports for now).
+- Aggregates status bar items as data (`getStatusBarItems()`), including the optional "Powered by lexion" branding item (`branding` option). Rendering helpers and the status bar stylesheet live in `@lexion-rte/web`.
 - Provides only a minimal fallback schema (`doc`, `paragraph`, `text`, `hard_break`).
 
 ## `@lexion-rte/starter-kit`
@@ -40,7 +40,7 @@
 - Built on one shared implementation, `LexionViewController` in `@lexion-rte/web`: it creates the ProseMirror `EditorView`, subscribes to the editor, syncs controlled values, emits `onChange` only when the document changes, and applies read-only state, ARIA attributes (`role="textbox"`, `ariaLabel` / `ariaLabelledBy`) and stylesheet injection.
 - `react` and `vue` render the status bar with their own templates on top of the controller, and offer framework node views (`ReactNodeViewRenderer`, `VueNodeViewRenderer`); `vue2`, `angular`, `svelte`, `solid` and `astro` wrap `LexionWebEditor`; `next` re-exports the React view and `nuxt` wraps the Vue view client-side.
 - Render editor chrome such as the status bar from core-provided state.
-- Without an `editor` option, they create an internal editor with `starterKitExtension` only. Pass your own `LexionEditor` to use other extensions.
+- Without an `editor` option, they create a minimal core editor (`doc`, `paragraph`, `text`, `hard_break`) so `@lexion-rte/web` does not pull in `@lexion-rte/starter-kit`. Pass your own `LexionEditor` with `StarterKit` or other extensions for rich-text editing.
 
 ## `@lexion-rte/image-tools`
 - Turns image bytes into safe base64 `data:` URLs (type sniffing, size limits, optional downscaling) and extracts pictures from RTF; an `upload` function for `Image` when documents must carry their images.

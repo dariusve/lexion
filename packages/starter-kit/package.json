@@ -4,6 +4,7 @@
   "description": "Community starter-kit extensions for the Lexion editor platform.",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -26,6 +27,26 @@
     "./media": {
       "types": "./dist/media.d.ts",
       "import": "./dist/media.js"
+    },
+    "./table": {
+      "types": "./dist/extensions/table.d.ts",
+      "import": "./dist/extensions/table.js"
+    },
+    "./find-replace": {
+      "types": "./dist/extensions/find-replace.d.ts",
+      "import": "./dist/extensions/find-replace.js"
+    },
+    "./code-highlight": {
+      "types": "./dist/extensions/code-highlight.d.ts",
+      "import": "./dist/extensions/code-highlight.js"
+    },
+    "./html-support": {
+      "types": "./dist/extensions/html-support.d.ts",
+      "import": "./dist/extensions/html-support.js"
+    },
+    "./text-formatting": {
+      "types": "./dist/extensions/text-formatting.d.ts",
+      "import": "./dist/extensions/text-formatting.js"
     }
   },
   "license": "MIT",
@@ -49,7 +70,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "lint": "eslint src"
   },
   "dependencies": {

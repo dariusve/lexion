@@ -28,7 +28,7 @@ It supports:
 pnpm add @lexion-rte/web
 ```
 
-`@lexion-rte/core` and `@lexion-rte/starter-kit` are installed as dependencies. Add them to your own `package.json` too when you import them directly (for example to create the editor yourself).
+`@lexion-rte/core` and `@lexion-rte/tools` are installed as dependencies. Install `@lexion-rte/starter-kit` when you want `StarterKit` or other built-in extensions.
 
 ## Quick Start
 
@@ -51,7 +51,7 @@ const editor = createLexionWebEditor({
 `createLexionWebEditor(options)` options:
 
 - `element: HTMLElement` (required)
-- `editor?: LexionEditor`: the editor to render. Without it, an internal editor with `starterKitExtension` only is created; pass your own to use other extensions
+- `editor?: LexionEditor`: the editor to render. Without it, an internal editor with the minimal core schema (`doc`, `paragraph`, `text`, `hard_break`) is created; pass your own `new LexionEditor({ extensions: [StarterKit, ...] })` to enable rich-text extensions
 - `value?: JSONDocument` (controlled)
 - `defaultValue?: JSONDocument` (uncontrolled init)
 - `readOnly?: boolean`

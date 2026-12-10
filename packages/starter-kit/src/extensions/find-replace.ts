@@ -104,29 +104,54 @@ export const findMatches = (
     if (!node.isTextblock) {
       return true;
     }
-    // One character per position: text maps 1:1, other inline nodes become one character
-    // spanning the node.
-    let text = "";
+    if (node.content.size === 0) {
+      return false;
+    }
+    // Fast path: when a textblock has only text children, string indices map 1:1 to positions.
+    let hasNonText = false;
+    for (let i = 0; i < node.childCount; i += 1) {
+      if (!node.child(i).isText) {
+        hasNonText = true;
+        break;
+      }
+    }
+    if (!hasNonText) {
+      const text = node.textContent;
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(text)) !== null) {
+        if (match[0].length === 0) {
+          pattern.lastIndex += 1;
+          continue;
+        }
+        const from = pos + 1 + match.index;
+        matches.push({ from, to: from + match[0].length });
+      }
+      return false;
+    }
+    // Non-text inline nodes (images, hard breaks, mentions…) become one replacement character.
+    const text = node.textBetween(0, node.content.size, undefined, objectReplacement);
+    pattern.lastIndex = 0;
+    let firstMatch = pattern.exec(text);
+    if (!firstMatch) {
+      return false;
+    }
     const starts: number[] = [];
     const ends: number[] = [];
     node.forEach((child, offset) => {
       const start = pos + 1 + offset;
       if (child.isText) {
-        const value = child.text ?? "";
-        text += value;
-        for (let index = 0; index < value.length; index += 1) {
+        const len = child.text?.length ?? 0;
+        for (let index = 0; index < len; index += 1) {
           starts.push(start + index);
           ends.push(start + index + 1);
         }
       } else {
-        text += objectReplacement;
         starts.push(start);
         ends.push(start + child.nodeSize);
       }
     });
-    pattern.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = pattern.exec(text)) !== null) {
+    for (let match: RegExpExecArray | null = firstMatch; match; match = pattern.exec(text)) {
       if (match[0].length === 0) {
         pattern.lastIndex += 1;
         continue;
