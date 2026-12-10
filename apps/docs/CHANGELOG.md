@@ -1,5 +1,16 @@
 # @lexion-rte/docs
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [4d8eb40]
+  - @lexion-rte/core@0.7.0
+  - @lexion-rte/starter-kit@0.8.0
+  - @lexion-rte/tools@0.5.0
+  - @lexion-rte/ui@0.7.0
+  - @lexion-rte/web@0.6.0
+
 ## 0.1.4
 
 ### Patch Changes

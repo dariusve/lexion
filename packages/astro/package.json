@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/astro",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "Astro client-mount adapter for the Lexion editor.",
   "private": false,
   "type": "module",

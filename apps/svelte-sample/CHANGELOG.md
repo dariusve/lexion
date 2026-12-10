@@ -1,5 +1,15 @@
 # @lexion-rte/svelte-sample
 
+## 0.1.12
+
+### Patch Changes
+
+- Updated dependencies [4d8eb40]
+  - @lexion-rte/core@0.7.0
+  - @lexion-rte/starter-kit@0.8.0
+  - @lexion-rte/web@0.6.0
+  - @lexion-rte/svelte@0.3.0
+
 ## 0.1.11
 
 ### Patch Changes

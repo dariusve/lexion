@@ -1,5 +1,14 @@
 # @lexion-rte/vue-sample
 
+## 0.1.14
+
+### Patch Changes
+
+- Updated dependencies [4d8eb40]
+  - @lexion-rte/core@0.7.0
+  - @lexion-rte/starter-kit@0.8.0
+  - @lexion-rte/vue@0.4.0
+
 ## 0.1.13
 
 ### Patch Changes

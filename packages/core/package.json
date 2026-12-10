@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/core",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Headless core runtime for the Lexion editor platform.",
   "private": false,
   "type": "module",
