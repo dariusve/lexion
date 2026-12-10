@@ -7,6 +7,7 @@ import {
   type LexionWebEditorUpdateOptions
 } from "@lexion-rte/web";
 
+/** Options for creating a {@link LexionSolidAdapter}. */
 export interface LexionSolidAdapterOptions extends LexionAccessibilityOptions {
   readonly editor?: LexionEditor;
   readonly value?: JSONDocument;
@@ -16,6 +17,7 @@ export interface LexionSolidAdapterOptions extends LexionAccessibilityOptions {
   readonly onReady?: (editor: LexionEditor) => void;
 }
 
+/** Options accepted by {@link LexionSolidAdapter.update}. */
 export interface LexionSolidAdapterUpdateOptions {
   readonly value?: JSONDocument;
   readonly readOnly?: boolean;
@@ -25,6 +27,9 @@ export interface LexionSolidAdapterUpdateOptions {
 const hasOwn = (value: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key);
 
+/**
+ * Imperative lifecycle adapter for mounting a Lexion editor in SolidJS components.
+ */
 export class LexionSolidAdapter {
   private readonly initialOptions: LexionSolidAdapterOptions;
   private webEditor: LexionWebEditor | null = null;
@@ -40,6 +45,7 @@ export class LexionSolidAdapter {
     this.currentOnChange = options.onChange;
   }
 
+  /** Mounts the editor into `element` (no-op if already mounted on the same element). */
   public mount(element: HTMLElement): void {
     if (this.host === element && this.webEditor) {
       return;
@@ -50,6 +56,7 @@ export class LexionSolidAdapter {
     this.webEditor = createLexionWebEditor(this.buildWebEditorOptions(element));
   }
 
+  /** Updates controlled value, read-only state, or change callback. */
   public update(options: LexionSolidAdapterUpdateOptions): void {
     if (options.onChange !== undefined) {
       this.currentOnChange = options.onChange;
@@ -78,20 +85,24 @@ export class LexionSolidAdapter {
     }
   }
 
+  /** Replaces the controlled document value. */
   public setValue(value: JSONDocument): void {
     this.currentValue = value;
     this.webEditor?.update({ value });
   }
 
+  /** Toggles read-only mode on the mounted editor. */
   public setReadOnly(readOnly: boolean): void {
     this.currentReadOnly = readOnly;
     this.webEditor?.update({ readOnly });
   }
 
+  /** Returns the active `LexionEditor` instance, or `null` when unmounted. */
   public get editor(): LexionEditor | null {
     return this.webEditor?.editor ?? null;
   }
 
+  /** Executes a registered editor command; throws if called before `mount()`. */
   public execute(command: string, ...args: readonly unknown[]): boolean {
     if (!this.webEditor) {
       throw new Error("LexionSolidAdapter is not mounted. Call mount(element) before execute().");
@@ -100,6 +111,7 @@ export class LexionSolidAdapter {
     return this.webEditor.execute(command, ...args);
   }
 
+  /** Destroys the mounted web editor instance and clears the host reference. */
   public destroy(): void {
     this.webEditor?.destroy();
     this.webEditor = null;
@@ -132,6 +144,7 @@ export class LexionSolidAdapter {
   }
 }
 
+/** Creates a {@link LexionSolidAdapter} instance. */
 export const createLexionSolidAdapter = (
   options: LexionSolidAdapterOptions = {}
 ): LexionSolidAdapter => new LexionSolidAdapter(options);

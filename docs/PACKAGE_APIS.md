@@ -8,6 +8,8 @@ The public surface of every community package. For extension details see [Extens
 | [`@lexion-rte/starter-kit`](#lexion-rtestarter-kit) | Community editing features as extensions |
 | [`@lexion-rte/tools`](#lexion-rtetools) | HTML, text, Markdown and camelCase JSON conversion, in the browser and on servers |
 | [`@lexion-rte/ui`](#lexion-rteui) | Toolbar, bubble/floating menus, suggestion menu, drag handle |
+| [`@lexion-rte/image-tools`](#lexion-rteimage-tools) | Safe base64 images: type sniffing, size limits, downscaling, RTF picture extraction |
+| [`@lexion-rte/wproofreader`](#lexion-rtewproofreader) | Spelling and grammar checking with WebSpellChecker's WProofreader |
 | [`@lexion-rte/web`](#lexion-rteweb) | Plain DOM editor and the view controller every adapter is built on |
 | [`react`](#lexion-rtereact), [`vue`](#lexion-rtevue), [`vue2`](#lexion-rtevue2), [`angular`](#lexion-rteangular), [`svelte`](#lexion-rtesvelte), [`solid`](#lexion-rtesolid), [`astro`](#lexion-rteastro), [`next`](#lexion-rtenext), [`nuxt`](#lexion-rtenuxt) | Framework adapters |
 
@@ -70,7 +72,6 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `getJSON()`
 - `setJSON(document)` / `setDocument(docNode)`
 - `getStatusBarItems()`
-- `setJSON(document)`
 - `getHTML()`: the document as HTML, written by the HTML converter. Throws when the editor has none.
 - `setContent(content, options?)`: a string is parsed as HTML by the converter (`options.onContentLoss` with `@lexion-rte/tools`' converters), an object is set as JSON. Same update events as `setJSON()`; the undo history starts over.
 - `htmlConverter`, `setHTMLConverter(converter | null)`

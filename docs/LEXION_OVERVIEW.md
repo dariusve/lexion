@@ -6,6 +6,8 @@ Lexion is a framework-agnostic, headless rich text editor platform for SaaS prod
 It provides:
 - a typed editor core (`@lexion-rte/core`)
 - a community starter-kit package (`@lexion-rte/starter-kit`)
+- format conversion utilities (`@lexion-rte/tools`: HTML, plain text, Markdown, and camelCase JSON in browsers and on servers)
+- framework-agnostic editing UI primitives (`@lexion-rte/ui`: toolbar, bubble/floating menus, suggestion menu, drag handle)
 - a commercial feature track that is distributed outside this public repository
 - optional image helpers (`@lexion-rte/image-tools`: safe base64 images, downscaling, RTF picture extraction)
 - optional spelling and grammar checking with WebSpellChecker's WProofreader (`@lexion-rte/wproofreader`, your own license)
@@ -73,6 +75,8 @@ For Lexion this means:
 ## Fit With Lexion Architecture
 - `@lexion-rte/core` hosts lifecycle, state, commands, and extension loading.
 - `@lexion-rte/starter-kit` provides the baseline community feature set.
+- `@lexion-rte/tools` handles HTML, text, Markdown, and camelCase JSON conversion in browsers and on servers.
+- `@lexion-rte/ui` provides accessible, framework-agnostic toolbars, popovers, floating menus, and drag handles.
 - commercial features are implemented outside the public repo against the same core contracts.
 - UI adapters only bind rendering/lifecycle and do not implement domain rules.
 

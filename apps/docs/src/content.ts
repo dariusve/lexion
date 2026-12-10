@@ -9,6 +9,7 @@ import licensingModel from "../../../docs/LICENSING_MODEL.md?raw";
 import lexionOverview from "../../../docs/LEXION_OVERVIEW.md?raw";
 import migrating from "../../../docs/MIGRATING.md?raw";
 import packageApis from "../../../docs/PACKAGE_APIS.md?raw";
+import startFromHtml from "../../../docs/START_FROM_HTML.md?raw";
 import wproofreader from "../../../docs/WPROOFREADER.md?raw";
 
 export interface DocPage {
@@ -28,6 +29,15 @@ export const pages: readonly DocPage[] = [
     summary: "Environment prerequisites, workspace commands, and local startup workflow.",
     sourcePath: "/docs/GETTING_STARTED.md",
     markdown: gettingStarted
+  },
+  {
+    id: "start-from-html",
+    title: "Start from HTML",
+    category: "Foundations",
+    summary:
+      "Preset, HTML v-model, content-loss reporting, and server HTML conversion for apps storing HTML.",
+    sourcePath: "/docs/START_FROM_HTML.md",
+    markdown: startFromHtml
   },
   {
     id: "lexion-overview",

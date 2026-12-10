@@ -2,6 +2,7 @@ import type { JSONDocument, LexionEditor } from "@lexion-rte/core";
 import { LexionEditorView } from "@lexion-rte/vue";
 import { defineComponent, h, onMounted, ref, type PropType, type StyleValue } from "vue";
 
+/** Props accepted by {@link LexionNuxtEditorView}. */
 export interface LexionNuxtEditorViewProps {
   readonly editor?: LexionEditor;
   readonly modelValue?: JSONDocument;
@@ -14,12 +15,17 @@ export interface LexionNuxtEditorViewProps {
   readonly injectStyles?: boolean;
 }
 
+/** Events emitted by {@link LexionNuxtEditorView}. */
 export interface LexionNuxtEditorViewEmits {
   (event: "update:modelValue", value: JSONDocument): void;
   (event: "change", value: JSONDocument, editor: LexionEditor): void;
   (event: "ready", editor: LexionEditor): void;
 }
 
+/**
+ * Nuxt client-only wrapper around `@lexion-rte/vue`'s `LexionEditorView`.
+ * Delays rendering until `onMounted` so SSR renders cleanly without DOM access.
+ */
 export const LexionNuxtEditorView = defineComponent({
   name: "LexionNuxtEditorView",
   props: {
