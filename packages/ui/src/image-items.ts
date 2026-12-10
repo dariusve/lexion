@@ -300,7 +300,6 @@ const createResizeView = (
   options: ImageResizeOptions
 ) => {
   const documentNode = view.dom.ownerDocument;
-  ensureLexionPickerStyles(documentNode, "image-resize", lexionImageResizeStyles);
   const overlay = documentNode.createElement("div");
   overlay.className = lexionImageResizeClassNames.overlay;
   overlay.setAttribute("aria-hidden", "true");
@@ -342,6 +341,10 @@ const createResizeView = (
       overlay.hidden = true;
       return;
     }
+    // Here, not when the view is created: the editor usually mounts before the toolbar
+    // calls `injectLexionToolbarStyles()`, and without these styles neither the handles nor
+    // the preview width show. A no-op once the styles are in the document.
+    ensureLexionPickerStyles(documentNode, "image-resize", lexionImageResizeStyles);
     const rect = target.getBoundingClientRect();
     overlay.hidden = false;
     overlay.style.top = `${Math.round(rect.top)}px`;
@@ -438,7 +441,9 @@ const createResizeView = (
     if (!corner || !figure || event.button !== 0 || drag) return;
     event.preventDefault();
     event.stopPropagation();
-    const startWidth = figure.getBoundingClientRect().width;
+    // The image, not the figure: an image narrower than the figure would otherwise not
+    // change until the drag got below its width.
+    const startWidth = (figure.querySelector("img") ?? figure).getBoundingClientRect().width;
     const maxWidth = contentWidth(figure.parentElement ?? view.dom);
     const pointerId = typeof event.pointerId === "number" ? event.pointerId : undefined;
     if (pointerId !== undefined) {
@@ -469,6 +474,8 @@ const createResizeView = (
   };
   documentNode.addEventListener("scroll", onReposition, true);
   documentNode.defaultView?.addEventListener("resize", onReposition);
+  // An image selected before it loads has no height yet: place the handles again once it does.
+  view.dom.addEventListener("load", onReposition, true);
   update();
 
   return {
@@ -478,9 +485,10 @@ const createResizeView = (
       onPointerUp();
       documentNode.removeEventListener("scroll", onReposition, true);
       documentNode.defaultView?.removeEventListener("resize", onReposition);
+      view.dom.removeEventListener("load", onReposition, true);
       overlay.remove();
     }
   };
 };
 
-export const lexionImageResizeStyles = `.${lexionImageResizeClassNames.preview}{width:var(${previewWidthProperty})!important}.${lexionImageResizeClassNames.overlay}{z-index:30;outline:2px solid #2563eb}.${lexionImageResizeClassNames.handle}{position:absolute;width:10px;height:10px;background:#ffffff;border:2px solid #2563eb;touch-action:none}.${lexionImageResizeClassNames.handle}--top-left{top:-6px;left:-6px;cursor:nwse-resize}.${lexionImageResizeClassNames.handle}--top-right{top:-6px;right:-6px;cursor:nesw-resize}.${lexionImageResizeClassNames.handle}--bottom-left{bottom:-6px;left:-6px;cursor:nesw-resize}.${lexionImageResizeClassNames.handle}--bottom-right{bottom:-6px;right:-6px;cursor:nwse-resize}`;
+export const lexionImageResizeStyles = `.${lexionImageResizeClassNames.preview}{width:var(${previewWidthProperty})!important}.ProseMirror figure.image_resized img{width:100%}.${lexionImageResizeClassNames.overlay}{z-index:30;outline:2px solid #2563eb}.${lexionImageResizeClassNames.handle}{position:absolute;width:10px;height:10px;background:#ffffff;border:2px solid #2563eb;touch-action:none}.${lexionImageResizeClassNames.handle}--top-left{top:-6px;left:-6px;cursor:nwse-resize}.${lexionImageResizeClassNames.handle}--top-right{top:-6px;right:-6px;cursor:nesw-resize}.${lexionImageResizeClassNames.handle}--bottom-left{bottom:-6px;left:-6px;cursor:nesw-resize}.${lexionImageResizeClassNames.handle}--bottom-right{bottom:-6px;right:-6px;cursor:nwse-resize}`;

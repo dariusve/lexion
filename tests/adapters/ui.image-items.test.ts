@@ -9,7 +9,9 @@ import {
   createImageToolbarItems,
   createLexionToolbar,
   imageMenuShouldShow,
+  injectLexionToolbarStyles,
   lexionImageResizeClassNames,
+  lexionImageResizeStyles,
   lexionToolbarAppearance,
   type LexionToolbar
 } from "@lexion-rte/ui";
@@ -19,6 +21,7 @@ const cleanups: (() => void)[] = [];
 afterEach(() => {
   cleanups.splice(0).forEach((cleanup) => cleanup());
   document.body.innerHTML = "";
+  document.head.innerHTML = "";
   vi.restoreAllMocks();
 });
 
@@ -202,6 +205,45 @@ describe("ImageResize", () => {
     expect(getSelectedImage(editor.state)?.figure?.["width"]).toBeNull();
     document.dispatchEvent(new MouseEvent("pointerup", { clientX: 320 }));
     expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("75%");
+  });
+
+  test("adds its styles when the toolbar styles are injected after the editor mounts", () => {
+    const { editor } = setup('<figure class="image"><img src="/a.png"></figure>', true);
+    injectLexionToolbarStyles();
+    const resizeStyles = (): HTMLElement | null =>
+      document.getElementById("lexion-toolbar-ui-styles-image-resize");
+    expect(resizeStyles()).toBeNull();
+    selectNode(editor, "image_figure");
+    expect(resizeStyles()?.textContent).toBe(lexionImageResizeStyles);
+  });
+
+  test("a drag starts from the image width when the image is narrower than its figure", () => {
+    const { editor, web } = setup('<figure class="image"><img src="/a.png"></figure>', true);
+    // A 100px image in a 400px figure and editor.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement
+    ) {
+      const width = this.tagName === "IMG" ? 100 : 400;
+      return {
+        top: 0,
+        left: 0,
+        width,
+        height: 100,
+        right: width,
+        bottom: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({})
+      };
+    });
+    vi.spyOn(web.editor.view?.dom as HTMLElement, "clientWidth", "get").mockReturnValue(400);
+    selectNode(editor, "image_figure");
+    const handle = overlay()?.querySelector<HTMLElement>('[data-corner="bottom-right"]');
+    if (!handle) throw new Error("Missing handle");
+    handle.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 100, button: 0 }));
+    document.dispatchEvent(new MouseEvent("pointermove", { clientX: 200 }));
+    document.dispatchEvent(new MouseEvent("pointerup", { clientX: 200 }));
+    expect(getSelectedImage(editor.state)?.figure?.["width"]).toBe("50%");
   });
 
   test("a left handle shrinks when dragged right, never past the editor width", () => {
