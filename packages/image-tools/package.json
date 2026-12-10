@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/image-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Safe base64 images for the Lexion editor: type sniffing, data URLs, size limits, downscaling, a base64 uploader and RTF image extraction.",
   "private": false,
   "type": "module",
