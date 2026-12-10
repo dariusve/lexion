@@ -71,7 +71,7 @@ toHTML(editor); // "<h1>Title</h1>"
 ```
 
 - **JSON → HTML** (`@lexion-rte/tools`): `renderHTML(node | fragment)` renders from the schema's `toDOM` specs into a string, with the same output as ProseMirror's `DOMSerializer` (text and attributes escaped). `generateHTML(json, extensions | schema)` wraps it. `toHTML(editor)` uses it automatically when there is no `document`, so it works in Node, workers and edge runtimes.
-- **HTML → JSON** (`@lexion-rte/tools/server`): `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)` and `setHTML(editor, html)` parse with ProseMirror's `DOMParser` on a [linkedom](https://github.com/WebReflection/linkedom) document: no layout, no script execution, no network. The schema decides what is kept (with the starter kit: no `<script>`, no `javascript:` links). `createServerDocument()` returns such a document to pass as `{ document }` to `fromHTML` / `toHTML`. It is a separate entry point so browser bundles do not include linkedom.
+- **HTML → JSON** (`@lexion-rte/tools/server`): `generateJSON(html, extensions | schema)`, `parseHTML(schema, html)` and `setHTML(editor, html)` parse with ProseMirror's `DOMParser` on a [linkedom](https://github.com/WebReflection/linkedom) document: no layout, no script execution, no network. The schema decides what is kept (with the starter kit: no `<script>`, no `javascript:` links). `createServerDocument()` returns such a document to pass as `{ document }` to `fromHTML` / `toHTML`. `linkedom` is an optional peer dependency (`pnpm add linkedom`), so browser-only installs do not pull it in.
 - A `toDOM` that returns real DOM nodes (instead of an array spec) is rendered from its `outerHTML` when available; one with a separate `contentDOM` cannot be rendered statically and throws.
 
 ## Editor HTML Converters
@@ -93,7 +93,7 @@ save(editor.getHTML());
 
 ## Markdown
 
-`@lexion-rte/tools/markdown` converts between the editor document and Markdown: CommonMark plus GFM tables, task lists and `~~strike~~`. It is a separate entry point, so `toHTML` users do not load `markdown-it`.
+`@lexion-rte/tools/markdown` converts between the editor document and Markdown: CommonMark plus GFM tables, task lists and `~~strike~~`. `markdown-it` and `prosemirror-markdown` are optional peer dependencies (`pnpm add markdown-it prosemirror-markdown`), so HTML-only installs do not pull them in.
 
 ```ts
 import { fromMarkdown, toMarkdown } from "@lexion-rte/tools/markdown";

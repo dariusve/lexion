@@ -80,6 +80,7 @@ describe("@lexion-rte/vue", () => {
 
   test("preserves history when controlled state echoes editor commands", async () => {
     const container = document.createElement("div");
+    const editor = new LexionEditor({ extensions: [starterKitExtension] });
     let editorRef = null as LexionEditor | null;
     const model = ref<JSONDocument>(createDoc("first"));
 
@@ -88,12 +89,13 @@ describe("@lexion-rte/vue", () => {
         setup() {
           return () =>
             h(LexionEditorView, {
+              editor,
               modelValue: model.value,
               "onUpdate:modelValue": (nextValue: JSONDocument) => {
                 model.value = nextValue;
               },
-              onReady: (editor: LexionEditor) => {
-                editorRef = editor;
+              onReady: (readyEditor: LexionEditor) => {
+                editorRef = readyEditor;
               }
             });
         }
@@ -120,6 +122,7 @@ describe("@lexion-rte/vue", () => {
     });
 
     app.unmount();
+    editor.destroy();
   });
 
   test("reflects external editor changes and emits only for doc changes", async () => {

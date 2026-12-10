@@ -422,6 +422,8 @@ export interface LexionEditor {
   setHTMLConverter: (converter: LexionHTMLConverter | null) => void;
   getStatusBarItems: () => readonly LexionStatusBarItem[];
   setJSON: (document: JSONDocument) => void;
+  /** Replaces the document directly with a parsed ProseMirror node of this editor's schema. */
+  setDocument: (document: DocNode) => void;
   dispatchTransaction: (transaction: Transaction) => void;
   execute: <C extends string>(command: C, ...args: LexionCommandArgs<C>) => boolean;
   /**

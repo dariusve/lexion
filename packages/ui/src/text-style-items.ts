@@ -390,38 +390,4 @@ export const createBlockFormatToolbarItem = (
   };
 };
 
-export const lexionColorPickerStyles = `
-.${lexionColorPickerClassNames.picker} {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.${lexionColorPickerClassNames.grid} {
-  display: grid;
-  gap: 4px;
-}
-
-.${lexionColorPickerClassNames.swatch} {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid rgba(15, 23, 42, 0.25);
-  cursor: pointer;
-}
-
-.${lexionColorPickerClassNames.swatchSelected} {
-  outline: 2px solid #1d4ed8;
-  outline-offset: 1px;
-}
-
-.${lexionColorPickerClassNames.swatch}:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-}
-
-.${lexionColorPickerClassNames.picker} .${lexionFormClassNames.form} {
-  border-top: 1px solid #e2e8f0;
-  padding-top: 8px;
-}
-`;
+export const lexionColorPickerStyles = `.${lexionColorPickerClassNames.picker}{display:flex;flex-direction:column;gap:8px}.${lexionColorPickerClassNames.grid}{display:grid;gap:4px}.${lexionColorPickerClassNames.swatch}{width:24px;height:24px;padding:0;border:1px solid rgba(15,23,42,0.25);cursor:pointer}.${lexionColorPickerClassNames.swatchSelected}{outline:2px solid #1d4ed8;outline-offset:1px}.${lexionColorPickerClassNames.swatch}:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.${lexionColorPickerClassNames.picker}.${lexionFormClassNames.form}{border-top:1px solid #e2e8f0;padding-top:8px}`;

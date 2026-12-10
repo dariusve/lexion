@@ -35,6 +35,17 @@ The toolbar supports:
 pnpm add @lexion-rte/ui remixicon
 ```
 
+### Subpath Exports
+
+To avoid pulling in unused UI modules, import primitives from their dedicated subpaths:
+
+- `@lexion-rte/ui/toolbar` (`LexionToolbar`, `createLexionToolbar`)
+- `@lexion-rte/ui/drag-handle` (`DragHandle`, `blockAtCoords`, `injectLexionDragHandleStyles`)
+- `@lexion-rte/ui/floating-menus` (`BubbleMenu`, `FloatingMenu`)
+- `@lexion-rte/ui/suggestion-menu` (`createSuggestionMenu`, `createEmojiMenu`)
+- `@lexion-rte/ui/table-of-contents` (`createTableOfContents`)
+- `@lexion-rte/ui/svg-icons` (`lexionToolbarSvgIcons`, inline SVG paths without `remixicon`)
+
 ## Example 1: Minimal Toolbar
 
 ```ts

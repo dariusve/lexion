@@ -1,5 +1,4 @@
 import {
-  type JSONDocument,
   type LexionEditor,
   type LexionHTMLConverter,
   type LexionHTMLParseOptions
@@ -82,8 +81,18 @@ const createInertDocument = (context?: ToolsDOMContext): Document => {
 const createInertContainer = (context?: ToolsDOMContext): HTMLElement =>
   createInertDocument(context).createElement("div");
 
+const domParsers = new WeakMap<Schema, SchemaDOMParser>();
+const getDOMParser = (schema: Schema): SchemaDOMParser => {
+  let parser = domParsers.get(schema);
+  if (!parser) {
+    parser = SchemaDOMParser.fromSchema(schema);
+    domParsers.set(schema, parser);
+  }
+  return parser;
+};
+
 const setEditorDocument = (editor: LexionEditor, documentNode: DocNode): void => {
-  editor.setJSON(documentNode.toJSON() as JSONDocument);
+  editor.setDocument(documentNode);
 };
 
 /** Writes `doc` as HTML, following the schema's `lexionHTML` output hints. */
@@ -103,7 +112,7 @@ const serializeHTML = (doc: DocNode, schema: Schema, context?: ToolsDOMContext):
 const parseHTMLDocument = (html: string, schema: Schema, options?: FromHTMLOptions): DocNode => {
   const container = createInertContainer(options);
   container.innerHTML = html;
-  const parsedDocument = SchemaDOMParser.fromSchema(schema).parse(container);
+  const parsedDocument = getDOMParser(schema).parse(container);
   if (options?.onContentLoss) {
     const report = findContentLoss(container, parsedDocument, container.ownerDocument);
     if (report.lost) {

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
-import type { JSONDocument, LexionEditor } from "@lexion-rte/core";
-import { starterKitCommandNames } from "@lexion-rte/starter-kit";
+import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
+import { starterKitCommandNames, starterKitExtension } from "@lexion-rte/starter-kit";
 import { createLexionSolidAdapter } from "@lexion-rte/solid";
 import { createLexionVue2Adapter } from "@lexion-rte/vue2";
 import { LexionAstroAdapter, mountLexionAstroEditor } from "@lexion-rte/astro";
@@ -18,7 +18,8 @@ interface ClassAdapter {
 }
 
 type AdapterFactory = (options: {
-  defaultValue: JSONDocument;
+  editor?: LexionEditor;
+  defaultValue?: JSONDocument;
   onChange: (value: JSONDocument) => void;
   ariaLabel: string;
 }) => ClassAdapter;
@@ -33,7 +34,11 @@ describe.each(adapters)("%s", (_name, create) => {
   test("mounts, syncs value, emits changes and destroys", () => {
     const container = document.createElement("div");
     const onChange = vi.fn();
-    const adapter = create({ defaultValue: createDoc("hello"), onChange, ariaLabel: "Body" });
+    const editor = new LexionEditor({
+      extensions: [starterKitExtension],
+      doc: createDoc("hello")
+    });
+    const adapter = create({ editor, onChange, ariaLabel: "Body" });
 
     expect(adapter.editor).toBeNull();
     adapter.mount(container);
@@ -57,6 +62,7 @@ describe.each(adapters)("%s", (_name, create) => {
     expect(onChange).toHaveBeenCalledTimes(1);
 
     adapter.destroy();
+    editor.destroy();
     expect(container.querySelector(".ProseMirror")).toBeNull();
     expect(container.querySelector(".lexion-editor-status-bar")).toBeNull();
     expect(adapter.editor).toBeNull();

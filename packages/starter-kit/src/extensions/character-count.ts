@@ -29,20 +29,49 @@ export interface CharacterCountStorage {
 
 type HookEditor = PluginLifecycleContext["editor"];
 
-const defaultWordCounter = (text: string): number =>
-  text.split(/\s+/).filter((word) => word.length > 0).length;
+const wordRe = /\S+/g;
+const defaultWordCounter = (text: string): number => {
+  let count = 0;
+  wordRe.lastIndex = 0;
+  while (wordRe.exec(text) !== null) count += 1;
+  return count;
+};
 
 // Leaf nodes (images, mentions…) count as one character; blocks are separated for word counts.
 const textOf = (node: DocNode): string => node.textBetween(0, node.content.size, " ", " ");
+
+interface CachedCounts {
+  doc: DocNode;
+  c?: number;
+  w?: number;
+  s?: readonly LexionStatusBarItem[];
+}
+
+const countCaches = new WeakMap<CharacterCountOptions, CachedCounts>();
+
+const cached = (options: CharacterCountOptions, doc: DocNode): CachedCounts => {
+  let entry = countCaches.get(options);
+  if (entry?.doc !== doc) countCaches.set(options, (entry = { doc }));
+  return entry;
+};
 
 const countCharacters = (
   node: DocNode,
   mode: CharacterCountMode,
   options: CharacterCountOptions
-): number =>
-  mode === "nodeSize"
-    ? node.nodeSize
-    : options.textCounter(node.textBetween(0, node.content.size, undefined, " "));
+): number => {
+  if (mode === "nodeSize") return node.nodeSize;
+  const entry = mode === options.mode ? cached(options, node) : null;
+  if (entry?.c !== undefined) return entry.c;
+  const count = options.textCounter(node.textBetween(0, node.content.size, undefined, " "));
+  if (entry) entry.c = count;
+  return count;
+};
+
+const countWords = (node: DocNode, options: CharacterCountOptions): number => {
+  const entry = cached(options, node);
+  return (entry.w ??= options.wordCounter(textOf(node)));
+};
 
 // Storage objects are per editor; their editor is known once the editor is created.
 const storageEditors = new WeakMap<object, HookEditor>();
@@ -73,7 +102,7 @@ export const CharacterCount = Extension.create<CharacterCountOptions, CharacterC
       },
       words: ({ node } = {}) => {
         const doc = node ?? storageEditors.get(storage)?.state.doc;
-        return doc ? options.wordCounter(textOf(doc)) : 0;
+        return doc ? countWords(doc, options) : 0;
       }
     };
     return storage;
@@ -101,19 +130,19 @@ export const CharacterCount = Extension.create<CharacterCountOptions, CharacterC
     ];
   },
   addStatusBarItems: ({ options, doc }): readonly LexionStatusBarItem[] => {
-    if (!options.statusBar) {
-      return [];
-    }
+    if (!options.statusBar) return [];
+    const entry = cached(options, doc);
+    if (entry.s !== undefined) return entry.s;
     const characters = countCharacters(doc, options.mode, options);
-    const words = options.wordCounter(textOf(doc));
+    const words = countWords(doc, options);
     const limit = options.limit === null ? "" : ` / ${options.limit}`;
-    return [
+    return (entry.s = [
       {
         key: "character-count",
         align: "end",
         className: "lexion-character-count",
         text: `${characters}${limit} characters · ${words} ${words === 1 ? "word" : "words"}`
       }
-    ];
+    ]);
   }
 });

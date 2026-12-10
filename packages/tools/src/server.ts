@@ -27,6 +27,16 @@ export const createServerDocument = (): Document =>
   parseWithLinkedom("<!doctype html><html><head></head><body></body></html>")
     .document as unknown as Document;
 
+const domParsers = new WeakMap<Schema, SchemaDOMParser>();
+const getDOMParser = (schema: Schema): SchemaDOMParser => {
+  let parser = domParsers.get(schema);
+  if (!parser) {
+    parser = SchemaDOMParser.fromSchema(schema);
+    domParsers.set(schema, parser);
+  }
+  return parser;
+};
+
 /**
  * Parses HTML into a document of `schema` without a browser. Markup is only parsed, never
  * executed: scripts and event handlers do nothing, and the schema decides what is kept.
@@ -34,7 +44,7 @@ export const createServerDocument = (): Document =>
 export const parseHTML = (schema: Schema, html: string, options?: ServerParseOptions): DocNode => {
   const document = createServerDocument();
   document.body.innerHTML = html;
-  const doc = SchemaDOMParser.fromSchema(schema).parse(document.body);
+  const doc = getDOMParser(schema).parse(document.body);
   if (options?.onContentLoss) {
     const report = findContentLoss(document.body, doc, document);
     if (report.lost) {
@@ -54,7 +64,7 @@ export const checkHTML = (
 ): ContentLossReport => {
   const document = createServerDocument();
   document.body.innerHTML = html;
-  const doc = SchemaDOMParser.fromSchema(schemaFrom(source)).parse(document.body);
+  const doc = getDOMParser(schemaFrom(source)).parse(document.body);
   return findContentLoss(document.body, doc, document);
 };
 
@@ -67,7 +77,7 @@ export const generateJSON = (
 
 /** Replaces the editor's document with parsed HTML, on the server. */
 export const setHTML = (editor: LexionEditor, html: string, options?: ServerParseOptions): void => {
-  editor.setJSON(parseHTML(editor.schema, html, options).toJSON() as JSONDocument);
+  editor.setDocument(parseHTML(editor.schema, html, options));
 };
 
 /**

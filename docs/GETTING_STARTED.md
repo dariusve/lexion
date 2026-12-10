@@ -12,7 +12,7 @@ Install the core, the starter kit and the adapter for your framework (here React
 pnpm add @lexion-rte/core @lexion-rte/starter-kit @lexion-rte/react
 ```
 
-The quickest start is an adapter on its own: without an `editor` prop it creates an editor with the starter kit.
+The quickest start is an adapter on its own: without an `editor` prop it creates a minimal core editor (`doc`, `paragraph`, `text`, `hard_break`).
 
 ```tsx
 import { useState } from "react";
@@ -27,7 +27,7 @@ export const Editor = () => {
 };
 ```
 
-To choose extensions, run commands from your own buttons or share one editor between a toolbar and a view, create the `LexionEditor` yourself and pass it to the adapter:
+For rich-text editing (`StarterKit`, `Placeholder`, tables…), running commands from your own buttons, or sharing one editor between a toolbar and a view, create the `LexionEditor` yourself and pass it to the adapter:
 
 ```tsx
 import { useEffect, useState } from "react";

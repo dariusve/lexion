@@ -65,7 +65,13 @@ describe("LexionViewController", () => {
   test("normalization (trailing paragraph) never reaches onChange", () => {
     const element = document.createElement("div");
     const onChange = vi.fn();
-    const controller = new LexionViewController({ element, value: headingOnlyDoc(), onChange });
+    const editor = new LexionEditor({ extensions: [starterKitExtension] });
+    const controller = new LexionViewController({
+      element,
+      editor,
+      value: headingOnlyDoc(),
+      onChange
+    });
 
     expect(controller.editor.doc.lastChild?.type.name).toBe("paragraph");
     controller.setValue(createDoc("next"));
@@ -74,12 +80,13 @@ describe("LexionViewController", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(undoDepth(controller.editor.state)).toBe(0);
     controller.destroy();
+    editor.destroy();
   });
 
   test("re-sending an equal controlled value that the editor normalized keeps history", () => {
     const element = document.createElement("div");
-    const controller = new LexionViewController({ element, value: headingOnlyDoc() });
-    const editor = controller.editor;
+    const editor = new LexionEditor({ extensions: [starterKitExtension] });
+    const controller = new LexionViewController({ element, editor, value: headingOnlyDoc() });
     editor.dispatchTransaction(editor.state.tr.setSelection(TextSelection.create(editor.doc, 3)));
     editor.dispatchTransaction(editor.state.tr.insertText("!"));
     expect(undoDepth(editor.state)).toBe(1);
@@ -88,12 +95,13 @@ describe("LexionViewController", () => {
     controller.setValue(editor.getJSON());
     expect(undoDepth(editor.state)).toBe(1);
     controller.destroy();
+    editor.destroy();
   });
 
   test("re-sending the original value after the user edited resets the document", () => {
     const element = document.createElement("div");
-    const controller = new LexionViewController({ element, value: headingOnlyDoc() });
-    const editor = controller.editor;
+    const editor = new LexionEditor({ extensions: [starterKitExtension] });
+    const controller = new LexionViewController({ element, editor, value: headingOnlyDoc() });
     const stateAfterInit = editor.state;
 
     // Equal (normalized) value while nothing changed: no-op.
@@ -104,16 +112,22 @@ describe("LexionViewController", () => {
     controller.setValue(headingOnlyDoc());
     expect(editor.doc.firstChild?.textContent).toBe("Title");
     controller.destroy();
+    editor.destroy();
   });
 
   test("exposes can() on the controller and the web editor", () => {
     const element = document.createElement("div");
-    const webEditor = createLexionWebEditor({ element, defaultValue: createDoc("hello") });
+    const editor = new LexionEditor({
+      extensions: [starterKitExtension],
+      doc: createDoc("hello")
+    });
+    const webEditor = createLexionWebEditor({ element, editor });
 
     expect(webEditor.can(cmd.undo)).toBe(false);
     expect(webEditor.can(cmd.toggleHeading, 2)).toBe(true);
     expect(webEditor.can("unknownCommand")).toBe(false);
     webEditor.destroy();
+    editor.destroy();
     expect(() => webEditor.can(cmd.undo)).toThrow(/destroyed/);
   });
 

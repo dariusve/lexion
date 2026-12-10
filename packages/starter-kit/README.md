@@ -27,6 +27,20 @@ Use this package when you want the baseline Lexion editing experience without ad
 pnpm add @lexion-rte/starter-kit @lexion-rte/core
 ```
 
+### Subpath Exports
+
+For smaller bundles when importing individual opt-in extensions, you can import directly from subpaths:
+
+- `@lexion-rte/starter-kit/table`
+- `@lexion-rte/starter-kit/find-replace`
+- `@lexion-rte/starter-kit/code-highlight`
+- `@lexion-rte/starter-kit/html-support`
+- `@lexion-rte/starter-kit/text-formatting`
+- `@lexion-rte/starter-kit/special-characters`
+- `@lexion-rte/starter-kit/emoji`
+- `@lexion-rte/starter-kit/mathematics`
+- `@lexion-rte/starter-kit/media`
+
 ## What It Includes
 
 The starter kit provides:

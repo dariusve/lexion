@@ -51,7 +51,7 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `getStatusBarItems()` on the editor, `LexionStatusBarItem` type
 - `resolveBrandingStatusItem(branding)`: the branding item for a `branding` option value, or `null` when hidden.
 - `lexionBrandingStatusItem`, `LEXION_BRANDING_CLASS_NAME`
-- **Deprecated** (moved to `@lexion-rte/web`, kept for at least one minor version): `lexionStatusBarStyles`, `lexionStatusBarAppearance`, `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName`, and the `LexionStatusBarAppearance` / `LexionStatusBarGroups` types.
+- Status bar rendering helpers (`lexionStatusBarStyles`, `lexionStatusBarAppearance`, `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName`) live exclusively in `@lexion-rte/web`.
 
 ### `LexionEditorOptions`
 - `schema?: Schema`: base schema; extension `nodes` / `marks` are added to it (default: the core schema)
@@ -68,6 +68,7 @@ Core is headless: it only collects status bar items. Rendering helpers live in `
 - `state`
 - `doc`
 - `getJSON()`
+- `setJSON(document)` / `setDocument(docNode)`
 - `getStatusBarItems()`
 - `setJSON(document)`
 - `getHTML()`: the document as HTML, written by the HTML converter. Throws when the editor has none.
@@ -321,11 +322,14 @@ const webEditor = createLexionWebEditor({
 The view subscribes to the editor, so commands run through `execute()` (or directly on a shared `LexionEditor`) update it and fire `onChange`.
 
 ```ts
-import { starterKitCommandNames } from "@lexion-rte/starter-kit";
+import { LexionEditor } from "@lexion-rte/core";
+import { StarterKit, starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
+const editor = new LexionEditor({ extensions: [StarterKit] });
 const webEditor = createLexionWebEditor({
   element: document.getElementById("editor")!,
+  editor,
   value: initialDoc
 });
 
@@ -343,8 +347,6 @@ webEditor.execute(starterKitCommandNames.toggleItalic);
 - `splitStatusBarItems(items)`: groups items into `start` / `end` for rendering (by `align`, default `start`).
 - `getStatusBarGroupClassName(align)` / `getStatusBarItemClassName(item)`: class names used by the adapters.
 - `lexionStatusBarAppearance`: the status bar class names.
-
-These moved here from `@lexion-rte/core`, which still re-exports deprecated copies.
 
 ### Example: Custom Adapter with `LexionViewController`
 ```ts
@@ -377,6 +379,7 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createEmojiMenu(options?)`: `createSuggestionMenu` for `Emoji` (emoji and main shortcode per item)
 - `DragHandle`, `blockAtCoords`, `injectLexionDragHandleStyles`, `lexionDragHandleStyles`, `lexionDragHandleClassName`
 - `createToolbarSeparatorItem(id, state?)`
+- **Subpath exports** (smaller bundles when importing individual UI primitives): `@lexion-rte/ui/toolbar`, `@lexion-rte/ui/drag-handle`, `@lexion-rte/ui/floating-menus`, `@lexion-rte/ui/suggestion-menu`, `@lexion-rte/ui/table-of-contents`, `@lexion-rte/ui/svg-icons`
 - `lexionToolbarIcons`
 - `LexionPopover`, `createPopover(options)`, `lexionPopoverStyles`, `lexionPopoverClassName`: accessible popover (`role="dialog"`) anchored to an element
 - From `@lexion-rte/ui/svg-icons`: `lexionToolbarSvgIcons` (inline SVG paths for every built-in icon, for the `svgIcons` option)

@@ -5,6 +5,7 @@ import {
   createButtonElement,
   createDropdownElement,
   createSeparatorElement,
+  patchItemElement,
   type ToolbarRenderOptions
 } from "./dom.js";
 import {
@@ -67,6 +68,7 @@ export class LexionToolbar {
   private readOnly: boolean;
   private readonly renderOptions: ToolbarRenderOptions;
   private openPopover: OpenPopover | null = null;
+  private readonly renderedElements = new Map<string, HTMLElement>();
 
   public constructor(options: LexionToolbarOptions) {
     this.hostElement = options.element;
@@ -168,7 +170,7 @@ export class LexionToolbar {
   public refresh(): void {
     this.assertNotDestroyed();
     if (this.computeAutoState()) {
-      this.renderItems();
+      this.patchRenderedItems();
     }
   }
 
@@ -233,43 +235,11 @@ export class LexionToolbar {
       nextItem.iconClass = sanitizeIconClass(update.iconClass);
     }
 
-    if (hasOwn(update, "label")) {
-      if (update.label === null) {
-        delete nextItem.label;
-      } else if (update.label !== undefined) {
-        nextItem.label = update.label;
-      }
-    }
-
-    if (hasOwn(update, "title")) {
-      if (update.title === null) {
-        delete nextItem.title;
-      } else if (update.title !== undefined) {
-        nextItem.title = update.title;
-      }
-    }
-
-    if (hasOwn(update, "command")) {
-      if (update.command === null) {
-        delete nextItem.command;
-      } else if (update.command !== undefined) {
-        nextItem.command = update.command;
-      }
-    }
-
     if (hasOwn(update, "args")) {
       if (update.args === null) {
         delete nextItem.args;
       } else if (update.args !== undefined) {
         nextItem.args = [...update.args];
-      }
-    }
-
-    if (hasOwn(update, "onClick")) {
-      if (update.onClick === null) {
-        delete nextItem.onClick;
-      } else if (update.onClick !== undefined) {
-        nextItem.onClick = update.onClick;
       }
     }
 
@@ -289,15 +259,12 @@ export class LexionToolbar {
       nextItem.state = normalizeState(update.state);
     }
 
-    if (hasOwn(update, "active")) {
-      if (update.active === null) {
-        delete nextItem.active;
-      } else if (update.active !== undefined) {
-        nextItem.active = update.active;
-      }
-    }
-
     for (const key of [
+      "label",
+      "title",
+      "command",
+      "onClick",
+      "active",
       "popover",
       "enabledWhenReadOnly",
       "showActiveLabel",
@@ -431,6 +398,7 @@ export class LexionToolbar {
     this.destroyPopover();
     this.disconnectEditor();
     this.toolbarElement.remove();
+    this.renderedElements.clear();
     this.items = [];
     this.editorInstance = null;
     this.openDropdownId = null;
@@ -453,7 +421,7 @@ export class LexionToolbar {
         }
         this.manualActive.clear();
         if (this.computeAutoState()) {
-          this.renderItems();
+          this.patchRenderedItems();
         }
       });
     }
@@ -636,35 +604,71 @@ export class LexionToolbar {
     );
   }
 
-  private renderItems(): void {
-    this.computeAutoState();
-    const focusedId = this.getFocusedItemId();
-    clearElement(this.toolbarElement);
+  private syncOpenPopover(): boolean {
+    const open = this.openPopover;
+    if (!open) {
+      return true;
+    }
+    const owner = this.items.find((entry) => entry.id === open.itemId);
+    if (!owner || owner.popover === undefined || this.toRenderedItem(owner).state !== "enabled") {
+      open.popover.close({ returnFocus: false });
+      return false;
+    }
+    open.popover.syncAnchor();
+    return true;
+  }
+
+  private patchRenderedItems(): void {
+    if (this.renderedElements.size !== this.items.length) {
+      this.renderItems(false);
+      return;
+    }
     const documentNode = this.toolbarElement.ownerDocument;
     for (const configuredItem of this.items) {
-      const item = this.toRenderedItem(configuredItem);
-      if (item.separator === true) {
-        this.toolbarElement.appendChild(createSeparatorElement(documentNode, item));
-      } else if (item.items !== undefined) {
-        this.toolbarElement.appendChild(
-          createDropdownElement(documentNode, item, this.renderOptions)
-        );
-      } else {
-        this.toolbarElement.appendChild(
-          createButtonElement(documentNode, item, this.renderOptions)
-        );
-      }
-    }
-    this.closeDropdownMenus();
-    const open = this.openPopover;
-    if (open) {
-      const owner = this.items.find((entry) => entry.id === open.itemId);
-      if (!owner || owner.popover === undefined || this.toRenderedItem(owner).state !== "enabled") {
-        // The item went away or can no longer be used: close its popover.
-        open.popover.close({ returnFocus: false });
+      const element = this.renderedElements.get(configuredItem.id);
+      if (!element) {
+        this.renderItems(false);
         return;
       }
-      open.popover.syncAnchor();
+      patchItemElement(
+        documentNode,
+        element,
+        this.toRenderedItem(configuredItem),
+        this.renderOptions
+      );
+    }
+    if (this.openDropdownId !== null) {
+      this.closeDropdownMenus();
+    }
+    if (this.syncOpenPopover()) {
+      this.updateRovingTabIndex(this.getFocusedItemId());
+    }
+  }
+
+  private renderItems(recompute = true): void {
+    if (recompute) {
+      this.computeAutoState();
+    }
+    const focusedId = this.getFocusedItemId();
+    clearElement(this.toolbarElement);
+    this.renderedElements.clear();
+    const documentNode = this.toolbarElement.ownerDocument;
+    const fragment = documentNode.createDocumentFragment();
+    for (const configuredItem of this.items) {
+      const item = this.toRenderedItem(configuredItem);
+      const element =
+        item.separator === true
+          ? createSeparatorElement(documentNode, item)
+          : item.items !== undefined
+            ? createDropdownElement(documentNode, item, this.renderOptions)
+            : createButtonElement(documentNode, item, this.renderOptions);
+      this.renderedElements.set(item.id, element);
+      fragment.appendChild(element);
+    }
+    this.toolbarElement.appendChild(fragment);
+    this.closeDropdownMenus();
+    if (!this.syncOpenPopover()) {
+      return;
     }
     this.updateRovingTabIndex(focusedId);
     if (focusedId !== null) {

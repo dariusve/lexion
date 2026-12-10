@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { TextSelection } from "prosemirror-state";
 
-import type { JSONDocument } from "@lexion-rte/core";
-import { starterKitCommandNames } from "@lexion-rte/starter-kit";
+import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
+import { starterKitCommandNames, starterKitExtension } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
 const createDoc = (text: string): JSONDocument => ({
@@ -54,12 +54,14 @@ describe("@lexion-rte/web", () => {
 
   test("preserves history when syncing the current document back in", () => {
     const container = document.createElement("div");
+    const editor = new LexionEditor({
+      extensions: [starterKitExtension],
+      doc: createDoc("hello")
+    });
     const webEditor = createLexionWebEditor({
       element: container,
-      defaultValue: createDoc("hello")
+      editor
     });
-
-    const editor = webEditor.editor;
 
     expect(editor.execute(starterKitCommandNames.toggleHeading, 2)).toBe(true);
     webEditor.setValue(editor.getJSON());
@@ -77,6 +79,7 @@ describe("@lexion-rte/web", () => {
     });
 
     webEditor.destroy();
+    editor.destroy();
   });
 
   test("can skip base style injection when injectStyles is false", () => {
@@ -97,12 +100,15 @@ describe("@lexion-rte/web", () => {
   test("emits onChange only for document changes", () => {
     const container = document.createElement("div");
     const onChange = vi.fn();
+    const editor = new LexionEditor({
+      extensions: [starterKitExtension],
+      doc: createDoc("hello")
+    });
     const webEditor = createLexionWebEditor({
       element: container,
-      defaultValue: createDoc("hello"),
+      editor,
       onChange
     });
-    const editor = webEditor.editor;
 
     // Selection-only transaction
     editor.dispatchTransaction(
@@ -128,14 +134,19 @@ describe("@lexion-rte/web", () => {
     expect(editor.execute(starterKitCommandNames.undo)).toBe(true);
 
     webEditor.destroy();
+    editor.destroy();
   });
 
   test("updates the view when the underlying editor changes directly", () => {
     const container = document.createElement("div");
     const onChange = vi.fn();
+    const editor = new LexionEditor({
+      extensions: [starterKitExtension],
+      doc: createDoc("hello")
+    });
     const webEditor = createLexionWebEditor({
       element: container,
-      defaultValue: createDoc("hello"),
+      editor,
       onChange
     });
 
@@ -148,6 +159,7 @@ describe("@lexion-rte/web", () => {
     expect(onChange).toHaveBeenCalledTimes(2);
 
     webEditor.destroy();
+    editor.destroy();
   });
 
   test("exposes textbox semantics and updates ARIA attributes", () => {

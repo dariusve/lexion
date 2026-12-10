@@ -56,12 +56,14 @@ describe("createHTMLConverter", () => {
 describe("@lexion-rte/web HTML converter", () => {
   test("a mounted editor gets a browser converter", () => {
     const element = document.createElement("div");
-    const web = createLexionWebEditor({ element });
+    const editor = new LexionEditor({ extensions: [StarterKit] });
+    const web = createLexionWebEditor({ element, editor });
     expect(web.editor.htmlConverter).not.toBeNull();
     web.editor.setContent("<p>Hello <strong>world</strong></p>");
     expect(web.editor.getHTML()).toBe("<p>Hello <strong>world</strong></p>");
     expect(element.querySelector(".ProseMirror strong")?.textContent).toBe("world");
     web.destroy();
+    editor.destroy();
   });
 
   test("a converter the app set is kept", () => {
@@ -76,10 +78,12 @@ describe("@lexion-rte/web HTML converter", () => {
   test("setContent(html) updates the view and fires onChange like setJSON", () => {
     const onChange = vi.fn();
     const element = document.createElement("div");
-    const web = createLexionWebEditor({ element, onChange });
+    const editor = new LexionEditor({ extensions: [StarterKit] });
+    const web = createLexionWebEditor({ element, editor, onChange });
     web.editor.setContent("<h1>Heading</h1>");
     expect(element.querySelector(".ProseMirror h1")?.textContent).toBe("Heading");
     expect(onChange).toHaveBeenCalledTimes(1);
     web.destroy();
+    editor.destroy();
   });
 });

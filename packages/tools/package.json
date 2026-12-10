@@ -4,6 +4,7 @@
   "description": "Document conversion tools for the Lexion editor platform.",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -49,17 +50,33 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "lint": "eslint src"
   },
   "dependencies": {
     "@lexion-rte/core": "workspace:^",
-    "linkedom": "~0.18.15",
-    "markdown-it": "^14.1.0",
-    "prosemirror-markdown": "~1.13.9",
     "prosemirror-model": "^1.22.3"
   },
+  "peerDependencies": {
+    "linkedom": ">=0.18.0",
+    "markdown-it": ">=14.0.0",
+    "prosemirror-markdown": ">=1.13.0"
+  },
+  "peerDependenciesMeta": {
+    "linkedom": {
+      "optional": true
+    },
+    "markdown-it": {
+      "optional": true
+    },
+    "prosemirror-markdown": {
+      "optional": true
+    }
+  },
   "devDependencies": {
-    "@types/markdown-it": "^14.1.2"
+    "@types/markdown-it": "^14.1.2",
+    "linkedom": "~0.18.15",
+    "markdown-it": "^14.1.0",
+    "prosemirror-markdown": "~1.13.9"
   }
 }

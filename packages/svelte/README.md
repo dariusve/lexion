@@ -64,4 +64,4 @@ pnpm add @lexion-rte/svelte svelte
 
 - The action returns `update()` and `destroy()` automatically handled by Svelte.
 - If the `editor` instance changes, the adapter recreates the web editor.
-- Without `editor`, an internal editor with the starter kit is created; pass your own `LexionEditor` to use other extensions. A passed editor is never destroyed by the action.
+- Without `editor`, a minimal core editor (`doc`, `paragraph`, `text`, `hard_break`) is created; pass your own `LexionEditor` with `StarterKit` or other extensions for rich-text editing. A passed editor is never destroyed by the action.

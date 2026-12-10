@@ -64,15 +64,25 @@ import type {
 const createCommandProxy = <T extends object>(
   forCommand: (name: string) => (...args: readonly unknown[]) => unknown,
   fixed: Readonly<Record<string, unknown>> = {}
-): T =>
-  new Proxy(fixed, {
+): T => {
+  const cache = new Map<string, (...args: readonly unknown[]) => unknown>();
+  return new Proxy(fixed, {
     get: (target, property) => {
       if (typeof property !== "string" || property === "then") {
         return undefined;
       }
-      return property in target ? target[property] : forCommand(property);
+      if (property in target) {
+        return target[property];
+      }
+      let fn = cache.get(property);
+      if (fn === undefined) {
+        fn = forCommand(property);
+        cache.set(property, fn);
+      }
+      return fn;
     }
   }) as T;
+};
 
 /** The `LexionExtension` hook called for each editor event. */
 const extensionEventHooks: Partial<
@@ -120,6 +130,10 @@ export class LexionEditor implements LexionEditorContract {
   private converter: LexionHTMLConverter | null;
   /** Content errors found during construction, emitted once handlers can be registered. */
   private pendingContentErrors: LexionContentErrorEvent[] | null = [];
+  /** Cached priority-sorted extensions with hooks per event; cleared when extensions change. */
+  private readonly eventHooksCache = new Map<LexionEditorEventName, readonly LexionExtension[]>();
+  private readonly commandsProxy: SingleCommands;
+  private readonly canProxy: CanCommands;
 
   public constructor(options: LexionEditorOptions = {}) {
     const optionsExtensions = options.extensions ?? options.plugins ?? [];
@@ -141,6 +155,17 @@ export class LexionEditor implements LexionEditorContract {
     this.onContentError = options.onContentError;
     this.beforePasteOption = options.beforePaste;
     this.converter = options.html ?? null;
+    this.commandsProxy = createCommandProxy<SingleCommands>(
+      (name) =>
+        (...args: readonly unknown[]) =>
+          this.execute(name, ...(args as LexionCommandArgs<string>))
+    );
+    this.canProxy = createCommandProxy<CanCommands>(
+      (name) =>
+        (...commandArgs: readonly unknown[]) =>
+          this.can(name, ...(commandArgs as LexionCommandArgs<string>)),
+      { chain: () => this.createChain(true) }
+    );
     this.pasteController = new PasteController({
       editor: this,
       state: () => this._state,
@@ -283,6 +308,14 @@ export class LexionEditor implements LexionEditorContract {
     this.replaceDocument(this.parseDocument(document));
   }
 
+  public setDocument(document: DocNode): void {
+    this.assertNotDestroyed();
+    if (document.type.schema !== this._schema) {
+      throw new Error("Document schema does not match editor schema");
+    }
+    this.replaceDocument(document);
+  }
+
   public dispatchTransaction(transaction: Transaction): void {
     this.assertNotDestroyed();
     const previousState = this._state;
@@ -356,12 +389,7 @@ export class LexionEditor implements LexionEditorContract {
   public can(command?: string, ...args: readonly unknown[]): boolean | CanCommands {
     this.assertNotDestroyed();
     if (command === undefined) {
-      return createCommandProxy<CanCommands>(
-        (name) =>
-          (...commandArgs: readonly unknown[]) =>
-            this.can(name, ...(commandArgs as LexionCommandArgs<string>)),
-        { chain: () => this.createChain(true) }
-      );
+      return this.canProxy;
     }
 
     const handler = this.commandMap.get(command);
@@ -380,11 +408,7 @@ export class LexionEditor implements LexionEditorContract {
 
   public get commands(): SingleCommands {
     this.assertNotDestroyed();
-    return createCommandProxy<SingleCommands>(
-      (name) =>
-        (...args: readonly unknown[]) =>
-          this.execute(name, ...(args as LexionCommandArgs<string>))
-    );
+    return this.commandsProxy;
   }
 
   public chain(): ChainedCommands {
@@ -505,6 +529,7 @@ export class LexionEditor implements LexionEditorContract {
     this.extensionCommandsByKey.clear();
     this.extensionPluginsByKey.clear();
     this.extensionsByKey.clear();
+    this.eventHooksCache.clear();
     this.descendantKeysByKey.clear();
     for (const key of Object.keys(this.extensionStorage)) {
       delete this.extensionStorage[key];
@@ -642,12 +667,22 @@ export class LexionEditor implements LexionEditorContract {
   private emit<E extends LexionEditorEventName>(event: E, payload: LexionEditorEvents[E]): void {
     const hookName = extensionEventHooks[event];
     if (hookName) {
-      for (const extension of sortExtensionsByPriority([...this.extensionsByKey.values()])) {
-        (extension[hookName] as ((payload: LexionEditorEvents[E]) => void) | undefined)?.(payload);
+      let extensions = this.eventHooksCache.get(event);
+      if (extensions === undefined) {
+        extensions = sortExtensionsByPriority(
+          [...this.extensionsByKey.values()].filter((ext) => ext[hookName] !== undefined)
+        );
+        this.eventHooksCache.set(event, extensions);
+      }
+      for (const extension of extensions) {
+        (extension[hookName] as (payload: LexionEditorEvents[E]) => void)(payload);
       }
     }
-    for (const handler of [...(this.eventHandlers.get(event) ?? [])]) {
-      (handler as LexionEditorEventHandler<E>)(payload);
+    const handlers = this.eventHandlers.get(event);
+    if (handlers && handlers.size > 0) {
+      for (const handler of [...handlers]) {
+        (handler as LexionEditorEventHandler<E>)(payload);
+      }
     }
   }
 
@@ -864,6 +899,7 @@ export class LexionEditor implements LexionEditorContract {
     }
 
     this.extensionsByKey.set(extension.key, extension);
+    this.eventHooksCache.clear();
     if (extension.extensions?.length) {
       this.descendantKeysByKey.set(
         extension.key,
@@ -889,6 +925,7 @@ export class LexionEditor implements LexionEditorContract {
     delete this.extensionStorage[key];
     this.descendantKeysByKey.delete(key);
     this.extensionsByKey.delete(key);
+    this.eventHooksCache.clear();
   }
 
   private createPluginLifecycleContext(): PluginLifecycleContext {

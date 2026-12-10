@@ -21,11 +21,7 @@ const getPriority = (extension: LexionExtension): number =>
  */
 export const sortExtensionsByPriority = <T extends LexionExtension>(
   extensions: readonly T[]
-): T[] =>
-  extensions
-    .map((extension, index) => ({ extension, index }))
-    .sort((a, b) => getPriority(b.extension) - getPriority(a.extension) || a.index - b.index)
-    .map(({ extension }) => extension);
+): T[] => [...extensions].sort((a, b) => getPriority(b) - getPriority(a));
 
 /**
  * Returns the extensions with their nested `extensions` expanded, depth first: each parent

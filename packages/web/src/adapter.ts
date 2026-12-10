@@ -64,10 +64,35 @@ const renderStatusBarGroup = (group: HTMLElement, items: readonly LexionStatusBa
   );
 };
 
+const sameStatusBarItems = (
+  previous: readonly LexionStatusBarItem[] | null,
+  next: readonly LexionStatusBarItem[]
+): boolean => {
+  if (!previous || previous.length !== next.length) {
+    return false;
+  }
+  for (let i = 0; i < previous.length; i += 1) {
+    const a = previous[i]!;
+    const b = next[i]!;
+    if (
+      a !== b &&
+      (a.key !== b.key ||
+        a.text !== b.text ||
+        a.align !== b.align ||
+        a.className !== b.className ||
+        a.style !== b.style)
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 export class LexionWebEditor {
   private readonly controller: LexionViewController;
   private readonly statusBarElement: HTMLDivElement;
   private readonly statusBarGroups: Readonly<Record<LexionStatusBarAlignment, HTMLDivElement>>;
+  private lastStatusBarItems: readonly LexionStatusBarItem[] | null = null;
   private accessibility: LexionAccessibilityOptions;
   private destroyed = false;
 
@@ -90,6 +115,10 @@ export class LexionWebEditor {
     this.controller = new LexionViewController({
       ...options,
       onStatusBarChange: (items) => {
+        if (sameStatusBarItems(this.lastStatusBarItems, items)) {
+          return;
+        }
+        this.lastStatusBarItems = items;
         const groups = splitStatusBarItems(items);
         renderStatusBarGroup(this.statusBarGroups.start, groups.start);
         renderStatusBarGroup(this.statusBarGroups.end, groups.end);

@@ -150,6 +150,6 @@ const CalloutView = () => (
 
 - In controlled mode, pass updated `value` back on every `onChange` call.
 - `onChange` fires only when the document changes (not on selection-only changes), including changes made through a shared `editor` (e.g. `editor.execute()` from a toolbar). Values applied through `value` are not echoed back.
-- Works under `<StrictMode>`. When no `editor` is passed, the view creates its own (with `starterKitExtension`) and destroys it on unmount.
+- Works under `<StrictMode>`. When no `editor` is passed, the view creates a minimal core editor (`doc`, `paragraph`, `text`, `hard_break`) and destroys it on unmount; pass your own `LexionEditor` with `StarterKit` or other extensions for rich-text editing.
 - The component renders the same status bar as other adapters. Hide or change the "Powered by lexion" item with the `branding` option of `LexionEditor`, and theme it with the `--lexion-status-bar-*` custom properties (see `@lexion-rte/web`).
 - The editor root enforces required ProseMirror `white-space` styles, so users should not see the `prosemirror.css` warning.

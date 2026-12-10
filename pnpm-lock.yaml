@@ -640,6 +640,13 @@ importers:
       '@lexion-rte/core':
         specifier: workspace:^
         version: link:../core
+      prosemirror-model:
+        specifier: ^1.22.3
+        version: 1.25.4
+    devDependencies:
+      '@types/markdown-it':
+        specifier: ^14.1.2
+        version: 14.2.0
       linkedom:
         specifier: ~0.18.15
         version: 0.18.15
@@ -649,13 +656,6 @@ importers:
       prosemirror-markdown:
         specifier: ~1.13.9
         version: 1.13.9
-      prosemirror-model:
-        specifier: ^1.22.3
-        version: 1.25.4
-    devDependencies:
-      '@types/markdown-it':
-        specifier: ^14.1.2
-        version: 14.2.0
 
   packages/ui:
     dependencies:
@@ -720,9 +720,6 @@ importers:
       '@lexion-rte/core':
         specifier: workspace:^
         version: link:../core
-      '@lexion-rte/starter-kit':
-        specifier: workspace:^
-        version: link:../starter-kit
       '@lexion-rte/tools':
         specifier: workspace:^
         version: link:../tools

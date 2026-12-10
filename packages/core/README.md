@@ -135,7 +135,7 @@ declare module "@lexion-rte/core" {
 
 ## Status Bar and Branding
 
-Core collects status bar items from extensions as data (`getStatusBarItems()`). Rendering helpers and the stylesheet (`lexionStatusBarStyles`) live in `@lexion-rte/web`; core still re-exports deprecated copies for at least one minor version.
+Core collects status bar items from extensions as data (`getStatusBarItems()`). Rendering helpers and the stylesheet (`lexionStatusBarStyles`) live in `@lexion-rte/web`.
 
 ```ts
 // Hide the "Powered by lexion" item
@@ -148,7 +148,7 @@ new LexionEditor({
 });
 ```
 
-`resolveBrandingStatusItem(branding)` returns the branding item for a `branding` value. For custom renderers, import `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName` and `lexionStatusBarAppearance` from `@lexion-rte/web` (the core exports are deprecated).
+`resolveBrandingStatusItem(branding)` returns the branding item for a `branding` value. For custom renderers, import `splitStatusBarItems`, `getStatusBarGroupClassName`, `getStatusBarItemClassName` and `lexionStatusBarAppearance` from `@lexion-rte/web`.
 
 ## Custom Command Example
 

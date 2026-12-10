@@ -52,46 +52,7 @@ export const lexionTableOfContentsClassNames = {
 
 const names = lexionTableOfContentsClassNames;
 
-export const lexionTableOfContentsStyles = `
-.${names.list} {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.${names.item} {
-  padding-inline-start: calc(var(--lexion-toc-depth, 0) * 12px);
-}
-
-.${names.link} {
-  display: block;
-  width: 100%;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.${names.link}:hover,
-.${names.link}:focus-visible {
-  background: var(--lexion-toc-hover-background, rgba(0, 0, 0, 0.06));
-}
-
-.${names.active} > .${names.link} {
-  font-weight: 600;
-  color: var(--lexion-toc-active-color, #2563eb);
-}
-
-.${names.empty} {
-  margin: 0;
-  padding: 4px 8px;
-  opacity: 0.7;
-}
-`;
+export const lexionTableOfContentsStyles = `.${names.list}{list-style:none;margin:0;padding:0}.${names.item}{padding-inline-start:calc(var(--lexion-toc-depth,0) * 12px)}.${names.link}{display:block;width:100%;padding:4px 8px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.${names.link}:hover,.${names.link}:focus-visible{background:var(--lexion-toc-hover-background,rgba(0,0,0,0.06))}.${names.active}>.${names.link}{font-weight:600;color:var(--lexion-toc-active-color,#2563eb)}.${names.empty}{margin:0;padding:4px 8px;opacity:0.7}`;
 
 /** Injects `lexionTableOfContentsStyles` once per document. */
 export const injectLexionTableOfContentsStyles = (documentNode: Document = document): void => {

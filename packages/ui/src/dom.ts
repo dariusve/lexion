@@ -53,6 +53,12 @@ export const clearElement = (element: HTMLElement): void => {
   }
 };
 
+const applyDisabledHidden = (button: HTMLButtonElement, state: LexionToolbarItemState): void => {
+  button.setAttribute(lexionToolbarAppearance.stateAttribute, state);
+  button.disabled = state !== "enabled";
+  button.hidden = state === "hidden";
+};
+
 export const applyButtonState = (
   button: HTMLButtonElement,
   state: LexionToolbarItemState
@@ -63,19 +69,7 @@ export const applyButtonState = (
     lexionToolbarAppearance.buttonHiddenClassName
   );
   button.classList.add(STATE_CLASS_NAMES[state]);
-  button.setAttribute(lexionToolbarAppearance.stateAttribute, state);
-  if (state === "enabled") {
-    button.disabled = false;
-    button.hidden = false;
-    return;
-  }
-  if (state === "disabled") {
-    button.disabled = true;
-    button.hidden = false;
-    return;
-  }
-  button.disabled = true;
-  button.hidden = true;
+  applyDisabledHidden(button, state);
 };
 
 export const createButtonElement = (
@@ -153,19 +147,7 @@ export const applyDropdownOptionState = (
   button: HTMLButtonElement,
   state: LexionToolbarItemState
 ): void => {
-  button.setAttribute(lexionToolbarAppearance.stateAttribute, state);
-  if (state === "enabled") {
-    button.disabled = false;
-    button.hidden = false;
-    return;
-  }
-  if (state === "disabled") {
-    button.disabled = true;
-    button.hidden = false;
-    return;
-  }
-  button.disabled = true;
-  button.hidden = true;
+  applyDisabledHidden(button, state);
 };
 
 export const createDropdownOptionButton = (
@@ -260,4 +242,87 @@ export const createDropdownElement = (
   }
 
   return wrapper;
+};
+
+/**
+ * Updates an existing toolbar item's DOM in place for automatic state changes (enabled/disabled,
+ * active/pressed, active label, and dropdown option states) without recreating DOM nodes.
+ */
+export const patchItemElement = (
+  documentNode: Document,
+  element: HTMLElement,
+  item: ToolbarItemRecord,
+  render: ToolbarRenderOptions
+): void => {
+  const a = lexionToolbarAppearance;
+  if (item.separator === true) {
+    element.setAttribute(a.stateAttribute, item.state);
+    element.hidden = item.state === "hidden";
+    return;
+  }
+  if (item.items !== undefined) {
+    element.setAttribute(a.stateAttribute, item.state);
+    element.hidden = item.state === "hidden";
+    const trigger = element.firstElementChild as HTMLButtonElement | null;
+    if (trigger) {
+      applyButtonState(trigger, item.state);
+      if (item.showActiveLabel === true) {
+        const shownLabel =
+          item.items.find((option) => option.active === true)?.label ?? item.currentLabel;
+        const nextLabel = shownLabel ?? item.label;
+        const labelEl = trigger.querySelector(`.${a.labelClassName}`);
+        if (nextLabel !== undefined) {
+          if (labelEl) {
+            labelEl.textContent = nextLabel;
+          } else {
+            const span = documentNode.createElement("span");
+            span.className = a.labelClassName;
+            span.textContent = nextLabel;
+            trigger.insertBefore(span, trigger.querySelector(`.${a.dropdownCaretClassName}`));
+          }
+        } else {
+          labelEl?.remove();
+        }
+        const baseName = item.title ?? item.label ?? item.id;
+        trigger.setAttribute(
+          "aria-label",
+          shownLabel !== undefined ? `${baseName}: ${shownLabel}` : baseName
+        );
+      }
+    }
+    const menu = element.lastElementChild;
+    if (menu) {
+      const checkable = item.items.some((option) => option.active !== undefined);
+      item.items.forEach((option, i) => {
+        const optBtn = menu.children[i] as HTMLButtonElement | undefined;
+        if (!optBtn) return;
+        applyDisabledHidden(optBtn, option.state);
+        if (checkable) {
+          const checked = option.active === true;
+          optBtn.setAttribute("role", "menuitemradio");
+          optBtn.setAttribute("aria-checked", checked ? "true" : "false");
+          optBtn.classList.toggle(a.dropdownItemCheckedClassName, checked);
+        }
+      });
+    }
+    return;
+  }
+  const button = element as HTMLButtonElement;
+  applyButtonState(button, item.state);
+  if (item.active !== undefined && item.popover === undefined) {
+    button.setAttribute("aria-pressed", item.active ? "true" : "false");
+    button.classList.toggle(a.buttonActiveClassName, item.active);
+    if (render.pressedBadge !== null) {
+      const existingBadge = button.querySelector(`.${a.badgeClassName}`);
+      if (item.active && !existingBadge) {
+        const badge = documentNode.createElement("span");
+        badge.className = a.badgeClassName;
+        badge.setAttribute("aria-hidden", "true");
+        badge.textContent = render.pressedBadge;
+        button.appendChild(badge);
+      } else if (!item.active && existingBadge) {
+        existingBadge.remove();
+      }
+    }
+  }
 };

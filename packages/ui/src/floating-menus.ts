@@ -171,7 +171,7 @@ const createMenuPlugin = (
         update: (view, previousState) => {
           if (
             previousState &&
-            previousState.doc.eq(view.state.doc) &&
+            previousState.doc === view.state.doc &&
             previousState.selection.eq(view.state.selection)
           ) {
             return;

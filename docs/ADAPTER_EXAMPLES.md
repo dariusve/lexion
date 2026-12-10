@@ -2,14 +2,15 @@
 
 This guide shows practical patterns for each adapter, for adding a toolbar, and for creating a custom adapter without moving editor business logic outside core/extensions.
 
-Every adapter accepts an `editor` option. Without it, the adapter creates an internal editor with the starter kit only; pass your own `LexionEditor` to choose extensions (tables, placeholder, mentions…) or to share one editor with a toolbar. A passed editor is never destroyed by the adapter.
+Every adapter accepts an `editor` option. Without it, the adapter creates a minimal core editor (`doc`, `paragraph`, `text`, `hard_break`); pass your own `LexionEditor` with `StarterKit` (and any other extensions like tables, placeholder, mentions…) for rich-text editing or to share one editor with a toolbar. A passed editor is never destroyed by the adapter.
 
 ## Web Toolbar Example
 
 Use `@lexion-rte/web` plus starter-kit command names. The web adapter injects base ProseMirror styles automatically, so you should not see the `white-space: pre-wrap` warning.
 
 ```ts
-import { starterKitCommandNames } from "@lexion-rte/starter-kit";
+import { LexionEditor } from "@lexion-rte/core";
+import { StarterKit, starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
 const toolbarButtons = [
@@ -20,8 +21,10 @@ const toolbarButtons = [
   { label: "Undo", command: starterKitCommandNames.undo }
 ];
 
+const coreEditor = new LexionEditor({ extensions: [StarterKit] });
 const editor = createLexionWebEditor({
-  element: document.getElementById("editor")!
+  element: document.getElementById("editor")!,
+  editor: coreEditor
 });
 
 toolbarButtons.forEach((buttonConfig) => {
@@ -41,6 +44,8 @@ Use the shared toolbar UI package when you want icon buttons, tooltips, and grou
 If the editor instance exposes `focus()`, the toolbar will call it before command execution to preserve selection behavior while clicking toolbar buttons.
 
 ```ts
+import { LexionEditor } from "@lexion-rte/core";
+import { StarterKit } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 import {
   createLexionToolbar,
@@ -51,8 +56,10 @@ import {
 
 injectLexionToolbarStyles();
 
+const coreEditor = new LexionEditor({ extensions: [StarterKit] });
 const editor = createLexionWebEditor({
-  element: document.getElementById("editor")!
+  element: document.getElementById("editor")!,
+  editor: coreEditor
 });
 
 createLexionToolbar({
@@ -108,11 +115,12 @@ A minimal adapter composes:
 3. command bindings
 
 ```ts
-import type { JSONDocument } from "@lexion-rte/core";
-import { starterKitCommandNames } from "@lexion-rte/starter-kit";
+import { LexionEditor, type JSONDocument } from "@lexion-rte/core";
+import { StarterKit, starterKitCommandNames } from "@lexion-rte/starter-kit";
 import { createLexionWebEditor } from "@lexion-rte/web";
 
 export class MyToolbarAdapter {
+  private readonly coreEditor: LexionEditor;
   private readonly editor;
 
   constructor(element: HTMLElement, value?: JSONDocument) {
@@ -121,9 +129,13 @@ export class MyToolbarAdapter {
 
     element.append(toolbar, editorHost);
 
+    this.coreEditor = new LexionEditor({
+      extensions: [StarterKit],
+      ...(value ? { doc: value } : {})
+    });
     this.editor = createLexionWebEditor({
       element: editorHost,
-      defaultValue: value
+      editor: this.coreEditor
     });
 
     const bold = document.createElement("button");
@@ -137,6 +149,7 @@ export class MyToolbarAdapter {
 
   destroy(): void {
     this.editor.destroy();
+    this.coreEditor.destroy();
   }
 }
 ```

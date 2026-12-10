@@ -138,6 +138,6 @@ compares the JSON and HTML, and `e2e/vue3.spec.ts` checks it in real browsers.
 
 - In controlled mode, update `modelValue` from `update:modelValue` (or use `v-model`).
 - `update:modelValue` and `change` fire only when the document changes, including changes made through a shared `editor` (e.g. a toolbar). Values applied through `modelValue` are not echoed back.
-- When no `editor` is passed, the view creates its own (with `starterKitExtension`) and destroys it on unmount; a passed editor is never destroyed.
+- When no `editor` is passed, the view creates a minimal core editor (`doc`, `paragraph`, `text`, `hard_break`) and destroys it on unmount; pass your own `LexionEditor` with `StarterKit` or other extensions for rich-text editing. A passed editor is never destroyed.
 - The component renders the same status bar as other adapters, including the "Powered by lexion" item. Hide or change it with the `branding` option of `LexionEditor`, and theme it with the `--lexion-status-bar-*` custom properties (see `@lexion-rte/web`).
 - The editor root enforces required ProseMirror `white-space` styles, so users should not see the `prosemirror.css` warning.
