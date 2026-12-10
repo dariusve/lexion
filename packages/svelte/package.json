@@ -1,6 +1,6 @@
 {
   "name": "@lexion-rte/svelte",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Svelte action adapter for the Lexion editor.",
   "private": false,
   "type": "module",

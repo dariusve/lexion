@@ -1,5 +1,12 @@
 # @lexion-rte/angular-sample
 
+## 0.1.13
+
+### Patch Changes
+
+- Updated dependencies [df15b4b]
+  - @lexion-rte/angular@0.3.1
+
 ## 0.1.12
 
 ### Patch Changes
