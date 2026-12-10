@@ -418,7 +418,7 @@ controller.destroy(); // destroys the editor only if the controller created it
 - `createTablePropertiesToolbarItem(options?)` / `createCellPropertiesToolbarItem(options?)`: table and cell properties panels (border, background, size, padding, alignment); only changed fields are applied, through `setTableAttributes` / `setCellAttributes` and `setTableFigureAttribute`.
 - `createTableContextToolbarItems(options?)`: table toolbar (Column, Row, Merge, properties, caption, delete); `tableMenuShouldShow` for a `BubbleMenu`.
 - `createImageToolbarItems(options?)`: image toolbar (in line, wrap left, wrap right, break text, caption, alternative text, size presets); `imageMenuShouldShow` for a `BubbleMenu`.
-- `ImageResize` (extension, `minWidth`): mouse/touch corner handles on a selected block image; sets a percentage `width` on release.
+- `ImageResize` (extension, `minWidth`): mouse/touch corner handles on a selected block image (the figure or its image); previews with a decoration and sets a percentage of the container's content width on release, keeping the figure selected. The figure must be a block box for the preview to show.
 - `createTableOfContents({ element, editor, labels?, onSelect?, injectStyles? })`: heading sidebar for `TableOfContents` (`<nav>` of buttons, active heading marked, click scrolls to it); `destroy()`, `refresh()`.
 - `createInvisibleCharactersToolbarItem({ id?, state?, withLabel?, label? })`: toggle button for `InvisibleCharacters`, pressed while the marks are visible.
 - `createSpecialCharactersToolbarItem({ categories?, columns?, labels?, ... })`: special characters popover (search, category select, keyboard grid) over `editor.storage.specialCharacters`; inserts with `insertSpecialCharacter`.
