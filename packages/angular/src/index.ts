@@ -7,6 +7,7 @@ import {
   type LexionWebEditorUpdateOptions
 } from "@lexion-rte/web";
 
+/** Options for creating a {@link LexionAngularAdapter}. */
 export interface LexionAngularAdapterOptions extends LexionAccessibilityOptions {
   readonly editor?: LexionEditor;
   readonly value?: JSONDocument;
@@ -16,13 +17,16 @@ export interface LexionAngularAdapterOptions extends LexionAccessibilityOptions 
   readonly onReady?: (editor: LexionEditor) => void;
 }
 
+/** Options accepted by {@link LexionAngularAdapter.update}. */
 export interface LexionAngularAdapterUpdateOptions {
   readonly value?: JSONDocument;
   readonly readOnly?: boolean;
   readonly onChange?: (value: JSONDocument, editor: LexionEditor) => void;
 }
 
+/** Callback registered by Angular Forms (`ControlValueAccessor.registerOnChange`). */
 export type LexionAngularOnChange = (value: JSONDocument) => void;
+/** Callback registered by Angular Forms (`ControlValueAccessor.registerOnTouched`). */
 export type LexionAngularOnTouched = () => void;
 
 const noopChange: LexionAngularOnChange = () => {};
@@ -30,6 +34,9 @@ const noopTouched: LexionAngularOnTouched = () => {};
 const hasOwn = (value: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key);
 
+/**
+ * Angular lifecycle and `ControlValueAccessor` adapter for mounting a Lexion editor.
+ */
 export class LexionAngularAdapter {
   private readonly initialOptions: LexionAngularAdapterOptions;
   private webEditor: LexionWebEditor | null = null;
@@ -49,6 +56,7 @@ export class LexionAngularAdapter {
     this.formOnTouched = noopTouched;
   }
 
+  /** Mounts the underlying web editor into `element` (detaching any previous host). */
   public attach(element: HTMLElement): void {
     if (this.host === element && this.webEditor) {
       return;
@@ -61,6 +69,7 @@ export class LexionAngularAdapter {
     this.webEditor = createLexionWebEditor(this.buildWebEditorOptions(element));
   }
 
+  /** Unmounts the editor and removes host listeners. */
   public detach(): void {
     if (this.host) {
       this.host.removeEventListener("focusout", this.handleFocusOut);
@@ -71,28 +80,34 @@ export class LexionAngularAdapter {
     this.webEditor = null;
   }
 
+  /** Registers the Angular Forms change callback. */
   public registerOnChange(handler: LexionAngularOnChange): void {
     this.formOnChange = handler;
   }
 
+  /** Registers the Angular Forms touched callback (invoked on `focusout`). */
   public registerOnTouched(handler: LexionAngularOnTouched): void {
     this.formOnTouched = handler;
   }
 
+  /** Manually notifies Angular Forms that the control was touched. */
   public markAsTouched(): void {
     this.formOnTouched();
   }
 
+  /** Sets the editor document from Angular Forms (`ControlValueAccessor.writeValue`). */
   public writeValue(value: JSONDocument): void {
     this.currentValue = value;
     this.webEditor?.update({ value });
   }
 
+  /** Toggles read-only mode from Angular Forms (`ControlValueAccessor.setDisabledState`). */
   public setDisabledState(disabled: boolean): void {
     this.currentReadOnly = disabled;
     this.webEditor?.update({ readOnly: disabled });
   }
 
+  /** Updates controlled value, read-only state, or change callback. */
   public update(options: LexionAngularAdapterUpdateOptions): void {
     if (options.onChange !== undefined) {
       this.currentOnChange = options.onChange;
@@ -121,10 +136,12 @@ export class LexionAngularAdapter {
     }
   }
 
+  /** Returns the active `LexionEditor` instance, or `null` when detached. */
   public get editor(): LexionEditor | null {
     return this.webEditor?.editor ?? null;
   }
 
+  /** Detaches and destroys the mounted editor. */
   public destroy(): void {
     this.detach();
   }
@@ -162,6 +179,7 @@ export class LexionAngularAdapter {
   }
 }
 
+/** Creates a {@link LexionAngularAdapter} instance. */
 export const createLexionAngularAdapter = (
   options: LexionAngularAdapterOptions = {}
 ): LexionAngularAdapter => new LexionAngularAdapter(options);

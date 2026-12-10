@@ -146,6 +146,7 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 ## Start Here
 
 - [Getting Started](Getting-Started)
+- [Start from HTML](Start-From-HTML)
 - [Lexion Overview](Lexion-Overview)
 - [Architecture Guide](Architecture-Guide)
 - [Licensing Model](Licensing-Model)
@@ -158,7 +159,7 @@ Lexion is a framework-agnostic, headless rich text editor platform built on Pros
 - \`@lexion-rte/ui\`
 - \`@lexion-rte/image-tools\`
 - \`@lexion-rte/wproofreader\`
-- public adapter packages
+- Framework adapters: \`@lexion-rte/web\`, \`@lexion-rte/react\`, \`@lexion-rte/vue\`, \`@lexion-rte/vue2\`, \`@lexion-rte/angular\`, \`@lexion-rte/svelte\`, \`@lexion-rte/solid\`, \`@lexion-rte/astro\`, \`@lexion-rte/next\`, \`@lexion-rte/nuxt\`
 
 ## Commercial Track
 

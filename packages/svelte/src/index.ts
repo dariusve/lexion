@@ -6,6 +6,7 @@ import {
   type LexionWebEditorOptions
 } from "@lexion-rte/web";
 
+/** Options accepted by the {@link lexion} Svelte action. */
 export interface LexionSvelteActionOptions extends LexionAccessibilityOptions {
   readonly editor?: LexionEditor;
   readonly value?: JSONDocument;
@@ -15,6 +16,7 @@ export interface LexionSvelteActionOptions extends LexionAccessibilityOptions {
   readonly onReady?: (editor: LexionEditor) => void;
 }
 
+/** Action handle returned by {@link lexion} for Svelte's `use:` directive. */
 export interface LexionSvelteAction {
   readonly update: (options: LexionSvelteActionOptions) => void;
   readonly destroy: () => void;
@@ -43,6 +45,9 @@ const buildWebEditor = (
   return createLexionWebEditor(editorOptions);
 };
 
+/**
+ * Svelte `use:lexion` action that mounts and updates a Lexion editor on `element`.
+ */
 export const lexion = (
   element: HTMLElement,
   options: LexionSvelteActionOptions = {}

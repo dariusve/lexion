@@ -10,7 +10,9 @@ The following packages form the community distribution and are available under t
 - `@lexion-rte/starter-kit`
 - `@lexion-rte/tools`
 - `@lexion-rte/ui`
-- framework adapters such as `@lexion-rte/web`, `@lexion-rte/react`, `@lexion-rte/vue`, and the other adapter packages
+- `@lexion-rte/image-tools`
+- `@lexion-rte/wproofreader` (the integration package is MIT; WebSpellChecker's WProofreader service requires your own license)
+- framework adapters: `@lexion-rte/web`, `@lexion-rte/react`, `@lexion-rte/vue`, `@lexion-rte/vue2`, `@lexion-rte/angular`, `@lexion-rte/svelte`, `@lexion-rte/solid`, `@lexion-rte/astro`, `@lexion-rte/next`, and `@lexion-rte/nuxt`
 
 ## Commercial Track
 

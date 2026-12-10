@@ -7,6 +7,7 @@ import {
   type LexionWebEditorUpdateOptions
 } from "@lexion-rte/web";
 
+/** Options for creating a {@link LexionAstroAdapter}. */
 export interface LexionAstroAdapterOptions extends LexionAccessibilityOptions {
   readonly editor?: LexionEditor;
   readonly value?: JSONDocument;
@@ -16,6 +17,7 @@ export interface LexionAstroAdapterOptions extends LexionAccessibilityOptions {
   readonly onReady?: (editor: LexionEditor) => void;
 }
 
+/** Options accepted by {@link LexionAstroAdapter.update}. */
 export interface LexionAstroAdapterUpdateOptions {
   readonly value?: JSONDocument;
   readonly readOnly?: boolean;
@@ -25,6 +27,9 @@ export interface LexionAstroAdapterUpdateOptions {
 const hasOwn = (value: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key);
 
+/**
+ * Client-side mounting adapter for using Lexion in Astro scripts.
+ */
 export class LexionAstroAdapter {
   private readonly initialOptions: LexionAstroAdapterOptions;
   private webEditor: LexionWebEditor | null = null;
@@ -39,11 +44,13 @@ export class LexionAstroAdapter {
     this.currentOnChange = options.onChange;
   }
 
+  /** Mounts the editor into `element`, replacing any previously mounted instance. */
   public mount(element: HTMLElement): void {
     this.destroy();
     this.webEditor = createLexionWebEditor(this.buildWebEditorOptions(element));
   }
 
+  /** Updates controlled value, read-only state, or change callback. */
   public update(options: LexionAstroAdapterUpdateOptions): void {
     if (options.onChange !== undefined) {
       this.currentOnChange = options.onChange;
@@ -72,10 +79,12 @@ export class LexionAstroAdapter {
     }
   }
 
+  /** Returns the active `LexionEditor` instance, or `null` when unmounted. */
   public get editor(): LexionEditor | null {
     return this.webEditor?.editor ?? null;
   }
 
+  /** Executes a registered editor command; throws if called before `mount()`. */
   public execute(command: string, ...args: readonly unknown[]): boolean {
     if (!this.webEditor) {
       throw new Error("LexionAstroAdapter is not mounted. Call mount(element) before execute().");
@@ -84,6 +93,7 @@ export class LexionAstroAdapter {
     return this.webEditor.execute(command, ...args);
   }
 
+  /** Destroys the mounted web editor instance. */
   public destroy(): void {
     this.webEditor?.destroy();
     this.webEditor = null;
@@ -115,10 +125,12 @@ export class LexionAstroAdapter {
   }
 }
 
+/** Options for {@link mountLexionAstroEditor}. */
 export interface LexionAstroMountOptions extends LexionAstroAdapterOptions {
   readonly element: HTMLElement;
 }
 
+/** Creates a {@link LexionAstroAdapter} and immediately mounts it into `options.element`. */
 export const mountLexionAstroEditor = (options: LexionAstroMountOptions): LexionAstroAdapter => {
   const adapter = new LexionAstroAdapter(options);
   adapter.mount(options.element);
