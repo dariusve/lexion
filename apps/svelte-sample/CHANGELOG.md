@@ -1,5 +1,12 @@
 # @lexion-rte/svelte-sample
 
+## 0.1.13
+
+### Patch Changes
+
+- Updated dependencies [df15b4b]
+  - @lexion-rte/svelte@0.3.1
+
 ## 0.1.12
 
 ### Patch Changes
